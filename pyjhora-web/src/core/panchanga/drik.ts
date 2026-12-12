@@ -37,7 +37,9 @@ import {
     MRITYU_YOGA_DICT,
     MUHURTHAS_OF_THE_DAY,
     NAKSHATHRA_LORDS,
+    NEPTUNE,
     NIGHT_RULERS,
+    PLUTO,
     RAHU,
     SARVARTHA_SIDDHA_YOGA,
     SATURN,
@@ -52,6 +54,7 @@ import {
     TAMIL_YOGA_NAMES,
     TRIGUNA_DAYS_DICT,
     TROPICAL_YEAR,
+    URANUS,
     USE_AHARGHANA_FOR_VAARA_CALCULATION,
     UTPATA_YOGA_DICT,
     VENUS,
@@ -2041,13 +2044,11 @@ export async function dhasavargaAsync(
   const jdUtc = jd - place.timezone / 24;
   const positions: Array<[number, [number, number]]> = [];
 
-  // Python default drik.planet_list = Sun..Ketu (9 entries); outers only after
-  // set_sideral_planets(), which the default/harness path does not call.
-  for (let p = 0; p <= 8; p++) {
+  for (const p of getActivePlanetList()) {
     let nirayanLong: number;
-    if (p === 8) {
+    if (p === KETU) {
       // Ketu = Rahu + 180
-      const rahuLong = await siderealLongitudeAsync(jdUtc, 7);
+      const rahuLong = await siderealLongitudeAsync(jdUtc, RAHU);
       nirayanLong = normalizeDegrees(rahuLong + 180);
     } else {
       nirayanLong = await siderealLongitudeAsync(jdUtc, p);
@@ -4359,11 +4360,9 @@ export async function panchakaRahithaAsync(
  */
 // @parity: py=planetary_positions
 export function planetaryPositions(jd: number, place: Place): Array<[number, number, number]> {
-  // Python returns [planet_index, longitude_in_sign, constellation]. The default
-  // drik.planet_list has 9 entries (Sun..Ketu); outers are added only after
-  // set_sideral_planets(), which the default/harness path does not call.
+  // Python returns [planet_index, longitude_in_sign, constellation] for each planet in drik.planet_list.
   const jdUtc = jd - place.timezone / 24;
-  const planets = [SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU];
+  const planets = getActivePlanetList();
   return planets.map((p) => {
     const long = siderealLongitude(jdUtc, p);
     const constellation = Math.floor(long / 30);
@@ -4838,21 +4837,46 @@ export function daysInTamilMonth(jdOrDate: DateOrJd, place: Place): number {
 }
 
 // ============================================================================
-// SET TROPICAL / SIDERAL PLANETS
+// SET TROPICAL / SIDERAL PLANETS & OUTER-PLANET TOGGLE
 // ============================================================================
+
+const DEFAULT_VEDIC_PLANETS = [SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU];
+const OUTER_PLANETS = [URANUS, NEPTUNE, PLUTO];
+const TROPICAL_PLANET_LIST = [SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, URANUS, NEPTUNE, PLUTO];
+
+/** Matches Python const._INCLUDE_URANUS_TO_PLUTO (default true) */
+let _includeUranusToPluto = true;
+/** Matches Python drik.planet_list (default Sun..Ketu; outers added by setSiderealPlanets / setTropicalPlanets) */
+let _activePlanetList: number[] = [...DEFAULT_VEDIC_PLANETS];
+
+export function getIncludeUranusToPluto(): boolean {
+  return _includeUranusToPluto;
+}
+
+export function setIncludeUranusToPluto(include: boolean): void {
+  _includeUranusToPluto = include;
+}
+
+export function getActivePlanetList(): number[] {
+  return [..._activePlanetList];
+}
+
+export function resetDefaultPlanets(): void {
+  _activePlanetList = [...DEFAULT_VEDIC_PLANETS];
+}
 
 /** Switch planet list to tropical (includes Uranus, Neptune, Pluto, excludes Rahu/Ketu) */
 // @parity: py=set_tropical_planets
 export function setTropicalPlanets(): void {
-  // In the TS port, planet lists are managed differently per context.
-  // This is a compatibility stub matching Python's set_tropical_planets().
-  // The actual planet list used depends on function parameters, not global state.
+  _activePlanetList = [...TROPICAL_PLANET_LIST];
 }
 
-/** Switch planet list to sidereal (default: Sun..Ketu, optionally Uranus..Pluto) */
+/** Switch planet list to sidereal (Sun..Ketu, plus Uranus..Pluto when _includeUranusToPluto is true) */
 // @parity: py=set_sideral_planets
 export function setSiderealPlanets(): void {
-  // Compatibility stub matching Python's set_sideral_planets().
+  _activePlanetList = _includeUranusToPluto
+    ? [...DEFAULT_VEDIC_PLANETS, ...OUTER_PLANETS]
+    : [...DEFAULT_VEDIC_PLANETS];
 }
 
 // ============================================================================

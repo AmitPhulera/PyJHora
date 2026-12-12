@@ -99,10 +99,11 @@ def build_report(discovery, diffs, exclusions) -> str:
                 lines.append(f"  - TypeScript: `{_cell(c['typescript_error'])}`")
     lines.append("")
 
-    lines.append("## Excluded modules")
+    lines.append("## Excluded modules and functions")
     lines.append("")
     for e in exclusions:
-        lines.append(f"- `{e['path']}` — {e['reason']}")
+        target = e.get("path") or e.get("function", "unknown")
+        lines.append(f"- `{target}` — {e['reason']}")
     lines.append("")
 
     return "\n".join(lines)
