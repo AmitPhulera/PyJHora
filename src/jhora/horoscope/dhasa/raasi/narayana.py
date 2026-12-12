@@ -104,6 +104,7 @@ def _narayana_dhasa_calculation(planet_positions,dhasa_seed_sign,dob,tob,place,y
             if total_dhasa_duration >= const.human_life_span_for_narayana_dhasa:
                 break
     return dhasa_periods
+# @parity: ts=@/core/dhasa/raasi/narayana::narayanaDhasaForDivisionalChartPy
 def narayana_dhasa_for_divisional_chart(dob,tob,place,years=1, months=1, sixty_hours=1,divisional_chart_factor=1,include_antardhasa=True):
     if divisional_chart_factor==1:
         return narayana_dhasa_for_rasi_chart(dob, tob, place, years, months, sixty_hours, include_antardhasa)
@@ -128,6 +129,7 @@ def narayana_dhasa_for_divisional_chart(dob,tob,place,years=1, months=1, sixty_h
     seventh_house = (lord_sign+7-1)%12
     dhasa_seed_sign = house.stronger_rasi_from_planet_positions(varga_planet_positions, lord_sign, seventh_house)
     return _narayana_dhasa_calculation(varga_planet_positions,dhasa_seed_sign,dob,tob,place,years=years, months=months, sixty_hours=sixty_hours,include_antardhasa=include_antardhasa,varsha_narayana=False)
+# @parity: ts=@/core/dhasa/raasi/narayana::narayanaDhasaForRasiChartPy
 def narayana_dhasa_for_rasi_chart(dob,tob,place,years=1,months=1,sixty_hours=1,include_antardhasa=True):
     jd_at_dob = utils.julian_day_number(dob, tob)
     planet_positions = charts.rasi_chart(jd_at_dob, place, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE)
@@ -160,6 +162,7 @@ def _narayana_antardhasa_old(antardhasa_seed_rasi,p_to_h):
     if p_to_h[8]==antardhasa_seed_rasi:
         direction *= -1
     return [(antardhasa_seed_rasi+direction*i)%12 for i in range(12)]
+# @parity: ts=@/core/dhasa/raasi/narayana::varshaNarayanaDhasaBhukthiPy
 def varsha_narayana_dhasa_bhukthi(dob,tob,place,years=1,months=1,sixty_hours=1,divisional_chart_factor=1,include_antardhasa=True):
     jd_at_dob = utils.julian_day_number(dob, tob)
     jd_at_years = drik.next_solar_date(jd_at_dob, place, years=years)

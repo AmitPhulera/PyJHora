@@ -7,11 +7,11 @@
  */
 
 import { KETU, RASI_NAMES_EN, SATURN, SIDEREAL_YEAR } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAsc } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -57,22 +57,7 @@ const ODD_SIGNS = [0, 2, 4, 6, 8, 10];
  * Get planet positions as PlanetPosition array
  */
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 /**

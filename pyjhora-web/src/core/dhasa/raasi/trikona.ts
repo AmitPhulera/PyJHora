@@ -7,11 +7,11 @@
  */
 
 import { EVEN_FOOTED_SIGNS, HOUSE_STRENGTHS_OF_PLANETS, RASI_NAMES_EN, SIDEREAL_YEAR, STRENGTH_DEBILITATED, STRENGTH_EXALTED } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions, getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -54,22 +54,7 @@ const EVEN_SIGNS = [1, 3, 5, 7, 9, 11];
  * Get planet positions as PlanetPosition array
  */
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 /**
@@ -155,8 +140,8 @@ export function getTrikonaDashaBhukti(
   
   const planetPositions = getPlanetPositionsArray(jd, place, divisionalChartFactor);
   
-  // Get ascendant
-  const ascHouse = planetPositions[0]?.rasi ?? 0;
+  // Get ascendant (real Ascendant at index 0, planet = -1)
+  const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
   
   // Get trines of ascendant
   const trikonas = getTrines(ascHouse);
@@ -221,4 +206,49 @@ export function getTrikonaDashaBhukti(
   }
   
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR trikona
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function trikonaGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  _years = 1,
+  _months = 1,
+  _sixtyHours = 1,
+  includeAntardhasa = true,
+): Array<[number, number, string, number] | [number, string, number]> {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const planetPositions = getDivisionalPositionsWithAsc(jdAtDob, place, divisionalChartFactor);
+  const trikonas = getTrines(planetPositions[0]!.rasi);
+  const ds1 = getStrongerRasi(planetPositions, trikonas[0], trikonas[1]);
+  const dhasaSeedSign = getStrongerRasi(planetPositions, ds1, trikonas[2]);
+  const dhasaLords = EVEN_SIGNS.includes(dhasaSeedSign)
+    ? Array.from({ length: 12 }, (_, h) => (dhasaSeedSign - h + 12) % 12)
+    : Array.from({ length: 12 }, (_, h) => (dhasaSeedSign + h) % 12);
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  let startJd = jdAtDob;
+  for (const dhasaLord of dhasaLords) {
+    const duration = getDhasaDuration(planetPositions, dhasaLord);
+    const bhukthis = EVEN_SIGNS.includes(dhasaLord)
+      ? Array.from({ length: 12 }, (_, h) => (dhasaLord - h + 12) % 12)
+      : Array.from({ length: 12 }, (_, h) => (dhasaLord + h) % 12);
+    if (includeAntardhasa) {
+      const dd = duration / 12;
+      for (const bhukthiLord of bhukthis) {
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), dd]);
+        startJd += dd * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), duration]);
+      startJd += duration * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }

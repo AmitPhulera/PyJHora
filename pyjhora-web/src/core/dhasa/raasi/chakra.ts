@@ -7,12 +7,13 @@
  */
 
 import { RASI_NAMES_EN, SIDEREAL_YEAR } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions } from '../../horoscope/house';
-import { getPlanetLongitude, nextSolarDate } from '../../panchanga/drik';
+import { nextSolarDate } from '../../panchanga/drik';
 import { sunrise, sunset } from '../../ephemeris/swe-adapter';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd, pyRound } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -52,22 +53,7 @@ const DHASA_DURATION = 10; // Fixed 10 years per sign
 // ============================================================================
 
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {
@@ -98,8 +84,7 @@ function getDhasaSeed(
   const todaySunriseTime = sunrise(jd, place).localTime;
   const tomorrowSunriseTime = 24.0 + sunrise(jd + 1, place).localTime;
 
-  const { time } = julianDayToGregorian(jd);
-  const birthTime = time.hour + time.minute / 60 + time.second / 3600;
+  const birthTime = ((jd + 0.5) - Math.floor(jd + 0.5)) * 24;
 
   const nf1 = Math.abs(todaySunriseTime - previousDaySunsetTime) / 6.0;
   const nf2 = Math.abs(tomorrowSunriseTime - todaySunsetTime) / 6.0;
@@ -179,8 +164,8 @@ export function getChakraDashaBhukti(
 
   const planetPositions = getPlanetPositionsArray(jdYears, place, divisionalChartFactor);
 
-  // Get lagna house (Sun as proxy) and lagna lord's house
-  const lagnaHouse = planetPositions[0]?.rasi ?? 0;
+  // Get lagna house (real ascendant at index 0) and lagna lord's house
+  const lagnaHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
   const lagnaLord = getHouseOwnerFromPlanetPositions(planetPositions, lagnaHouse, false);
   const lagnaLordHouse = planetPositions.find(p => p.planet === lagnaLord)?.rasi ?? 0;
 
@@ -229,4 +214,47 @@ export function getChakraDashaBhukti(
   }
   
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR chakra
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function chakraGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  years = 1,
+  months = 1,
+  _sixtyHours = 1,
+  includeAntardhasa = false,
+): Array<[number, number, string, number] | [number, string, number]> {
+  const jdAtDob = dobTobToJd(dob, tob);
+  // Matches Python chakra.py line 69: sixty_hours=months
+  const jdYears = nextSolarDate(jdAtDob, place, years, months, months);
+  const pp = getDivisionalPositionsWithAsc(jdYears, place, divisionalChartFactor);
+  const lagnaHouse = pp[0]!.rasi;
+  const lagnaLord = getHouseOwnerFromPlanetPositions(pp, lagnaHouse, false);
+  const lagnaLordHouse = pp.find(p => p.planet === lagnaLord)?.rasi ?? 0;
+  const dhasaSeed = getDhasaSeed(jdYears, place, lagnaHouse, lagnaLordHouse);
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  let startJd = jdYears;
+  const bhukthiDuration = DHASA_DURATION / 12.0;
+  for (let h = 0; h < 12; h++) {
+    const dhasaLord = (dhasaSeed + h) % 12;
+    if (includeAntardhasa) {
+      for (let b = 0; b < 12; b++) {
+        const bhukthiLord = (dhasaLord + b) % 12;
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), pyRound(bhukthiDuration, 2)]);
+        startJd += bhukthiDuration * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), pyRound(DHASA_DURATION, 2)]);
+      startJd += DHASA_DURATION * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }

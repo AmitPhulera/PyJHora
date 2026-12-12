@@ -25,3 +25,4 @@ export * from './sudasa';
 export * from './varnada';
 export * from './kalachakra';
 export * from './padhanadhamsa';
+export * from './parity-raasi';

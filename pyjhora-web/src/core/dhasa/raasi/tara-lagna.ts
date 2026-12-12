@@ -7,11 +7,12 @@
  */
 
 import { RASI_NAMES_EN, SIDEREAL_YEAR, EVEN_SIGNS } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getCharaKarakas } from '../../horoscope/house';
-import { getPlanetLongitude, nakshatraPada } from '../../panchanga/drik';
+import { nakshatraPada, nextSolarDate } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -54,22 +55,7 @@ const EVEN_FOOTED_FOR_BHUKTI = [1, 5, 7, 10];
 // ============================================================================
 
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {
@@ -112,11 +98,11 @@ export function getTaraLagnaDashaBhukti(
 
   const planetPositions = getPlanetPositionsArray(jd, place, divisionalChartFactor);
 
-  // Get ascendant house
-  const ascHouse = planetPositions[0]?.rasi ?? 0;
+  // Get ascendant house (real Ascendant at index 0, planet = -1)
+  const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
 
   // Get Moon's full longitude (rasi * 30 + degrees in rasi)
-  const moonPosition = planetPositions[1]; // Moon is planet 1
+  const moonPosition = planetPositions.find(p => p.planet === 1); // Moon is planet 1
   const moonLongitude = (moonPosition?.rasi ?? 0) * 30 + (moonPosition?.longitude ?? 0);
 
   // Calculate nakshatra fraction
@@ -188,4 +174,58 @@ export function getTaraLagnaDashaBhukti(
   }
 
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR tara_lagna
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function taraLagnaGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+): Array<[number, number, string, number] | [number, string, number]> {
+  let startJd = dobTobToJd(dob, tob);
+  const jdChart = (years === 1 && months === 1 && sixtyHours === 1)
+    ? startJd
+    : nextSolarDate(startJd, place, years, months, sixtyHours);
+  const planetPositions = getDivisionalPositionsWithAsc(jdChart, place, divisionalChartFactor);
+  const ascHouse = planetPositions[0]!.rasi;
+  const moonPos = planetPositions.find(p => p.planet === 1)!;
+  const moonLongitude = moonPos.rasi * 30 + moonPos.longitude;
+  const oneStar = 360 / 27;
+  const nakFrac = oneStar / 12.0;
+  const [nak] = nakshatraPada(moonLongitude);
+  const dhasaSeed = (ascHouse + Math.floor((moonLongitude - (nak - 1) * oneStar) / nakFrac)) % 12;
+  const dhasaLords = EVEN_SIGNS.includes(dhasaSeed)
+    ? Array.from({ length: 12 }, (_, h) => (dhasaSeed - h + 12) % 12)
+    : Array.from({ length: 12 }, (_, h) => (dhasaSeed + h + 12) % 12);
+
+  const ak = getCharaKarakas(planetPositions)[0] ?? 0;
+  const akh = planetPositions.find(p => p.planet === ak)?.rasi ?? 0;
+  const bhukthis = EVEN_FOOTED_FOR_BHUKTI.includes(akh)
+    ? Array.from({ length: 12 }, (_, h) => (akh - h + 12) % 12)
+    : Array.from({ length: 12 }, (_, h) => (akh + h + 12) % 12);
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  for (const dhasaLord of dhasaLords) {
+    const duration = DHASA_DURATION;
+    if (includeAntardhasa) {
+      const dd = duration / bhukthis.length;
+      for (const bhukthiLord of bhukthis) {
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), dd]);
+        startJd += dd * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), duration]);
+      startJd += duration * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }

@@ -7,11 +7,12 @@
  */
 
 import { HOUSE_STRENGTHS_OF_PLANETS, RASI_NAMES_EN, SIDEREAL_YEAR, STRENGTH_OWN_SIGN } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions, getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
+import { nextSolarDate } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -48,7 +49,7 @@ const YEAR_DURATION = SIDEREAL_YEAR;
 // Even signs
 const EVEN_SIGNS = [1, 3, 5, 7, 9, 11];
 // Even-footed signs (for backward counting)
-const EVEN_FOOTED_SIGNS = [1, 2, 4, 5, 7, 8, 10, 11];
+const EVEN_FOOTED_SIGNS = [3, 4, 5, 9, 10, 11];
 
 /**
  * Mandooka dasha order based on seed sign
@@ -77,24 +78,7 @@ const DHASA_ORDER: Record<number, [number[], number[]]> = {
  * Get planet positions as PlanetPosition array
  */
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  // Get D1 positions for planets 0-8
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  // Apply divisional chart if needed
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 /**
@@ -116,7 +100,7 @@ function getDhasaDurationKNRao(
   planetPositions: PlanetPosition[],
   sign: number
 ): number {
-  const lordOfSign = getHouseOwnerFromPlanetPositions(planetPositions, sign, false);
+  const lordOfSign = getHouseOwnerFromPlanetPositions(planetPositions, sign);
   
   const lordPosition = planetPositions.find(p => p.planet === lordOfSign);
   if (!lordPosition) {
@@ -165,10 +149,8 @@ export function getMandookaDashaBhukti(
   
   const planetPositions = getPlanetPositionsArray(jd, place, divisionalChartFactor);
   
-  // Find ascendant (first position is Sun, but we need Asc)
-  // For Raasi dashas, we use lagna which needs separate calculation
-  // Simplified: use the first planet's rasi as a proxy
-  const ascHouse = planetPositions[0]?.rasi ?? 0;
+  // Real ascendant at index 0 (planet = -1)
+  const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
   const seventhHouse = (ascHouse + 6) % 12;
   
   const dhasaSeed = getStrongerRasi(planetPositions, ascHouse, seventhHouse);
@@ -218,4 +200,50 @@ export function getMandookaDashaBhukti(
   }
   
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR mandooka
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function mandookaGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+): Array<[number, number, string, number] | [number, string, number]> {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const jdChart = (years === 1 && months === 1 && sixtyHours === 1)
+    ? jdAtDob
+    : nextSolarDate(jdAtDob, place, years, months, sixtyHours);
+  const planetPositions = getDivisionalPositionsWithAsc(jdChart, place, divisionalChartFactor);
+  const ascHouse = planetPositions[0]!.rasi;
+  const seventhHouse = (ascHouse + 6) % 12;
+  const dhasaSeed = getStrongerRasi(planetPositions, ascHouse, seventhHouse);
+  const dir = EVEN_SIGNS.includes(dhasaSeed) ? 1 : 0;
+  const dhasaLords = DHASA_ORDER[dhasaSeed]![dir]!;
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  let startJd = jdAtDob;
+  for (let i = 0; i < dhasaLords.length; i++) {
+    const dhasaLord = dhasaLords[i]!;
+    const duration = getDhasaDurationKNRao(planetPositions, dhasaLord);
+    if (includeAntardhasa) {
+      const dd = duration / 12;
+      for (let h = 0; h < 12; h++) {
+        const bhukthiLord = dhasaLords[(i + h) % 12]!;
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), dd]);
+        startJd += dd * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), duration]);
+      startJd += duration * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }
