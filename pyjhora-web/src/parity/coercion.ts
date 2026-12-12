@@ -20,6 +20,13 @@ const coercers: Record<string, Coercer> = {
     month: value.month,
     day: value.day,
   }),
+  IntKeyDict: (value) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = coerce(v);
+    }
+    return out;
+  },
 };
 
 export function coerce(node: unknown): unknown {

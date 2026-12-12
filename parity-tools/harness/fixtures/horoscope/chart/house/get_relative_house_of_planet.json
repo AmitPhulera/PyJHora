@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.horoscope.chart.house.get_relative_house_of_planet",
+  "typescript_target": "@/core/horoscope/house::getRelativeHouseOfPlanet",
+  "cases": [
+    {
+      "id": "same_house",
+      "inputs": {
+        "from_house": 9,
+        "planet_house": 9
+      }
+    },
+    {
+      "id": "wrap_around",
+      "inputs": {
+        "from_house": 9,
+        "planet_house": 2
+      }
+    }
+  ]
+}

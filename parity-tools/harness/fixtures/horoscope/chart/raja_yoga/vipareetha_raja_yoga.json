@@ -1,0 +1,28 @@
+{
+  "python_target": "jhora.horoscope.chart.raja_yoga.vipareetha_raja_yoga",
+  "typescript_target": "@/core/horoscope/raja-yoga::vipareethaRajaYoga",
+  "cases": [
+    {
+      "id": "sun_mars_chennai",
+      "inputs": {
+        "p_to_h": {
+          "__type": "IntKeyDict",
+          "value": { "L": 9, "0": 7, "1": 6, "2": 4, "3": 8, "4": 8, "5": 6, "6": 11, "7": 5, "8": 11 }
+        },
+        "raja_yoga_planet1": 0,
+        "raja_yoga_planet2": 2
+      }
+    },
+    {
+      "id": "venus_mercury_chennai",
+      "inputs": {
+        "p_to_h": {
+          "__type": "IntKeyDict",
+          "value": { "L": 9, "0": 7, "1": 6, "2": 4, "3": 8, "4": 8, "5": 6, "6": 11, "7": 5, "8": 11 }
+        },
+        "raja_yoga_planet1": 5,
+        "raja_yoga_planet2": 3
+      }
+    }
+  ]
+}

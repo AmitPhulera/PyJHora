@@ -6054,5 +6054,23 @@ export default {
   getYogaDetailsForAllCharts,
 };
 
+import yogaMsgsEnData from '../data/yoga-msgs-en.json';
+
+/** Load yoga resource dictionary (English). Python: get_yoga_resources */
+// @parity: py=get_yoga_resources
+export const getYogaResources = (_language = 'en'): Record<string, string[]> =>
+  yogaMsgsEnData as unknown as Record<string, string[]>;
+
+// @parity: py=quadrants_of_the_house
+export const quadrantsOfTheHouse = getQuadrants;
+// @parity: py=trines_of_the_house
+export const trinesOfTheHouse = getTrines;
+// @parity: py=dushthanas_of_the_house
+export const dushthanasOfTheHouse = getDushthanas;
+// @parity: py=budha_aaditya_yoga
+export const budhaAadityaYogaAlias = nipunaYoga;
+// @parity: py=budha_aaditya_yoga_from_planet_positions
+export const budhaAadityaYogaFromPlanetPositionsAlias = nipunaYogaFromPlanetPositions;
+
 // Re-export JD/place wrapper functions (Python: xxx_yoga(jd, place, ...))
 export * from './yoga-jd-wrappers';

@@ -31,8 +31,11 @@ SUN_TO_SATURN = const.SUN_TO_SATURN
 SUN_TO_KETU = const.SUN_TO_KETU
 
 division_chart_factors = const.division_chart_factors
+# @parity: ts=@/core/horoscope/yoga::quadrantsOfTheHouse
 quadrants_of_the_house = lambda raasi: house.quadrants_of_the_raasi(raasi)
+# @parity: ts=@/core/horoscope/yoga::trinesOfTheHouse
 trines_of_the_house = lambda raasi: house.trines_of_the_raasi(raasi)
+# @parity: ts=@/core/horoscope/yoga::dushthanasOfTheHouse
 dushthanas_of_the_house = lambda raasi: house.dushthana_aspects_of_the_raasi(raasi)
 def _is_mercury_benefic(chart_1d):
     """ mercury is benefic if alone or with jupiter/venus"""
@@ -41,6 +44,7 @@ def _is_mercury_benefic(chart_1d):
     imb2 = p_to_h[const.MERCURY_ID] == p_to_h[const.VENUS_ID]
     imb3 = chart_1d[p_to_h[const.MERCURY_ID]].strip()==str(const.MERCURY_ID)
     return imb1 or imb2 or imb3
+# @parity: ts=@/core/horoscope/yoga::getYogaResources
 def get_yoga_resources(language='en'):
     """
         get yoga names from yoga_msgs_<lang>.txt
@@ -173,6 +177,7 @@ def nipuna_yoga_from_planet_positions(planet_positions):
     p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     """ Budha-Aaditya Yoga (Nipuna Yoga)- If Sun and Mercury are together (in one sign), this yoga is present."""
     return p_to_h[const.SUN_ID]==p_to_h[const.MERCURY_ID]
+# @parity: ts=@/core/horoscope/yoga::budhaAadityaYogaFromPlanetPositionsAlias
 budha_aaditya_yoga_from_planet_positions = lambda planet_positions:nipuna_yoga_from_planet_positions(planet_positions)
 # @parity: ts=@/core/horoscope/yoga::nipunaYoga
 def nipuna_yoga(chart_1d):
@@ -183,6 +188,7 @@ def nipuna_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     """ Budha-Aaditya Yoga (Nipuna Yoga)- If Sun and Mercury are together (in one sign), this yoga is present."""
     return p_to_h[const.SUN_ID]==p_to_h[const.MERCURY_ID]
+# @parity: ts=@/core/horoscope/yoga::budhaAadityaYogaAlias
 budha_aaditya_yoga = lambda chart_1d:nipuna_yoga(chart_1d)
 """ Moon/Chandra yogas """
 # @parity: ts=@/core/horoscope/yoga::sunaphaaYogaFromPlanetPositions
@@ -5827,6 +5833,7 @@ def _balya_dhana_yoga_calculation(chart_1d=None, planet_positions=None, natural_
     is_with_exalted = any(const.house_strengths_of_planets[p][l2_house] == 4 for p in others)
 
     return (lord_of_2nd in _natural_benefics) and (is_exalted or is_with_exalted)
+# @parity: ts=@/core/horoscope/yoga::bhratrumooladdhanapraptiYoga
 def bhratrumooladdhanaprapti_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None, vaiseshikamsa_scores=None):
     """
     Bhratrumooladdhanaprapti Yoga (BV Raman 136, 137)
@@ -5903,6 +5910,7 @@ def bhratrumooladdhanaprapti_yoga_from_jd_place(jd, place, divisional_chart_fact
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::matrumooladdhanaYoga
 def matrumooladdhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Matrumooladdhana Yoga (BV Raman 138)
@@ -5941,6 +5949,7 @@ def matrumooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return matrumooladdhana_yoga_calculation(planet_positions=pp)
+# @parity: ts=@/core/horoscope/yoga::putramooladdhanaYoga
 def putramooladdhana_yoga_calculation(chart_1d=None, planet_positions=None, vaiseshikamsa_scores=None):
     """
     Putramooladdhana Yoga (BV Raman 139)
@@ -5995,6 +6004,7 @@ def putramooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::shatrumooladdhanaYoga
 def shatrumooladdhana_yoga_calculation(chart_1d=None, planet_positions=None, vaiseshikamsa_scores=None):
     """
     Shatrumooladdhana Yoga (BV Raman 140)
@@ -6057,6 +6067,7 @@ def shatrumooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::kalatramooladdhanaYoga
 def kalatramooladdhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Kalatramooladdhana Yoga (BV Raman 141)
@@ -6119,6 +6130,7 @@ def kalatramooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return kalatramooladdhana_yoga_calculation(planet_positions=pp)
+# @parity: ts=@/core/horoscope/yoga::amarananthaDhanaYoga
 def amaranantha_dhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Amaranantha Dhana Yoga (BV Raman 142)
@@ -6219,7 +6231,7 @@ def ayatnadhanalabha_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     return _ayatnadhanalabha_yoga_calculation(planet_positions=pp)
 # @parity: ts=@/core/horoscope/yoga::areLordsExchanged
 def are_lords_exchanged(p_to_h,lord1,lord1_house,lord2,lord2_house):
-    return lord1_house == p_to_h[lord2] and lord2_house==p_to_h[lord1_house]
+    return lord1_house == p_to_h[lord2] and lord2_house==p_to_h[lord1]
 def _daridra_yoga_144_calculation(chart_1d=None, planet_positions=None):
     """
     Daridra Yoga (BV Raman 144)

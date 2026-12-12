@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.horoscope.chart.house.strong_signs_of_planet",
+  "typescript_target": "@/core/horoscope/house::getStrongSignsOfPlanet",
+  "cases": [
+    {
+      "id": "sun_friend",
+      "inputs": {
+        "planet": 0,
+        "strength": 3
+      }
+    },
+    {
+      "id": "jupiter_exalted",
+      "inputs": {
+        "planet": 4,
+        "strength": 6
+      }
+    }
+  ]
+}

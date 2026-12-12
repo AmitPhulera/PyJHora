@@ -25,6 +25,7 @@ import { getDivisionalChart } from './charts';
 import {
   getCharaKarakas,
   getDushthanasOfRaasi,
+  getHouseOwnerFromChart,
   getHouseOwnerFromPlanetPositions,
   getLordOfSign,
   getQuadrantsOfRaasi,
@@ -175,13 +176,34 @@ const checkAssociation = (
   }
 
   // (3) Parivartana (exchange): lord1 is in lord2's sign and vice versa
-  const ownerOfHouse1 = getLordOfSign(house1);
-  const ownerOfHouse2 = getLordOfSign(house2);
+  const ownerOfHouse1 = getHouseOwnerFromChart(chart, house1);
+  const ownerOfHouse2 = getHouseOwnerFromChart(chart, house2);
   if (lord1 === ownerOfHouse2 && lord2 === ownerOfHouse1) {
     return true;
   }
 
   return false;
+};
+
+const checkAssociationFromPositions = (
+  positionsForHouse: Array<{ planet: number; rasi: number; longitude: number }>,
+  chart: HouseChart,
+  lord1: number,
+  lord2: number
+): boolean => {
+  const pToH = getPlanetToHouseFromChart(chart);
+  const house1 = pToH[lord1];
+  const house2 = pToH[lord2];
+  if (house1 === undefined || house2 === undefined) return false;
+  if (house1 === house2) return true;
+  if (lord1 !== 7 && lord1 !== 8 && lord2 !== 7 && lord2 !== 8) {
+    if (hasGrahaDrishti(chart, lord1, lord2) && hasGrahaDrishti(chart, lord2, lord1)) {
+      return true;
+    }
+  }
+  const ownerOfHouse1 = getHouseOwnerFromPlanetPositions(positionsForHouse, house1);
+  const ownerOfHouse2 = getHouseOwnerFromPlanetPositions(positionsForHouse, house2);
+  return lord1 === ownerOfHouse2 && lord2 === ownerOfHouse1;
 };
 
 // ============================================================================
@@ -209,9 +231,9 @@ export const getRajaYogaPairs = (chart: HouseChart): [number, number][] => {
   const quadrantHouses = getQuadrantsOfRaasi(ascHouse);
   const trineHouses = getTrinesOfRaasi(ascHouse);
 
-  // Get lords of quadrant and trine houses
-  const quadrantLords = new Set(quadrantHouses.map((h) => getLordOfSign(h)));
-  const trineLords = new Set(trineHouses.map((h) => getLordOfSign(h)));
+  // Get lords of quadrant and trine houses (using co-lordship strength on chart)
+  const quadrantLords = new Set(quadrantHouses.map((h) => getHouseOwnerFromChart(chart, h)));
+  const trineLords = new Set(trineHouses.map((h) => getHouseOwnerFromChart(chart, h)));
 
   // Generate all possible (quadrant_lord, trine_lord) pairs where they differ
   const possiblePairsSet = new Set<string>();
@@ -286,7 +308,40 @@ export const getRajaYogaPairsFromPositions = (
       chart[pos.rasi] += '/' + key;
     }
   }
-  return getRajaYogaPairs(chart);
+  const pToH = getPlanetToHouseFromChart(chart);
+  const ascHouse = pToH[ASCENDANT_SYMBOL];
+  if (ascHouse === undefined) return [];
+  const positionsForHouse = positions.map((p) => ({
+    planet: p.planet,
+    rasi: p.rasi,
+    longitude: p.longitudeInSign ?? p.longitude,
+  }));
+  const quadrantLords = new Set(
+    getQuadrantsOfRaasi(ascHouse).map((h) => getHouseOwnerFromPlanetPositions(positionsForHouse, h))
+  );
+  const trineLords = new Set(
+    getTrinesOfRaasi(ascHouse).map((h) => getHouseOwnerFromPlanetPositions(positionsForHouse, h))
+  );
+  const possiblePairsSet = new Set<string>();
+  const possiblePairs: [number, number][] = [];
+  for (const ql of quadrantLords) {
+    for (const tl of trineLords) {
+      if (ql === tl) continue;
+      const sorted: [number, number] = ql < tl ? [ql, tl] : [tl, ql];
+      const key = `${sorted[0]},${sorted[1]}`;
+      if (!possiblePairsSet.has(key)) {
+        possiblePairsSet.add(key);
+        possiblePairs.push(sorted);
+      }
+    }
+  }
+  const rajaYogaPairs: [number, number][] = [];
+  for (const [p1, p2] of possiblePairs) {
+    if (checkAssociationFromPositions(positionsForHouse, chart, p1, p2)) {
+      rajaYogaPairs.push([p1, p2]);
+    }
+  }
+  return rajaYogaPairs;
 };
 
 // ============================================================================
@@ -1103,9 +1158,7 @@ export async function checkOtherRajaYoga1FromJd(
   return checkOtherRajaYoga1(pp);
 }
 
-// NOTE: no @parity tag — Python's check_other_raja_yoga_2(jd, place) always
-// raises TypeError (charts.benefics(jd, place)[0] is an int, used with `in`),
-// so there is no working Python counterpart to compare against.
+// @parity: py=check_other_raja_yoga_2
 export async function checkOtherRajaYoga2FromJd(
   jd: number, place: Place, divisionalChartFactor = 1
 ): Promise<boolean> {
@@ -1123,4 +1176,80 @@ export async function checkOtherRajaYoga3FromJd(
   const pp = await divisionalPositionsAsync(jd, place, divisionalChartFactor);
   void checkOtherRajaYoga3(pp);
   return null;
+}
+
+import rajaYogaMsgsEn from '../data/raja-yoga-msgs-en.json';
+
+const PY_PLANET_NAMES_WITH_GLYPHS = [
+  'Sun☉', 'Moon☾', 'Mars♂', 'Mercury☿', 'Jupiter♃', 'Venus♀', 'Saturn♄', 'Raagu☊', 'Kethu☋',
+];
+
+/** Load raja yoga resource strings (English). Python: get_raja_yoga_resources */
+// @parity: py=get_raja_yoga_resources
+export function getRajaYogaResources(_language = 'en'): Record<string, string[]> {
+  return rajaYogaMsgsEn as unknown as Record<string, string[]>;
+}
+
+const RAJA_YOGA_REGISTRY: Record<
+  string,
+  (positions: PlanetPosition[], p1: number, p2: number) => boolean
+> = {
+  dharma_karmadhipati_raja_yoga: dharmaKarmadhipatiRajaYogaFromPlanetPositions,
+  vipareetha_raja_yoga: vipareethaRajaYogaFromPlanetPositions,
+  neecha_bhanga_raja_yoga: neechaBhangaRajaYogaFromPlanetPositions,
+};
+
+/**
+ * Get raja yoga details from (jd, place), matching Python's
+ * `raja_yoga.get_raja_yoga_details(jd, place, divisional_chart_factor=1, language='en')`.
+ */
+// @parity: py=get_raja_yoga_details
+export async function getRajaYogaDetailsFromJd(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+  _language = 'en'
+): Promise<[Record<string, string[]>, number, number]> {
+  const msgs = getRajaYogaResources(_language);
+  const pp = await divisionalPositionsAsync(jd, place, divisionalChartFactor);
+  const pairs = getRajaYogaPairsFromPositions(pp);
+  const results: Record<string, string[]> = {};
+
+  for (const [fnName, details] of Object.entries(msgs)) {
+    const fn = RAJA_YOGA_REGISTRY[fnName];
+    if (!fn || pairs.length === 0) continue;
+    let rpStr = '';
+    for (const [rp1, rp2] of pairs) {
+      if (fn(pp, rp1, rp2)) {
+        rpStr += ` [${PY_PLANET_NAMES_WITH_GLYPHS[rp1]}-${PY_PLANET_NAMES_WITH_GLYPHS[rp2]}] `;
+      }
+    }
+    if (rpStr !== '') {
+      const header = `D${divisionalChartFactor}-Raja Yoga Pairs:${rpStr}`;
+      results[fnName] = [header, ...details];
+    }
+  }
+  return [results, Object.keys(results).length, Object.keys(msgs).length];
+}
+
+/**
+ * Get raja yoga details across all (or one specified) divisional charts, matching
+ * Python's `raja_yoga.get_raja_yoga_details_for_all_charts`.
+ */
+// @parity: py=get_raja_yoga_details_for_all_charts
+export async function getRajaYogaDetailsForAllChartsFromJd(
+  jd: number,
+  place: Place,
+  language = 'en',
+  divisionalChartFactor: number | null = null
+): Promise<[Record<string, string[]>, number, number]> {
+  const msgs = getRajaYogaResources(language);
+  const msgCount = Object.keys(msgs).length;
+  const factors = divisionalChartFactor === null ? DIVISION_CHART_FACTORS : [divisionalChartFactor];
+  let combined: Record<string, string[]> = {};
+  for (const dv of factors) {
+    const [ry] = await getRajaYogaDetailsFromJd(jd, place, dv, language);
+    combined = { ...ry, ...combined };
+  }
+  return [combined, Object.keys(combined).length, msgCount * DIVISION_CHART_FACTORS.length];
 }

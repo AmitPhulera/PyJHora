@@ -42,10 +42,15 @@ _lang_path = const._LANGUAGE_PATH
     (2) The conjunction or aspect responsible for the Raaja Yoga should be close (say,
         within 6° or so). """
 division_chart_factors = const.division_chart_factors
+# @parity: ts=@/core/horoscope/house::lordsOfQuadrantsFromChart
 lords_of_quadrants = lambda h_to_p,raasi:[house.house_owner(h_to_p,h) for h in house.quadrants_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::lordsOfTrinesFromChart
 lords_of_trines = lambda h_to_p, raasi:[house.house_owner(h_to_p,h) for h in house.trines_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::getLordsOfQuadrants
 lords_of_quadrants_from_planet_positions = lambda planet_positions,raasi:[house.house_owner_from_planet_positions(planet_positions,int(h)) for h in house.quadrants_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::getLordsOfTrines
 lords_of_trines_from_planet_positions = lambda planet_positions, raasi:[house.house_owner_from_planet_positions(planet_positions,int(h)) for h in house.trines_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/raja-yoga::getRajaYogaResources
 def get_raja_yoga_resources(language='en'):
     """
         get raja yoga names from raja_yoga_msgs_<lang>.txt
@@ -58,6 +63,7 @@ def get_raja_yoga_resources(language='en'):
     msgs = json.load(f)
     #print('json msgs collected')
     return msgs
+# @parity: ts=@/core/horoscope/raja-yoga::getRajaYogaDetailsForAllChartsFromJd
 def get_raja_yoga_details_for_all_charts(jd,place,language='en',divisional_chart_factor=None):
     """
         Get all the raja yoga information that are present in the divisional charts for a given julian day and place
@@ -86,6 +92,7 @@ def get_raja_yoga_details_for_all_charts(jd,place,language='en',divisional_chart
         raja_yoga_results_combined = raja_yoga_results
     #print('Found',len(yoga_results_combined),'out of',len(msgs)*len(division_chart_factors),'yogas')
     return raja_yoga_results_combined,len(raja_yoga_results_combined),len(msgs)*len(division_chart_factors)
+# @parity: ts=@/core/horoscope/raja-yoga::getRajaYogaDetailsFromJd
 def get_raja_yoga_details(jd,place,divisional_chart_factor=1,language='en'):
     """
         Get all the raja yoga information that are present in the requested divisional charts for a given julian day and place
@@ -100,11 +107,7 @@ def get_raja_yoga_details(jd,place,divisional_chart_factor=1,language='en'):
     #utils.set_language(language)
     msgs = get_raja_yoga_resources(language=language)
     res = utils.get_resource_messages()
-    ascendant_index = const._ascendant_symbol
-    planet_positions = drik.dhasavarga(jd,place,divisional_chart_factor)
-    ascendant_longitude = drik.ascendant(jd,place)[1]
-    asc_house,asc_long = drik.dasavarga_from_long(ascendant_longitude,divisional_chart_factor)
-    planet_positions += [[ascendant_index,(asc_house,asc_long)]]
+    planet_positions = charts.divisional_chart(jd,place,divisional_chart_factor=divisional_chart_factor)[:const._pp_count_upto_ketu]
     p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     h_to_p = utils.get_house_planet_list_from_planet_positions(planet_positions)
     raja_yoga_results = {}
@@ -120,8 +123,7 @@ def get_raja_yoga_details(jd,place,divisional_chart_factor=1,language='en'):
                     #details_str += rp_str
             if rp_str != '':
                 details_str += res['raja_yoga_pairs'] + rp_str
-                details.insert(0,details_str)
-                raja_yoga_results[raja_yoga_function] = details
+                raja_yoga_results[raja_yoga_function] = [details_str] + list(details)
     #print('Found',len(raja_yoga_results),'out of',len(msgs),'raja_yogas in D'+str(divisional_chart_factor),'chart')
     return raja_yoga_results,len(raja_yoga_results),len(msgs)
 def _check_association(h_to_p,lord1,lord2):
@@ -133,7 +135,7 @@ def _check_association(h_to_p,lord1,lord2):
         return True
     """ (2) The two lords aspect each other with graha drishti Rahu/Ketu dont form graha drishti"""
     chk2_1 = lord1 not in [7,8] and lord2 not in [7,8] 
-    chk2 = chk2_1 and str(lord1) in house.graha_drishti_of_the_planet(h_to_p, lord2) and str(lord2) in house.graha_drishti_of_the_planet(h_to_p, lord1)
+    chk2 = chk2_1 and lord1 in house.aspected_planets_of_the_planet(h_to_p, lord2) and lord2 in house.aspected_planets_of_the_planet(h_to_p, lord1)
     if chk2:
         #print('graha drishti',lord1,house.graha_drishti_of_the_planet(h_to_p, lord2),lord2,house.graha_drishti_of_the_planet(h_to_p, lord1))
         return True
@@ -150,7 +152,7 @@ def _check_association_from_planet_positions(planet_positions,lord1,lord2):
         return True
     """ (2) The two lords aspect each other with graha drishti Rahu/Ketu dont form graha drishti"""
     chk2_1 = lord1 not in [7,8] and lord2 not in [7,8] 
-    chk2 = chk2_1 and str(lord1) in house.graha_drishti_of_the_planet(h_to_p, lord2) and str(lord2) in house.graha_drishti_of_the_planet(h_to_p, lord1)
+    chk2 = chk2_1 and lord1 in house.aspected_planets_of_the_planet(h_to_p, lord2) and lord2 in house.aspected_planets_of_the_planet(h_to_p, lord1)
     if chk2:
         #print('graha drishti',lord1,house.graha_drishti_of_the_planet(h_to_p, lord2),lord2,house.graha_drishti_of_the_planet(h_to_p, lord1))
         return True
@@ -400,9 +402,9 @@ def neecha_bhanga_raja_yoga(p_to_h,raja_yoga_planet1, raja_yoga_planet2):
         return True
     " Rule 3"
     chk3_1 = (const.house_strengths_of_planets[raja_yoga_planet1][rp2_rasi] <= const._DEBILITATED_NEECHAM) and \
-             (str(raja_yoga_planet1) in house.graha_drishti_of_the_planet(house_to_planet_list, rp1_lord))
+             (raja_yoga_planet1 in house.aspected_planets_of_the_planet(house_to_planet_list, rp1_lord))
     chk3_2 = (const.house_strengths_of_planets[raja_yoga_planet2][rp2_rasi] <= const._DEBILITATED_NEECHAM) and \
-             (str(raja_yoga_planet1) in house.graha_drishti_of_the_planet(house_to_planet_list, rp2_lord))
+             (raja_yoga_planet1 in house.aspected_planets_of_the_planet(house_to_planet_list, rp2_lord))
     chk3 = chk3_1 or chk3_2
     return chk3
 # @parity: ts=@/core/horoscope/raja-yoga::neechaBhangaRajaYogaFromPlanetPositions
@@ -454,9 +456,9 @@ def neecha_bhanga_raja_yoga_from_planet_positions(planet_positions,raja_yoga_pla
         return True
     " Rule 3"
     chk3_1 = (const.house_strengths_of_planets[raja_yoga_planet1][rp2_rasi] <= const._DEBILITATED_NEECHAM) and \
-             (str(raja_yoga_planet1) in house.graha_drishti_of_the_planet(house_to_planet_list, rp1_lord))
+             (raja_yoga_planet1 in house.aspected_planets_of_the_planet(house_to_planet_list, rp1_lord))
     chk3_2 = (const.house_strengths_of_planets[raja_yoga_planet2][rp2_rasi] <= const._DEBILITATED_NEECHAM) and \
-             (str(raja_yoga_planet1) in house.graha_drishti_of_the_planet(house_to_planet_list, rp2_lord))
+             (raja_yoga_planet1 in house.aspected_planets_of_the_planet(house_to_planet_list, rp2_lord))
     chk3 = chk3_1 or chk3_2
     return chk3
 # @parity: ts=@/core/horoscope/raja-yoga::checkOtherRajaYoga1FromJd
@@ -477,6 +479,7 @@ def check_other_raja_yoga_1(jd,place,divisional_chart_factor=1):
     chk1 = p_to_h[ak] == p_to_h[pk]
     chk2 = p_to_h[lagna_lord] == p_to_h[fifth_lord]
     return chk1 and chk2
+# @parity: ts=@/core/horoscope/raja-yoga::checkOtherRajaYoga2FromJd
 def check_other_raja_yoga_2(jd,place,divisional_chart_factor=1):
     planet_positions = charts.divisional_chart(jd, place, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE, divisional_chart_factor=divisional_chart_factor)
     h_to_p = utils.get_house_planet_list_from_planet_positions(planet_positions)
@@ -502,7 +505,7 @@ def check_other_raja_yoga_2(jd,place,divisional_chart_factor=1):
     chk3 = chk3_1 and chk3_2
     lagna_lord_aspects = house.aspected_planets_of_the_raasi(h_to_p, fifth_house)
     #chk4_1 = any([lp in const.natural_benefics for lp in lagna_lord_aspects])
-    chk4_1 = any([lp in charts.benefics(jd, place)[0] for lp in lagna_lord_aspects])
+    chk4_1 = any([lp in charts.benefics(jd, place) for lp in lagna_lord_aspects])
     fifth_lord_aspects = house.aspected_planets_of_the_raasi(h_to_p, asc_house)
     #chk4_2 = any([fp in const.natural_benefics for fp in fifth_lord_aspects])
     chk4_2 = any([fp in charts.benefics(jd,place) for fp in fifth_lord_aspects])

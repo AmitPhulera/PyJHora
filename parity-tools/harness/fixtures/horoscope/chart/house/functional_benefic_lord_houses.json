@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.horoscope.chart.house.functional_benefic_lord_houses",
+  "typescript_target": "@/core/horoscope/house::getFunctionalBeneficLordHouses",
+  "cases": [
+    {
+      "id": "aries",
+      "inputs": {
+        "asc_house": 0
+      }
+    },
+    {
+      "id": "capricorn",
+      "inputs": {
+        "asc_house": 9
+      }
+    }
+  ]
+}

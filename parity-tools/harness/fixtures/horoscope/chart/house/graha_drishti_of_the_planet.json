@@ -1,0 +1,46 @@
+{
+  "python_target": "jhora.horoscope.chart.house.graha_drishti_of_the_planet",
+  "typescript_target": "@/core/horoscope/house::grahaDrishtiOfThePlanet",
+  "cases": [
+    {
+      "id": "sun",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "planet": 0
+      }
+    },
+    {
+      "id": "saturn",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "planet": 6
+      }
+    }
+  ]
+}

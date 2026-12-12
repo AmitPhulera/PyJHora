@@ -24,9 +24,21 @@ def _coerce_date(value):
     return Date(value["year"], value["month"], value["day"])
 
 
+def _coerce_int_key_dict(value):
+    out = {}
+    for k, v in value.items():
+        try:
+            key = int(k)
+        except (ValueError, TypeError):
+            key = k
+        out[key] = coerce(v)
+    return out
+
+
 _COERCERS = {
     "Place": _coerce_place,
     "Date": _coerce_date,
+    "IntKeyDict": _coerce_int_key_dict,
 }
 
 

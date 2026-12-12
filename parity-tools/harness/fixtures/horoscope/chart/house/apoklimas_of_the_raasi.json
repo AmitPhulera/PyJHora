@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.horoscope.chart.house.apoklimas_of_the_raasi",
+  "typescript_target": "@/core/horoscope/house::getApoklimasOfRaasi",
+  "cases": [
+    {
+      "id": "aries",
+      "inputs": {
+        "raasi": 0
+      }
+    },
+    {
+      "id": "capricorn",
+      "inputs": {
+        "raasi": 9
+      }
+    }
+  ]
+}
