@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka.muntha_house",
+  "typescript_target": "@/core/horoscope/tajaka::munthaHouse",
+  "cases": [
+    {
+      "id": "capricorn_33y",
+      "inputs": {
+        "ascendant_house": 9,
+        "years": 33
+      }
+    },
+    {
+      "id": "leo_50y",
+      "inputs": {
+        "ascendant_house": 4,
+        "years": 50
+      }
+    }
+  ]
+}

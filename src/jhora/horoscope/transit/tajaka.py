@@ -24,10 +24,14 @@ from jhora.panchanga import drik
 from jhora.horoscope.chart import charts, house, strength
 year_value = const.sidereal_year #const.tropical_year
 
+# @parity: ts=@/core/horoscope/tajaka::kendras
 kendras = lambda asc_house:[(asc_house+h-1)%12 for h in [1,4,7,10] ]
+# @parity: ts=@/core/horoscope/tajaka::panaparas
 panaparas = lambda asc_house:[(asc_house+h-1)%12 for h in [2,5,8,11] ]
+# @parity: ts=@/core/horoscope/tajaka::apoklimas
 apoklimas = lambda asc_house:[(asc_house+h-1)%12 for h in [3,6,9,12] ]
 """ Muntha house at x years after birth is xth house from Lagna. For example at 51th year, 50th house (i.e 4x12+2, 2nd house) from lagna """
+# @parity: ts=@/core/horoscope/tajaka::munthaHouse
 muntha_house = lambda ascendant_house,years: (ascendant_house+years)%12
 """ Aspects followed in Tajaka Analysis """
 # @parity: ts=@/core/horoscope/tajaka::trinalAspectsOfTheRaasi
@@ -378,8 +382,10 @@ def aspects_of_the_planet(house_planet_dict,planet):
     ap = bap + map + nap
     #ap = utils.flatten_list(ap)
     return ah,ap
+# @parity: ts=@/core/horoscope/tajaka::varshaPraveshAsync
 def varsha_pravesh(jd_at_dob,place,divisional_chart_factor=1,years=1):
     return annual_chart(jd_at_dob,place,divisional_chart_factor,years)
+# @parity: ts=@/core/horoscope/tajaka::annualChartApproximateAsync
 def annual_chart_approximate(dob,tob,place,divisional_chart_factor=1,years=1):
     """
         (1) Find the birthday as per western calendar in the required year.
@@ -415,6 +421,7 @@ def annual_chart_approximate(dob,tob,place,divisional_chart_factor=1,years=1):
     #print('jd_years',(yn,mn,dn,fhn),'jd_years_corrected',(yc,mc,dc,fhc))
     cht = _get_tajaka_chart(jd_years_corrected,place,divisional_chart_factor)
     return cht,[(yc,mc,dc),fhc]
+# @parity: ts=@/core/horoscope/tajaka::annualChartAsync
 def annual_chart(jd_at_dob,place,divisional_chart_factor=1,years=1):
     """
         Also can be called using:
@@ -434,8 +441,10 @@ def annual_chart(jd_at_dob,place,divisional_chart_factor=1,years=1):
     return cht,[(y,m,d),utils.to_dms(fh)]
 def _get_tajaka_chart(jd,place,divisional_chart_factor):
     return charts.divisional_chart(jd,place,divisional_chart_factor=divisional_chart_factor)
+# @parity: ts=@/core/horoscope/tajaka::maasaPraveshAsync
 def maasa_pravesh(jd_at_dob,place,divisional_chart_factor=1,years=1,months=1):
     return monthly_chart(jd_at_dob,place,divisional_chart_factor,years,months)
+# @parity: ts=@/core/horoscope/tajaka::monthlyChartAsync
 def monthly_chart(jd_at_dob,place,divisional_chart_factor=1,years=1,months=1):
     """
         Also can be called using:
@@ -456,6 +465,7 @@ def monthly_chart(jd_at_dob,place,divisional_chart_factor=1,years=1,months=1):
     y,m,d,fh = utils.jd_to_gregorian(jd_years)
     cht = _get_tajaka_chart(jd_years,place,divisional_chart_factor)
     return cht,[(y,m,d),utils.to_dms(fh)]
+# @parity: ts=@/core/horoscope/tajaka::sixtyHourChartAsync
 def sixty_hour_chart(jd_at_dob,place,divisional_chart_factor=1,years=1,months=1,sixty_hour_count=1):
     """
         Create Tajaka sizty hour Chart.
@@ -526,6 +536,7 @@ def _get_the_lord_of_tajaka_chart(jd, place,candidates):
     lord_of_the_year = candidates[0]
     #print('Lord of the year based on new year start',lord_of_the_year)
     return lord_of_the_year    
+# @parity: ts=@/core/horoscope/tajaka::lordOfTheYearAsync
 def lord_of_the_year(jd_at_dob,place,years_from_dob):#,night_time_birth=False):
     """
         Get the Lord of the year/annual chart - Get natal lagna house from birth chart
@@ -557,6 +568,7 @@ def lord_of_the_year(jd_at_dob,place,years_from_dob):#,night_time_birth=False):
     #print('asc_house',asc_house)
     candidates = _get_lord_candidates(rasi_chart,years_from_dob,natal_lagna_house,night_time_birth)
     return _get_the_lord_of_tajaka_chart(jd_at_years, place,candidates)
+# @parity: ts=@/core/horoscope/tajaka::lordOfTheMonthAsync
 def lord_of_the_month(jd_at_dob,place,years_from_dob,months_from_dob):
     """
         Get the Lord of the monthly chart - Get natal lagna house from birth chart

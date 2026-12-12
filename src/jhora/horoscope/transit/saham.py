@@ -28,14 +28,23 @@ from jhora.horoscope.chart import house
     B and A (i.e. we start from B and go zodiacally till we meet A and we do not find C
     on the way), then we add 30º to the value evaluated above.    
 """
+# @parity: ts=@/core/horoscope/saham::sahamLongitude
 saham_longitude = lambda pp,p:pp[p][1][0]*30+pp[p][1][1]
+# @parity: ts=@/core/horoscope/saham::lagnaLongitude
 lagna_longitude = lambda pp: saham_longitude(pp,0)
+# @parity: ts=@/core/horoscope/saham::sunLongitude
 sun_longitude = lambda pp: saham_longitude(pp,1)
+# @parity: ts=@/core/horoscope/saham::moonLongitude
 moon_longitude = lambda pp: saham_longitude(pp,2)
+# @parity: ts=@/core/horoscope/saham::marsLongitude
 mars_longitude = lambda pp: saham_longitude(pp,3)
+# @parity: ts=@/core/horoscope/saham::mercuryLongitude
 mercury_longitude = lambda pp: saham_longitude(pp,4)
+# @parity: ts=@/core/horoscope/saham::jupiterLongitude
 jupiter_longitude = lambda pp: saham_longitude(pp,5)
+# @parity: ts=@/core/horoscope/saham::venusLongitude
 venus_longitude = lambda pp: saham_longitude(pp,6)
+# @parity: ts=@/core/horoscope/saham::saturnLongitude
 saturn_longitude = lambda pp: saham_longitude(pp,7)
 
 # Saham Meaning Formula

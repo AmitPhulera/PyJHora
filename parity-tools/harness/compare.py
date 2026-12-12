@@ -5,8 +5,26 @@ Compare Python and TS result trees and report the first diverging leaf.
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
+
+_TIME_STR_RE = re.compile(r'^(\d{1,2}):(\d{2}):(\d{2})(?:\s*(AM|PM))?(?:\s*\(([+-]\d+)\))?$')
+
+
+def _parse_time_seconds(s: str):
+    """Parse HH:MM:SS[ AM|PM][ (+N)] to total seconds, or None if not a time string."""
+    m = _TIME_STR_RE.match(s.strip())
+    if not m:
+        return None
+    h, mi, sec = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    ampm = m.group(4)
+    day_off = int(m.group(5)) if m.group(5) else 0
+    if ampm == "PM" and h < 12:
+        h += 12
+    elif ampm == "AM" and h == 12:
+        h = 0
+    return day_off * 86400 + h * 3600 + mi * 60 + sec
 
 DEFAULT_TOLERANCE = {
     "float_abs": 1e-6,
@@ -69,6 +87,11 @@ def compare_values(a, b, tolerance, path: str = "$"):
     if isinstance(a, str) and isinstance(b, str):
         if a.rstrip() == b.rstrip():
             return None
+        time_tol = tolerance.get("time_tolerance_seconds")
+        if time_tol is not None:
+            ta, tb = _parse_time_seconds(a), _parse_time_seconds(b)
+            if ta is not None and tb is not None and abs(ta - tb) <= time_tol:
+                return None
         return _diff_at(path, a, b, "string_exact")
 
     if isinstance(a, list) and isinstance(b, list):

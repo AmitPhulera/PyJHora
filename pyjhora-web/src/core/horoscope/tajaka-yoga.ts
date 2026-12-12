@@ -19,6 +19,17 @@ import {
     deeptamsaRangeOfPlanet,
     ORDER_OF_PLANETS_BY_SPEED,
 } from './tajaka';
+import type { Place, PlanetPosition } from '../types';
+import {
+    HOUSE_STRENGTHS_OF_PLANETS,
+    STRENGTH_EXALTED,
+    STRENGTH_FRIEND,
+    STRENGTH_NEUTRAL,
+} from '../constants';
+import { ascendantAsync } from '../ephemeris/swe-adapter';
+import { getPlanetLongitude } from '../panchanga/drik';
+import { planetsInCombustion, planetsInRetrograde } from './charts';
+import { panchaVargeeyaBalaFromJd } from './strength';
 
 // ============================================================================
 // HELPERS
@@ -517,51 +528,40 @@ export const getKhallasaraYogaPlanetPairs = (
 // ============================================================================
 
 /** House strength constants (mirroring Python const values) */
-const _NEUTRAL_SAMAM = 2;
-
-/** House strengths of planets (per house 0-11) - Python: const.house_strengths_of_planets */
-const HOUSE_STRENGTHS_OF_PLANETS: number[][] = [
-    // Sun
-    [3, 1, 2, 1, 4, 2, 0, 1, 2, 1, 3, 2],
-    // Moon
-    [3, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-    // Mars
-    [4, 2, 2, 1, 2, 2, 0, 3, 2, 3, 2, 2],
-    // Mercury
-    [2, 2, 3, 2, 2, 4, 2, 2, 2, 2, 2, 2],
-    // Jupiter
-    [2, 2, 2, 4, 2, 2, 0, 2, 3, 2, 2, 2],
-    // Venus
-    [2, 4, 2, 2, 2, 2, 3, 2, 2, 2, 2, 0],
-    // Saturn
-    [2, 2, 2, 2, 2, 2, 3, 2, 2, 4, 0, 2],
-];
+const _NEUTRAL_SAMAM = STRENGTH_NEUTRAL;
 
 /**
  * Get radda yoga planet pairs.
  * A radda yoga occurs when an ithasala pair has a planet in combustion,
- * retrograde, or debilitated.
- *
- * NOTE: This is a simplified version. The Python version uses numpy and
- * external chart functions for combustion/retrograde detection.
- * This version checks house strength weakness only.
+ * retrograde, or weak (strength < NEUTRAL_SAMAM).
  */
-// @parity-skip: Python get_radda_yoga_planet_pairs is broken (NameError: 'charts' not imported)
+// @parity: py=get_radda_yoga_planet_pairs
 export const getRaddaYogaPlanetPairs = (
     planetPositions: TajakaPlanetPosition[]
 ): [number, number][] => {
     const pToH = getPlanetHouseDictFromPositions(planetPositions);
     const iyPairs = getIthasalaYogaPlanetPairs(planetPositions);
     const iyPairsSimple: [number, number][] = iyPairs.map(([x, y]) => [x, y]);
+    if (iyPairsSimple.length === 0) return [];
+
+    const objects: PlanetPosition[] = planetPositions.map(([p, [rasi, lon]]) => ({
+        planet: p === 'L' ? -1 : Number(p),
+        rasi,
+        longitude: lon,
+    }));
+    const combust = new Set(planetsInCombustion(objects));
+    const retro = new Set(planetsInRetrograde(objects));
 
     const ryPairs: [number, number][] = [];
     for (const [x, y] of iyPairsSimple) {
         const xHouse = pToH[String(x)];
         const yHouse = pToH[String(y)];
-        // Check if either planet is weak (strength < NEUTRAL)
-        const xWeak = x < 7 && HOUSE_STRENGTHS_OF_PLANETS[x][xHouse] < _NEUTRAL_SAMAM;
-        const yWeak = y < 7 && HOUSE_STRENGTHS_OF_PLANETS[y][yHouse] < _NEUTRAL_SAMAM;
-        if (xWeak || yWeak) {
+        const isCombust = combust.has(x) || combust.has(y);
+        const isRetro = retro.has(x) || retro.has(y);
+        const isWeak =
+            (x < 7 && HOUSE_STRENGTHS_OF_PLANETS[x][xHouse] < _NEUTRAL_SAMAM) ||
+            (y < 7 && HOUSE_STRENGTHS_OF_PLANETS[y][yHouse] < _NEUTRAL_SAMAM);
+        if (isCombust || isRetro || isWeak) {
             ryPairs.push([x, y]);
         }
     }
@@ -573,18 +573,13 @@ export const getRaddaYogaPlanetPairs = (
 // ============================================================================
 
 /** Exalted strength threshold */
-const _EXALTED_UCCHAM = 4;
-const _FRIEND = 3;
+const _EXALTED_UCCHAM = STRENGTH_EXALTED;
+const _FRIEND = STRENGTH_FRIEND;
 const PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD = 10;
 
 /**
- * Get duhphali kutta yoga planet pairs (simplified).
- *
- * In the full Python implementation this requires pancha_vargeeya_bala
- * and combustion checks which depend on full chart calculation.
- * This is a structural port that checks house strengths.
+ * Get duhphali kutta yoga planet pairs from precomputed planet positions (sync).
  */
-// @parity-skip: Python get_duhphali_kutta_yoga_planet_pairs is broken (NameError: 'charts' not imported)
 export const getDuhphaliKuttaYogaPlanetPairs = (
     planetPositions: TajakaPlanetPosition[]
 ): [number, number][] => {
@@ -617,3 +612,49 @@ export const getDuhphaliKuttaYogaPlanetPairs = (
     }
     return dkyPairs;
 };
+
+/**
+ * Get duhphali kutta yoga planet pairs from (jd, place), matching Python's
+ * `get_duhphali_kutta_yoga_planet_pairs(jd, place)` with Pancha Vargeeya Bala.
+ */
+// @parity: py=get_duhphali_kutta_yoga_planet_pairs
+export async function getDuhphaliKuttaYogaPlanetPairsAsync(
+    jd: number,
+    place: Place
+): Promise<[number, number][]> {
+    const ascLong = await ascendantAsync(jd, place);
+    const planetPositions: TajakaPlanetPosition[] = [
+        ['L', [Math.floor(ascLong / 30), ascLong % 30]],
+    ];
+    for (let planet = 0; planet <= 8; planet++) {
+        const lon = getPlanetLongitude(jd, place, planet);
+        planetPositions.push([planet, [Math.floor(lon / 30), lon % 30]]);
+    }
+    const pToH = getPlanetHouseDictFromPositions(planetPositions);
+    const iyPairs = getIthasalaYogaPlanetPairs(planetPositions);
+    const iyPairsSimple: [number, number][] = iyPairs.map(([x, y]) => [x, y]);
+    const dkyPairs: [number, number][] = [];
+    let pvb: number[] | null = null;
+
+    for (const [x, y] of iyPairsSimple) {
+        let fasterPlanet = x;
+        let slowerPlanet = y;
+        if (ORDER_OF_PLANETS_BY_SPEED.indexOf(x) <
+            ORDER_OF_PLANETS_BY_SPEED.indexOf(y)) {
+            fasterPlanet = y;
+            slowerPlanet = x;
+        }
+        if (fasterPlanet >= 7 || slowerPlanet >= 7) continue;
+        const fasterHouse = pToH[String(fasterPlanet)];
+        const slowerHouse = pToH[String(slowerPlanet)];
+        if (HOUSE_STRENGTHS_OF_PLANETS[fasterPlanet][fasterHouse] <= _FRIEND) continue;
+        if (pvb === null) {
+            pvb = await panchaVargeeyaBalaFromJd(jd, place);
+        }
+        if (!((pvb[fasterPlanet] ?? 0) > PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
+        if (HOUSE_STRENGTHS_OF_PLANETS[slowerPlanet][slowerHouse] >= _EXALTED_UCCHAM) continue;
+        if (!((pvb[slowerPlanet] ?? 0) < PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
+        dkyPairs.push([x, y]);
+    }
+    return dkyPairs;
+}

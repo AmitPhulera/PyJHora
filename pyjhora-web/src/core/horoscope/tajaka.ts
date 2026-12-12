@@ -7,6 +7,26 @@
  */
 
 import { SIDEREAL_YEAR } from '../constants';
+import type { Place, PlanetPosition } from '../types';
+import { julianDayNumber, julianDayToGregorian, type DateLike, type TimeLike } from '../utils/julian';
+import { ascendantAsync } from '../ephemeris/swe-adapter';
+import {
+    getPlanetLongitude,
+    nextSolarDateAsync,
+    nextAnnualSolarDateApproximate,
+    sunriseAsync,
+    sunsetAsync,
+} from '../panchanga/drik';
+import { getDivisionalChart } from './charts';
+import { getHouseOwnerFromPlanetPositions } from './house';
+import { panchaVargeeyaBalaFromJd } from './strength';
+
+/** Tri-rasi daytime lords per rasi (0..11) — Python const.tri_rasi_daytime_lords */
+export const TRI_RASI_DAYTIME_LORDS = [0, 5, 6, 5, 4, 1, 3, 2, 6, 2, 4, 1];
+/** Tri-rasi nighttime lords per rasi (0..11) — Python const.tri_rasi_nighttime_lords */
+export const TRI_RASI_NIGHTTIME_LORDS = [4, 1, 3, 2, 0, 5, 6, 5, 6, 2, 4, 1];
+/** Threshold for Pancha Vargeeya Bala lord selection — Python const.pancha_vargeeya_bala_strength_threshold */
+export const PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD = 10;
 
 // ============================================================================
 // CONSTANTS
@@ -636,3 +656,300 @@ export const bothPlanetsApproaching = (
     const chk3_2 = (advancedPlanet === planet1) && (fasterPlanet === planet2);
     return chk3_1 || chk3_2;
 };
+
+// ============================================================================
+// TAJAKA CHART CASTING (Annual / Monthly / Sixty-Hour / Lord of Year & Month)
+// ============================================================================
+
+/** Format fractional hours as HH:MM:SS (24h, matching Python utils.to_dms default) */
+function formatHoursToDms24(hours: number): string {
+    let d = Math.trunc(hours);
+    const mins = (hours - d) * 60;
+    let m = Math.trunc(mins);
+    const ss = (mins - m) * 60;
+    let s = Math.round(ss);
+    let nextDay = '';
+    if (d > 23) {
+        const q = Math.floor(d / 24);
+        d = d % 24;
+        if (q > 0) nextDay = ` (+${q})`;
+    } else if (d < 0) {
+        const q = Math.floor(Math.abs(d) / 24) + 1;
+        d = Math.abs(d) % 24;
+        m = Math.abs(m);
+        s = Math.abs(s);
+        if (q > 0) nextDay = ` (-${q})`;
+    }
+    if (s === 60) {
+        m += 1;
+        s = 0;
+    }
+    if (m === 60) {
+        d += 1;
+        m = 0;
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d)}:${pad(m)}:${pad(s)}${nextDay}`;
+}
+
+/** Convert JD to [year, month, day, fractionalHours] matching Python jd_to_gregorian */
+function jdToYmdHours(jd: number): [number, number, number, number] {
+    const { date, time } = julianDayToGregorian(jd);
+    const fh = time.hour + time.minute / 60 + time.second / 3600;
+    return [date.year, date.month, date.day, fh];
+}
+
+/** Compute divisional chart planet positions in Python tuple shape [['L',[r,l]], [0,[r,l]], ...] */
+async function getTajakaChartAsync(
+    jd: number,
+    place: Place,
+    divisionalChartFactor: number = 1
+): Promise<{ tuples: TajakaPlanetPosition[]; objects: PlanetPosition[] }> {
+    const ascLong = await ascendantAsync(jd, place);
+    const d1: PlanetPosition[] = [
+        { planet: -1, rasi: Math.floor(ascLong / 30), longitude: ascLong % 30 },
+    ];
+    for (let planet = 0; planet <= 8; planet++) {
+        const lon = getPlanetLongitude(jd, place, planet);
+        d1.push({ planet, rasi: Math.floor(lon / 30), longitude: lon % 30 });
+    }
+    const objects = divisionalChartFactor > 1 ? getDivisionalChart(d1, divisionalChartFactor) : d1;
+    const tuples: TajakaPlanetPosition[] = objects.map((p) => [
+        p.planet === -1 ? 'L' : p.planet,
+        [p.rasi, p.longitude],
+    ]);
+    return { tuples, objects };
+}
+
+/**
+ * Create Tajaka Annual Chart (Varsha Pravesha) at `years` after birth.
+ * Python: annual_chart(jd_at_dob, place, divisional_chart_factor=1, years=1)
+ */
+// @parity: py=annual_chart
+export async function annualChartAsync(
+    jdAtDob: number,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    const jdYears = await nextSolarDateAsync(jdAtDob, place, years);
+    const [y, m, d, fh] = jdToYmdHours(jdYears);
+    const { tuples } = await getTajakaChartAsync(jdYears, place, divisionalChartFactor);
+    return [tuples, [[y, m, d], formatHoursToDms24(fh)]];
+}
+
+/**
+ * Alias for annualChartAsync.
+ * Python: varsha_pravesh(jd_at_dob, place, divisional_chart_factor=1, years=1)
+ */
+// @parity: py=varsha_pravesh
+export async function varshaPraveshAsync(
+    jdAtDob: number,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    return annualChartAsync(jdAtDob, place, divisionalChartFactor, years);
+}
+
+/**
+ * Create approximate Tajaka Annual Chart using book Table 71 + solar correction.
+ * Python: annual_chart_approximate(dob, tob, place, divisional_chart_factor=1, years=1)
+ */
+// @parity: py=annual_chart_approximate
+export async function annualChartApproximateAsync(
+    dob: DateLike,
+    tob: TimeLike,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    const jdAtDob = julianDayNumber(dob, tob);
+    const { tuples: natalChart } = await getTajakaChartAsync(jdAtDob, place, divisionalChartFactor);
+    const natalSolarLong = natalChart[1][1][0] * 30 + natalChart[1][1][1];
+    const tobTuple: [number, number, number] = Array.isArray(tob)
+        ? tob
+        : [tob.hour, tob.minute, tob.second];
+    const jdYears = nextAnnualSolarDateApproximate(dob, tobTuple, years);
+    const { tuples: cht } = await getTajakaChartAsync(jdYears, place, divisionalChartFactor);
+    const yearsSolarLong = cht[1][1][0] * 30 + cht[1][1][1];
+    const solarLongDiff = natalSolarLong - yearsSolarLong;
+    const solarLongCorrection = (solarLongDiff * YEAR_VALUE) / 360.0;
+    const jdYearsCorrected = jdYears + solarLongCorrection;
+    const [yc, mc, dc, fhc] = jdToYmdHours(jdYearsCorrected);
+    const { tuples: correctedChart } = await getTajakaChartAsync(
+        jdYearsCorrected,
+        place,
+        divisionalChartFactor
+    );
+    return [correctedChart, [[yc, mc, dc], formatHoursToDms24(fhc)]];
+}
+
+/**
+ * Create Tajaka Monthly Chart (Maasa Pravesha).
+ * Python: monthly_chart(jd_at_dob, place, divisional_chart_factor=1, years=1, months=1)
+ */
+// @parity: py=monthly_chart
+export async function monthlyChartAsync(
+    jdAtDob: number,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1,
+    months: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    const mVal = months < 1 || months > 12 ? 1 : months;
+    const jdYears = await nextSolarDateAsync(jdAtDob, place, years, mVal);
+    const [y, m, d, fh] = jdToYmdHours(jdYears);
+    const { tuples } = await getTajakaChartAsync(jdYears, place, divisionalChartFactor);
+    return [tuples, [[y, m, d], formatHoursToDms24(fh)]];
+}
+
+/**
+ * Alias for monthlyChartAsync.
+ * Python: maasa_pravesh(jd_at_dob, place, divisional_chart_factor=1, years=1, months=1)
+ */
+// @parity: py=maasa_pravesh
+export async function maasaPraveshAsync(
+    jdAtDob: number,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1,
+    months: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    return monthlyChartAsync(jdAtDob, place, divisionalChartFactor, years, months);
+}
+
+/**
+ * Create Tajaka Sixty-Hour Chart (Sashti Hora Pravesha).
+ * Python: sixty_hour_chart(jd_at_dob, place, divisional_chart_factor=1, years=1, months=1, sixty_hour_count=1)
+ */
+// @parity: py=sixty_hour_chart
+export async function sixtyHourChartAsync(
+    jdAtDob: number,
+    place: Place,
+    divisionalChartFactor: number = 1,
+    years: number = 1,
+    months: number = 1,
+    sixtyHourCount: number = 1
+): Promise<[TajakaPlanetPosition[], [[number, number, number], string]]> {
+    const jdYears = await nextSolarDateAsync(jdAtDob, place, years, months, sixtyHourCount);
+    const [y, m, d, fh] = jdToYmdHours(jdYears);
+    const { tuples } = await getTajakaChartAsync(jdYears, place, divisionalChartFactor);
+    return [tuples, [[y, m, d], formatHoursToDms24(fh)]];
+}
+
+function getHousePlanetListFromTajakaObjects(objects: PlanetPosition[]): HousePlanetDict {
+    const houses: HousePlanetDict = Array.from({ length: 12 }, () => '');
+    for (const p of objects) {
+        const label = p.planet === -1 ? 'L' : String(p.planet);
+        houses[p.rasi] = houses[p.rasi] ? `${houses[p.rasi]}/${label}` : label;
+    }
+    return houses;
+}
+
+function getLordCandidates(
+    objects: PlanetPosition[],
+    yearsFromDob: number,
+    natalLagnaHouse: number,
+    nightTimeBirth: boolean
+): number[] {
+    const pToH: Record<number | string, number> = {};
+    for (const p of objects) {
+        pToH[p.planet === -1 ? 'L' : p.planet] = p.rasi;
+    }
+    const candidates: number[] = [];
+    if (nightTimeBirth) {
+        candidates.push(getHouseOwnerFromPlanetPositions(objects, pToH[1]!));
+    } else {
+        candidates.push(getHouseOwnerFromPlanetPositions(objects, pToH[0]!));
+    }
+    candidates.push(getHouseOwnerFromPlanetPositions(objects, natalLagnaHouse));
+    const ascHouse = pToH['L']!;
+    const mHouse = munthaHouse(ascHouse, yearsFromDob);
+    candidates.push(getHouseOwnerFromPlanetPositions(objects, mHouse));
+    candidates.push(getHouseOwnerFromPlanetPositions(objects, ascHouse));
+    candidates.push(
+        nightTimeBirth ? TRI_RASI_NIGHTTIME_LORDS[ascHouse]! : TRI_RASI_DAYTIME_LORDS[ascHouse]!
+    );
+    // Remove duplicates preserving first-seen order
+    return Array.from(new Set(candidates));
+}
+
+async function getTheLordOfTajakaChartAsync(
+    jd: number,
+    place: Place,
+    candidates: number[]
+): Promise<number> {
+    const { objects } = await getTajakaChartAsync(jd, place, 1);
+    const hToP = getHousePlanetListFromTajakaObjects(objects);
+    const ascHouse = objects[0]!.rasi;
+
+    let shortlisted = candidates.filter((c) => planetHasBeneficAspectOnHouse(hToP, c, ascHouse));
+    if (shortlisted.length === 1) return shortlisted[0]!;
+
+    if (shortlisted.length === 0) {
+        shortlisted = candidates.filter((c) => planetHasMaleficAspectOnHouse(hToP, c, ascHouse));
+    }
+    if (shortlisted.length === 1) return shortlisted[0]!;
+
+    const pvb = await panchaVargeeyaBalaFromJd(jd, place);
+    const pvbc = candidates.map((c) => pvb[c] ?? 0);
+    const pvbMax = Math.max(...pvbc);
+    if (pvbMax > PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD) {
+        // Match Python's exact index selection: pvbc.index(pvb_max)
+        return pvbc.indexOf(pvbMax);
+    }
+    return candidates[0]!;
+}
+
+/**
+ * Get the Lord of the Year (Varshesha) for the Tajaka annual chart.
+ * Python: lord_of_the_year(jd_at_dob, place, years_from_dob)
+ */
+// @parity: py=lord_of_the_year
+export async function lordOfTheYearAsync(
+    jdAtDob: number,
+    place: Place,
+    yearsFromDob: number
+): Promise<number> {
+    const { objects: natalObjects } = await getTajakaChartAsync(jdAtDob, place, 1);
+    const natalLagnaHouse = natalObjects[0]!.rasi;
+    const jdAtYears = jdAtDob + yearsFromDob * YEAR_VALUE;
+    const [, , , tobHrs] = jdToYmdHours(jdAtYears);
+    const sr = await sunriseAsync(jdAtYears, place);
+    const ss = await sunsetAsync(jdAtYears, place);
+    const nightTimeBirth = tobHrs > ss.localTime || tobHrs < sr.localTime;
+    const { objects: annualObjects } = await getTajakaChartAsync(jdAtYears, place, 1);
+    const candidates = getLordCandidates(annualObjects, yearsFromDob, natalLagnaHouse, nightTimeBirth);
+    return getTheLordOfTajakaChartAsync(jdAtYears, place, candidates);
+}
+
+/**
+ * Get the Lord of the Month (Masesha) for the Tajaka monthly chart.
+ * Python: lord_of_the_month(jd_at_dob, place, years_from_dob, months_from_dob)
+ */
+// @parity: py=lord_of_the_month
+export async function lordOfTheMonthAsync(
+    jdAtDob: number,
+    place: Place,
+    yearsFromDob: number,
+    monthsFromDob: number
+): Promise<number> {
+    const { objects: natalObjects } = await getTajakaChartAsync(jdAtDob, place, 1);
+    const natalLagnaHouse = natalObjects[0]!.rasi;
+    const lordOfYear = await lordOfTheYearAsync(jdAtDob, place, yearsFromDob);
+    const jdAtYears = jdAtDob + (yearsFromDob + monthsFromDob / 12.0) * YEAR_VALUE;
+    const [, , , tobHrs] = jdToYmdHours(jdAtYears);
+    const sr = await sunriseAsync(jdAtYears, place);
+    const ss = await sunsetAsync(jdAtYears, place);
+    const nightTimeBirth = tobHrs > ss.localTime || tobHrs < sr.localTime;
+    const { objects: monthlyObjects } = await getTajakaChartAsync(jdAtYears, place, 1);
+    const candidates = getLordCandidates(
+        monthlyObjects,
+        yearsFromDob,
+        natalLagnaHouse,
+        nightTimeBirth
+    );
+    candidates.push(lordOfYear);
+    return getTheLordOfTajakaChartAsync(jdAtYears, place, candidates);
+}

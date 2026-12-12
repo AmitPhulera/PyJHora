@@ -300,13 +300,14 @@ def get_gairi_kamboola_yoga_planet_pairs(planet_positions):
 def get_khallasara_yoga_planet_pairs(planet_positions):
     """ TODO: to be implemented """
     return None
-# @parity-skip: Python function is broken (NameError: 'charts' not imported); no parity fixture possible
+# @parity: ts=@/core/horoscope/tajaka-yoga::getRaddaYogaPlanetPairs
 def get_radda_yoga_planet_pairs(planet_positions):
     """
         Get radda yoga planet pairs
         @param planet_positions: [ ['L',(7,12,3456)], [0,(4,112,3456)],...]]
         @return: List of radda yoga pairs        
     """
+    from jhora.horoscope.chart import charts
     house_planet_dict = utils.get_house_planet_list_from_planet_positions(planet_positions)
     p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     iy_pairs = get_ithasala_yoga_planet_pairs(planet_positions)
@@ -319,7 +320,7 @@ def get_radda_yoga_planet_pairs(planet_positions):
     ry_check= list(np.any(chk,axis=0))
     ry_pairs = [(x,y) for i,(x,y) in enumerate(iy_pairs) if ry_check[i]]
     return ry_pairs
-# @parity-skip: Python function is broken (NameError: 'charts' not imported); no parity fixture possible
+# @parity: ts=@/core/horoscope/tajaka-yoga::getDuhphaliKuttaYogaPlanetPairsAsync
 def get_duhphali_kutta_yoga_planet_pairs(jd,place):
     """
         Get duhphali kutta yoga planet pairs
@@ -327,6 +328,7 @@ def get_duhphali_kutta_yoga_planet_pairs(jd,place):
         @param place: drik.Place struct ('place name',latitude, longitude, timezone) 
         @return: List of duhphali kutta yoga pairs        
     """
+    from jhora.horoscope.chart import charts
     planet_positions = charts.divisional_chart(jd, place)
     house_planet_dict = utils.get_house_planet_list_from_planet_positions(planet_positions)
     print('house planet chart',house_planet_dict)

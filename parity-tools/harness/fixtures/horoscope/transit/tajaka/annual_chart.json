@@ -1,0 +1,48 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka.annual_chart",
+  "typescript_target": "@/core/horoscope/tajaka::annualChartAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "tolerance": {
+    "float_abs": 0.05,
+    "time_tolerance_seconds": 5
+  },
+  "tolerance_rationale": "JPL vs Moshier solar-return time differs by ~1-2s, causing ~0.01 deg lagna/moon drift.",
+  "cases": [
+    {
+      "id": "pvr_ex118_34y",
+      "inputs": {
+        "jd_at_dob": 2439558.236111111,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Jodhpur",
+            "latitude": 26.3,
+            "longitude": 73.06666666666666,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "years": 34
+      }
+    },
+    {
+      "id": "chennai_10y",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "years": 10
+      }
+    }
+  ]
+}

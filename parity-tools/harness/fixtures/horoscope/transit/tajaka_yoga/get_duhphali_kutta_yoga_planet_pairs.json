@@ -1,0 +1,39 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka_yoga.get_duhphali_kutta_yoga_planet_pairs",
+  "typescript_target": "@/core/horoscope/tajaka-yoga::getDuhphaliKuttaYogaPlanetPairsAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "ref_chart_1996_chennai",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "pvr_jodhpur",
+      "inputs": {
+        "jd": 2439558.236111111,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Jodhpur",
+            "latitude": 26.3,
+            "longitude": 73.06666666666666,
+            "timezone": 5.5
+          }
+        }
+      }
+    }
+  ]
+}

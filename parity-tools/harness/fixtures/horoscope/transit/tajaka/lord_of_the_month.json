@@ -1,0 +1,43 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka.lord_of_the_month",
+  "typescript_target": "@/core/horoscope/tajaka::lordOfTheMonthAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "pvr_ex120_33y_6m",
+      "inputs": {
+        "jd_at_dob": 2439558.236111111,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Jodhpur",
+            "latitude": 26.3,
+            "longitude": 73.06666666666666,
+            "timezone": 5.5
+          }
+        },
+        "years_from_dob": 33,
+        "months_from_dob": 6
+      }
+    },
+    {
+      "id": "chennai_10y_3m",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "years_from_dob": 10,
+        "months_from_dob": 3
+      }
+    }
+  ]
+}
