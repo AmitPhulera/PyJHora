@@ -1,6 +1,6 @@
 {
   "python_target": "jhora.horoscope.chart.yoga.get_yoga_details_for_all_charts",
-  "typescript_target": "@/core/horoscope/yoga::getYogaDetailsForAllCharts",
+  "typescript_target": "@/core/horoscope/yoga-jd-wrappers::getYogaDetailsForAllChartsFromJdPlace",
   "setup": {
     "ayanamsa": "LAHIRI"
   },

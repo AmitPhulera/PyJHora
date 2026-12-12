@@ -16,7 +16,9 @@ import {
   STRENGTH_EXALTED,
   PLANET_DEEP_EXALTATION_LONGITUDES,
   ASCENDANT_SYMBOL,
+  DIVISION_CHART_FACTORS,
 } from '../constants';
+import yogaMsgsEn from '../data/yoga-msgs-en.json';
 import { getPlanetLongitude, sunrise, sunset } from '../panchanga/drik';
 import { ascendantAsync } from '../ephemeris/swe-adapter';
 import { calculateTithi } from '../panchanga/drik';
@@ -25,6 +27,7 @@ import { getHouseOwnerFromChart, getQuadrantsOfRaasi } from './house';
 import {
   planetPositionsToChart,
   getPlanetToHouseDict,
+  getYogaDetails,
   // 112 FromPlanetPositions functions
   adhiYogaFromPlanetPositions,
   amalaYogaFromPlanetPositions,
@@ -1013,4 +1016,77 @@ export async function yukthiSamanwithavagmiYoga155FromJdPlace(
   const hasSimhasanamsa = jupScore >= 5 || venScore >= 5;
 
   return hasParvatamsa && hasSimhasanamsa;
+}
+
+/**
+ * Yukthi Samanwithavagmi Yoga from JD/Place (Method 1 = #154, Method 2 = #155).
+ */
+// @parity: py=yukthi_samanwithavagmi_yoga
+export async function yukthiSamanwithavagmiYogaFromJdPlace(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+  method = 1,
+): Promise<boolean> {
+  if (method === 1) {
+    const pp = await getPlanetPositions(jd, place, divisionalChartFactor);
+    return yukthiSamanwithavagmiYogaFromPlanetPositions(pp);
+  }
+  return yukthiSamanwithavagmiYoga155FromJdPlace(jd, place, divisionalChartFactor);
+}
+
+/**
+ * Get all yoga details for a chart from (jd, place), matching Python's
+ * `get_yoga_details(jd, place, divisional_chart_factor=1, language='en')`.
+ */
+// @parity: py=get_yoga_details
+export async function getYogaDetailsFromJdPlace(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+): Promise<[Record<string, string[]>, number, number]> {
+  const [pp, ppNav] = await Promise.all([
+    getPlanetPositions(jd, place, divisionalChartFactor),
+    getPlanetPositions(jd, place, 9),
+  ]);
+  const msgs = yogaMsgsEn as Record<string, string[]>;
+  const { yogaResults, foundCount, totalCount } = getYogaDetails(
+    pp,
+    divisionalChartFactor,
+    msgs,
+    ppNav,
+  );
+  return [yogaResults, foundCount, totalCount];
+}
+
+/**
+ * Get all yoga details across all (or one specified) divisional charts from
+ * (jd, place), matching Python's `get_yoga_details_for_all_charts`.
+ */
+// @parity: py=get_yoga_details_for_all_charts
+export async function getYogaDetailsForAllChartsFromJdPlace(
+  jd: number,
+  place: Place,
+  _language = 'en',
+  divisionalChartFactor: number | null = null,
+): Promise<[Record<string, string[]>, number, number]> {
+  const msgs = yogaMsgsEn as Record<string, string[]>;
+  const msgCount = Object.keys(msgs).length;
+  const ppNav = await getPlanetPositions(jd, place, 9);
+  let yogaResultsCombined: Record<string, string[]> = {};
+  const factors = divisionalChartFactor === null
+    ? DIVISION_CHART_FACTORS
+    : [divisionalChartFactor];
+
+  for (const dv of factors) {
+    const pp = dv === 9 ? ppNav : await getPlanetPositions(jd, place, dv);
+    const { yogaResults } = getYogaDetails(pp, dv, msgs, ppNav);
+    yogaResultsCombined = { ...yogaResults, ...yogaResultsCombined };
+  }
+
+  return [
+    yogaResultsCombined,
+    Object.keys(yogaResultsCombined).length,
+    msgCount * DIVISION_CHART_FACTORS.length,
+  ];
 }

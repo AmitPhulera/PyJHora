@@ -1136,6 +1136,7 @@ export async function solarEclipseHowAsync(jdUtc: number, place: Place): Promise
     geo[0] = place.longitude;
     geo[1] = place.latitude;
     geo[2] = 0.0;
+    new Float64Array(SweModule.HEAPF64.buffer, attrPtr, 20).fill(0);
 
     const retflag = SweModule.ccall(
       'swe_sol_eclipse_how',
@@ -1178,6 +1179,8 @@ export async function nextSolarEclipseLocAsync(jdUtc: number, place: Place, back
     geo[0] = place.longitude;
     geo[1] = place.latitude;
     geo[2] = 0.0;
+    new Float64Array(SweModule.HEAPF64.buffer, tretPtr, 10).fill(0);
+    new Float64Array(SweModule.HEAPF64.buffer, attrPtr, 20).fill(0);
 
     const retflag = SweModule.ccall(
       'swe_sol_eclipse_when_loc',
@@ -1225,6 +1228,8 @@ export async function nextLunarEclipseLocAsync(jdUtc: number, place: Place, back
     geo[0] = place.longitude;
     geo[1] = place.latitude;
     geo[2] = 0.0;
+    new Float64Array(SweModule.HEAPF64.buffer, tretPtr, 10).fill(0);
+    new Float64Array(SweModule.HEAPF64.buffer, attrPtr, 20).fill(0);
 
     const retflag = SweModule.ccall(
       'swe_lun_eclipse_when_loc',

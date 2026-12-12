@@ -2383,17 +2383,14 @@ def next_annual_solar_date_approximate(dob,tob,years):
 def is_solar_eclipse(jd,place):
     y, m, d, h = jd_to_gregorian(jd)
     jd_utc = utils.gregorian_to_jd(Date(y, m, d))
-    lon,lat = place.latitude, place.longitude
+    lon,lat = place.longitude, place.latitude
     if const._TROPICAL_MODE:
         flags = swe.FLG_SWIEPH
     else:
         flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | _rise_flags
     ret,_ = swe.sol_eclipse_how(jd_utc,geopos=(lon, lat,0.0),flags=flags)
     return ret
-# no @parity: known divergence. Python passes geopos=(place.latitude, place.longitude, 0)
-# to swe.sol_eclipse_when_loc, but Swiss Ephemeris expects (longitude, latitude, altitude).
-# This swap makes Python locate a different eclipse than the (correct) TS port, so the
-# returned retflag/tret differ structurally. Not a float drift — tolerance cannot bridge it.
+# @parity: ts=@/core/panchanga/drik::nextSolarEclipseAsync
 def next_solar_eclipse(jd,place):
     """
         @param jd: Julian number 
@@ -2430,7 +2427,7 @@ def next_solar_eclipse(jd,place):
     #            "Total":swe.ECL_TOTAL | swe.ECL_CENTRAL | swe.ECL_NONCENTRAL,
     #            "Annular Total":swe.ECL_ANNULAR_TOTAL | swe.ECL_CENTRAL | swe.ECL_NONCENTRAL,
     #            "Partial":swe.ECL_PARTIAL | swe.ECL_CENTRAL | swe.ECL_NONCENTRAL}
-    geopos = (place.latitude, place.longitude,0.0)
+    geopos = (place.longitude, place.latitude, 0.0)
     retflag,tret,attrs = swe.sol_eclipse_when_loc(jd,geopos)
     #print(ecl_dict.values(),retflag)
     #if retflag in ecl_dict.values(): print( list(ecl_dict.keys())[list(ecl_dict.values()).index(retflag)])
@@ -2438,10 +2435,7 @@ def next_solar_eclipse(jd,place):
     #fh_l = fh_ut + place.timezone
     #ecl_local = (y,m,d,fh_l)
     return [retflag,tret,attrs]
-# no @parity: known divergence. Python passes geopos=(place.latitude, place.longitude, 0)
-# to swe.lun_eclipse_when_loc, but Swiss Ephemeris expects (longitude, latitude, altitude).
-# The swap makes Python locate a different eclipse than the (correct) TS port, so the
-# returned retflag/tret differ structurally. Not a float drift — tolerance cannot bridge it.
+# @parity: ts=@/core/panchanga/drik::nextLunarEclipseAsync
 def next_lunar_eclipse(jd,place):
     """
         @param jd: Julian number 
@@ -2473,11 +2467,11 @@ def next_lunar_eclipse(jd,place):
             attr[10]  saros series member number (if available; otherwise -99999999)
 
     """
-    geopos = (place.latitude, place.longitude,0.0)
+    geopos = (place.longitude, place.latitude, 0.0)
     retflag,tret,attrs = swe.lun_eclipse_when_loc(jd,geopos)
-    #y,m,d,fh_ut = utils.jd_to_gregorian(tret[1])
-    #fh_l = fh_ut + place.timezone
-    #ecl_local = (y,m,d,fh_l)
+    # Swiss Ephemeris defines attr[0..10] for lunar eclipses; zero unused tail
+    # slots (pyswisseph duplicates attr[10] into attr[11..19]).
+    attrs = tuple(attrs[:11]) + (0.0,) * max(0, len(attrs) - 11)
     return [retflag,tret,attrs]
 # @parity: ts=@/core/panchanga/drik::birthtimeRectificationNakshatraSuddhi
 def _birthtime_rectification_nakshathra_suddhi(jd,place):
