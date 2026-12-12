@@ -11,6 +11,13 @@
       "inputs": {
         "ayanamsa_mode": "LAHIRI"
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64 / alternate valid inputs)",
+      "inputs": {
+        "ayanamsa_mode": "RAMAN"
+      }
     }
   ]
 }

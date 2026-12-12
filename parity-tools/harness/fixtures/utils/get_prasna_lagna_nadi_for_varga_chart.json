@@ -8,6 +8,14 @@
         "nadi_no": 350,
         "varga_no": 9
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "nadi_no": 120,
+        "varga_no": 3
+      }
     }
   ]
 }

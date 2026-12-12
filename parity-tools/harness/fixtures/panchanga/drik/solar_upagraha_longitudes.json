@@ -12,6 +12,14 @@
         "solar_longitude": 257.5,
         "upagraha": "kaala"
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "solar_longitude": 270.0,
+        "upagraha": "kaala"
+      }
     }
   ]
 }

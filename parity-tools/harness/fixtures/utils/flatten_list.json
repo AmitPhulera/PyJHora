@@ -19,6 +19,23 @@
           ]
         ]
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "list": [
+          [
+            10
+          ],
+          [
+            20,
+            30,
+            40
+          ],
+          []
+        ]
+      }
     }
   ]
 }

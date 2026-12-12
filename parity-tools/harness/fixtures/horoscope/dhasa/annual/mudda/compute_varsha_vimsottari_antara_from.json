@@ -24,6 +24,27 @@
           }
         }
       }
+    },
+    {
+      "id": "mid_third_maha_moon",
+      "description": "Second distinct parity case (during Moon mahadasha in the same Tajaka year)",
+      "inputs": {
+        "jd": 2460740.0,
+        "mahadashas": {
+          "__type": "IntKeyDict",
+          "value": {
+            "5": 2460650.4038953013,
+            "0": 2460711.2775936346,
+            "1": 2460729.5397031344,
+            "2": 2460759.976552301,
+            "7": 2460781.2823467175,
+            "4": 2460836.0686752177,
+            "6": 2460884.767633884,
+            "3": 2460942.597647301,
+            "8": 2460994.3402908845
+          }
+        }
+      }
     }
   ],
   "tolerance": {

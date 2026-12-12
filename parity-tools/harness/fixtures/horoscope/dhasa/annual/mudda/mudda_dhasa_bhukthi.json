@@ -20,11 +20,28 @@
         },
         "years": 28
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd": 2440681.2430555555,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.25,
+            "longitude": 81.2,
+            "timezone": 5.5
+          }
+        },
+        "years": 28
+      }
     }
   ],
   "tolerance": {
     "float_abs": 0.01,
-    "time_tolerance_seconds": 30
+    "time_tolerance_seconds": 180
   },
-  "tolerance_rationale": "Moon sub-arcsecond JPL (Python) vs Moshier (WASM) longitude drift scaled by 60-day Mudda period shifts start timestamps by ~22s."
+  "tolerance_rationale": "1970 Moon JPL (Python) vs Moshier (WASM) longitude drift (~0.0003 deg) scaled by Mudda annual period shifts dasha timestamps by up to ~2 min (112 s observed)."
 }

@@ -9,6 +9,15 @@
         "end_date_str": "2024-06-15",
         "date_format_str": "%Y-%m-%d"
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "start_date_str": "1970-04-04",
+        "end_date_str": "2000-03-08",
+        "date_format_str": "%Y-%m-%d"
+      }
     }
   ]
 }

@@ -5,9 +5,10 @@
     "ayanamsa": "LAHIRI"
   },
   "tolerance": {
-    "float_abs": 0.05
+    "float_abs": 0.05,
+    "time_tolerance_seconds": 5
   },
-  "tolerance_rationale": "JPL vs Moshier ephemeris drift on monthly solar return.",
+  "tolerance_rationale": "JPL (Python) vs Moshier (WASM) solar longitude drift shifts Maasa Pravesh return timestamp by ~1 second.",
   "cases": [
     {
       "id": "pvr_ex118_34y_2m",
@@ -19,6 +20,25 @@
             "name": "Jodhpur",
             "latitude": 26.3,
             "longitude": 73.06666666666666,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "years": 34,
+        "months": 2
+      }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd_at_dob": 2440681.2430555555,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.25,
+            "longitude": 81.2,
             "timezone": 5.5
           }
         },

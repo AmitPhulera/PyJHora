@@ -25,6 +25,24 @@
         "ayanamsa_mode": "LAHIRI",
         "bhava_madhya_method": 1
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd": 2440681.2430555555,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.25,
+            "longitude": 81.2,
+            "timezone": 5.5
+          }
+        },
+        "ayanamsa_mode": "LAHIRI",
+        "bhava_madhya_method": 1
+      }
     }
   ]
 }

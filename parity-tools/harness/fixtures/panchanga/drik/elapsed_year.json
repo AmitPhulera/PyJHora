@@ -12,6 +12,14 @@
         "jd": 2450424.9402777776,
         "maasa_index": 1
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd": 2440681.2430555555,
+        "maasa_index": 1
+      }
     }
   ]
 }

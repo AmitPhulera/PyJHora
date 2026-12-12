@@ -13,6 +13,15 @@
         "bhukti_lord": 1,
         "start_date": 2450424.9402777776
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "maha_lord": 0,
+        "bhukti_lord": 1,
+        "start_date": 2450437.4403
+      }
     }
   ]
 }

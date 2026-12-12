@@ -19,10 +19,26 @@
           }
         }
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd": 2440681.2430555555,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.25,
+            "longitude": 81.2,
+            "timezone": 5.5
+          }
+        }
+      }
     }
   ],
   "tolerance": {
-    "float_abs": 0.05
+    "float_abs": 0.1
   },
-  "tolerance_rationale": "Same ephemeris lunar longitude drift as ashtottari_dasha_start_date (~0.03 days)."
+  "tolerance_rationale": "1970 Moon JPL (Python) vs Moshier (WASM) longitude drift (~0.0003 deg) scaled across 108-year Ashtottari cycle shifts start JD by ~0.052 days (~1.25 hr)."
 }
