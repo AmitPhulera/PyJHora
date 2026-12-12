@@ -49,6 +49,7 @@ divisional_chart_functions = {2:'hora_chart',3:'drekkana_chart',4:'chaturthamsa_
                               81:'nava_navamsa_chart',108:'ashtotharamsa_chart',144:'dwadas_dwadasamsa_chart',
                               #150:'nadiamsa_chart'
                               }
+# @parity: ts=@/core/horoscope/charts::getAmsaResources
 def get_amsa_resources(language='en'):
     """
         get raja yoga names from raja_yoga_msgs_<lang>.txt
@@ -62,6 +63,7 @@ def get_amsa_resources(language='en'):
     f = open(json_file,"r",encoding="utf-8")
     msgs = json.load(f)
     return msgs
+# @parity: ts=@/core/horoscope/charts::rasiChartAsync
 def rasi_chart(jd_at_dob,place_as_tuple,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,years=1,months=1,sixty_hours=1
                ,calculation_type='drik',pravesha_type=0):
     """
@@ -107,10 +109,12 @@ def rasi_chart(jd_at_dob,place_as_tuple,ayanamsa_mode=const._DEFAULT_AYANAMSA_MO
     #print('planet_positions\n',planet_positions)
     planet_positions = [[ascendant_index,(ascendant_constellation, ascendant_longitude)]] + planet_positions
     return planet_positions
+# @parity: ts=@/core/horoscope/charts::bhavaHousesAsync
 def bhava_houses(jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,bhava_starts_with_ascendant=False):
     bp = bhava_chart_houses(jd, place, ayanamsa_mode,bhava_starts_with_ascendant=bhava_starts_with_ascendant)
     bp = {p:house.get_relative_house_of_planet(bp[const._ascendant_symbol][0],h) for p,(h,_) in bp.items()}
     return bp
+# @parity: ts=@/core/horoscope/charts::bhavaChartAsync
 def bhava_chart(jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,bhava_madhya_method=const.bhaava_madhya_method):
     """
         @return: [[house1_rasi,(house1_start,house1_cusp,house1_end),[planets_in_house1]],(...),
@@ -178,6 +182,7 @@ def _bhaava_madhya_new(jd,place,planet_positions,bhava_madhya_method=const.bhaav
             _bhava_start = h1*30; _bhava_mid = _bhava_start + ascendant_longitude; _bhava_end = ((h1+1)%12)*30
             bhava_houses.append((_bhava_start%360,_bhava_mid%360,_bhava_end%360))
         return drik._assign_planets_to_houses(planet_positions, bhava_houses,bhava_madhya_method=bhava_madhya_method)
+# @parity: ts=@/core/horoscope/charts::bhavaChartHousesAsync
 def bhava_chart_houses(jd_at_dob,place_as_tuple,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,years=1,months=1,sixty_hours=1
                 ,calculation_type='drik',bhava_starts_with_ascendant=False):
     """
@@ -280,6 +285,7 @@ def _hora_traditional_parasara_chart(planet_positions_in_rasi):
             r = 4 # Sun's Hora
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::horaChart
 def hora_chart(planet_positions_in_rasi,chart_method=2):
     """ 
         Hora Chart - D2 Chart
@@ -341,6 +347,7 @@ def _drekkana_chart_parasara(planet_positions_in_rasi):
         l = int(long // f1)
         dp.append([planet,[(sign+l*f2)%12,d_long]]) # lth position from rasi
     return dp
+# @parity: ts=@/core/horoscope/charts::drekkanaChart
 def drekkana_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Drekkana Chart - D3 Chart
@@ -377,6 +384,7 @@ def _chaturthamsa_parasara(planet_positions_in_rasi):
         l = int(long // f1)
         dp.append([planet,[(sign+l*f2)%12,d_long]]) # lth position from rasi
     return dp
+# @parity: ts=@/core/horoscope/charts::chaturthamsaChart
 def chaturthamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Chaturthamsa Chart - D4 Chart
@@ -399,6 +407,7 @@ def chaturthamsa_chart(planet_positions_in_rasi,chart_method=1):
         return __parivritti_even_reverse(planet_positions_in_rasi, 4)
     elif chart_method==4:
         return __parivritti_alternate(planet_positions_in_rasi, 4)
+# @parity: ts=@/core/horoscope/charts::panchamsaChart
 def panchamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Panchamsa Chart - D5 Chart
@@ -432,6 +441,7 @@ def panchamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = odd[l]
         dp.append([planet,[r,d_long]]) # lth position from rasi
     return dp
+# @parity: ts=@/core/horoscope/charts::shashthamsaChart
 def shashthamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Shashthamsa Chart - D6 Chart
@@ -463,6 +473,7 @@ def shashthamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+6)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::saptamsaChart
 def saptamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Saptamsa Chart - D7 Chart
@@ -499,6 +510,7 @@ def saptamsa_chart(planet_positions_in_rasi,chart_method=1):
                 r = (r-6)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::ashtamsaChart
 def ashtamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Ashtamsa Chart - D8 Chart
@@ -541,6 +553,7 @@ def _navamsa_kalachakra(planet_positions_in_rasi, dvf=9):
         r = const.kalachakra_navamsa[nak-1][padha-1]
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::navamsaChart
 def navamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Navamsa Chart - D9 Chart
@@ -577,6 +590,7 @@ def navamsa_chart(planet_positions_in_rasi,chart_method=1):
         r = [(seed+dirn*l)%12 for seed,(dirn,sign_list) in navamsa_dict.items() if sign in sign_list][0]
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::dasamsaChart
 def dasamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Dasamsa Chart - D10 Chart
@@ -613,6 +627,7 @@ def dasamsa_chart(planet_positions_in_rasi,chart_method=1):
                 r = (r-8)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::rudramsaChart
 def rudramsa_chart(planet_positions_in_rasi,chart_method=11):
     """ 
         Rudramsa Chart - D11 Chart
@@ -647,6 +662,7 @@ def rudramsa_chart(planet_positions_in_rasi,chart_method=11):
         if chart_method==2: r = (11-r)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::dwadasamsaChart
 def dwadasamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Dwadasamsa Chart - D12 Chart
@@ -676,8 +692,10 @@ def dwadasamsa_chart(planet_positions_in_rasi,chart_method=1):
         l = (int(long//f1))
         dp.append([planet,[(sign+dirn*l)%12,(long*dvf)%30]])
     return dp
+# @parity: ts=@/core/horoscope/charts::kalamsaChart
 def kalamsa_chart(planet_positions_in_rasi,chart_method=1):
     return shodasamsa_chart(planet_positions_in_rasi, chart_method)
+# @parity: ts=@/core/horoscope/charts::shodasamsaChart
 def shodasamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Shodasamsa Chart - D16 Chart Also called Kalamsa
@@ -711,6 +729,7 @@ def shodasamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+8)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::vimsamsaChart
 def vimsamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Vimsamsa Chart - D20 Chart
@@ -744,8 +763,10 @@ def vimsamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+8)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::siddhamsaChart
 def siddhamsa_chart(planet_positions_in_rasi,chart_method=1):
     return chaturvimsamsa_chart(planet_positions_in_rasi,chart_method=chart_method)
+# @parity: ts=@/core/horoscope/charts::chaturvimsamsaChart
 def chaturvimsamsa_chart(planet_positions_in_rasi,chart_method=3):
     """ 
         Chathur Vimsamsa Chart - D24 Chart
@@ -771,6 +792,7 @@ def chaturvimsamsa_chart(planet_positions_in_rasi,chart_method=3):
             r = (even_base+even_dirn*l)%12 # 3 = Cancer
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::nakshatramsaChart
 def nakshatramsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Nakshatramsa Chart - D27 Chart
@@ -803,6 +825,7 @@ def nakshatramsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+9)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::trimsamsaChart
 def trimsamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Trimsamsa Chart - D30 Chart
@@ -839,6 +862,7 @@ def trimsamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = [ rasi%12 for (l_min,l_max,rasi) in even if (long >= l_min and long <= l_max) ]
         dp.append([planet,[r[0],d_long]]) # lth position from rasi
     return dp
+# @parity: ts=@/core/horoscope/charts::khavedamsaChart
 def khavedamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Khavedamsa Chart - D40 Chart
@@ -870,6 +894,7 @@ def khavedamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+6)%12 # Part from Libra
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::akshavedamsaChart
 def akshavedamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Akshavedamsa Chart - D45 Chart
@@ -903,6 +928,7 @@ def akshavedamsa_chart(planet_positions_in_rasi,chart_method=1):
             r = (l+8)%12
         dp.append([planet,[r,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::shashtyamsaChart
 def shashtyamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Shashtyamsa Chart - D60 Chart
@@ -929,6 +955,7 @@ def shashtyamsa_chart(planet_positions_in_rasi,chart_method=1):
         seed = 0 if chart_method in [2] else sign
         dp.append([planet,[(seed+dirn*l)%12,d_long]])
     return dp
+# @parity: ts=@/core/horoscope/charts::navaNavamsaChart
 def nava_navamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Nava Navamsa Chart - D81 Chart
@@ -954,6 +981,7 @@ def nava_navamsa_chart(planet_positions_in_rasi,chart_method=1):
     pp1 = _navamsa_kalachakra(planet_positions_in_rasi,9)
     pp2 = _navamsa_kalachakra(pp1,9)
     return pp2
+# @parity: ts=@/core/horoscope/charts::ashtotharamsaChart
 def ashtotharamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Ashtotharamsa Chart - D108 Chart
@@ -980,6 +1008,7 @@ def ashtotharamsa_chart(planet_positions_in_rasi,chart_method=1):
     pp = mixed_chart_from_rasi_positions(planet_positions_in_rasi, varga_factor_1=dvf_1, chart_method_1=chart_method_1, 
                       varga_factor_2=dvf_2, chart_method_2=chart_method_2)
     return pp
+# @parity: ts=@/core/horoscope/charts::dwadasDwadasamsaChart
 def dwadas_dwadasamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Dwadas Dwadasamsa Chart - D144 Chart
@@ -1006,6 +1035,7 @@ def dwadas_dwadasamsa_chart(planet_positions_in_rasi,chart_method=1):
     pp = mixed_chart_from_rasi_positions(planet_positions_in_rasi,varga_factor_1=dvf_1,chart_method_1=chart_method_1,
                       varga_factor_2=dvf_2, chart_method_2=chart_method_2)
     return pp
+# @parity: ts=@/core/horoscope/charts::nadiamsaChart
 def nadiamsa_chart(planet_positions_in_rasi,chart_method=1):
     """ 
         Nadiamsa Chart - D150 Chart
@@ -1066,13 +1096,13 @@ def custom_divisional_chart(planet_positions_in_rasi,divisional_chart_factor,cha
         hora_sign = _hora_list[rasi_sign][hora]
         dp.append([planet,[hora_sign,d_long]])
     return dp
-# no @parity pair: mixed_chart is jd-based; TS has no accurate sync ascendant for a jd-based chart
+# @parity: ts=@/core/horoscope/charts::mixedChartAsync
 def mixed_chart(jd,place,varga_factor_1=None,chart_method_1=1,varga_factor_2=None,chart_method_2=1):
     planet_positions_in_rasi = rasi_chart(jd,place)
     if varga_factor_1==1 and varga_factor_2==1: return planet_positions_in_rasi
     pp1 = planet_positions_in_rasi if varga_factor_1==1 else \
             eval(divisional_chart_functions[varga_factor_1]+'(planet_positions_in_rasi,chart_method=chart_method_1)')
-    pp2 = pp1 if varga_factor_2==2 else eval(divisional_chart_functions[varga_factor_2]+'(pp1,chart_method=chart_method_2)')
+    pp2 = pp1 if varga_factor_2==1 else eval(divisional_chart_functions[varga_factor_2]+'(pp1,chart_method=chart_method_2)')
     return pp2
 # @parity: ts=@/core/horoscope/charts::getMixedDivisionalChart
 def mixed_chart_from_rasi_positions(planet_positions_in_rasi,varga_factor_1=None,chart_method_1=1,varga_factor_2=None,chart_method_2=1):
@@ -1095,7 +1125,7 @@ def divisional_positions_from_rasi_positions(planet_positions_in_rasi,divisional
             print('Chart division factor',divisional_chart_factor,'not supported')
             return None
     
-# no @parity pair: divisional_chart is jd-based; TS has no accurate sync ascendant for a jd-based chart
+# @parity: ts=@/core/horoscope/charts::divisionalChartAsync
 def divisional_chart(jd_at_dob,place_as_tuple,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1,
                      chart_method=1,years=1,months=1,sixty_hours=1,calculation_type='drik',pravesha_type=0,
                      base_rasi=None,count_from_end_of_sign=None):
@@ -1216,8 +1246,7 @@ def planets_in_combustion(planet_positions,use_absolute_longitude=True):
         if p_long >= sun_long-combustion_range[p-2] and p_long <= sun_long+combustion_range[p-2]:
             combustion_planets.append(p)
     return combustion_planets
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vaiseshikamsaDhasavargaOfPlanetsTuple
 def vaiseshikamsa_dhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many dhasa varga charts the planets are in their own raasi or exalted
@@ -1233,8 +1262,7 @@ def vaiseshikamsa_dhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode
             Sreedhaamaamsa – 10.
     """
     return _vaiseshikamsa_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.dhasavarga_amsa_vaiseshikamsa)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vaiseshikamsaShadvargaOfPlanetsTuple
 def vaiseshikamsa_shadvarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many shad varga charts the planets are in their own raasi or exalted
@@ -1248,8 +1276,7 @@ def vaiseshikamsa_shadvarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=
             Kimsukaamsa – 2, Vyanjanaamsa – 3, Chaamaraamsa – 4, Chatraamsa – 5,  Kundalaamsa – 6.
     """
     return _vaiseshikamsa_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.shadvarga_amsa_vaiseshikamsa)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vaiseshikamsaSapthavargaOfPlanetsTuple
 def vaiseshikamsa_sapthavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many saptha varga charts the planets are in their own raasi or exalted
@@ -1263,8 +1290,7 @@ def vaiseshikamsa_sapthavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mod
             Kimsukaamsa – 2, Vyanjanaamsa – 3, Chaamaraamsa – 4, Chatraamsa – 5, Kundalaamsa – 6, Mukutaamsa – 7.
     """
     return _vaiseshikamsa_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.sapthavarga_amsa_vaiseshikamsa)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vaiseshikamsaShodhasavargaOfPlanetsTuple
 def vaiseshikamsa_shodhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many shodhasa varga charts the planets are in their own raasi or exalted
@@ -1334,8 +1360,7 @@ def _vimsopaka_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode=const._DE
         #print(house.planet_list[p],pdc[p])
     return pdc
     
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vimsopakaDhasavargaOfPlanetsTuple
 def vimsopaka_dhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many dhasa varga charts the planets are in their own raasi or exalted
@@ -1351,8 +1376,7 @@ def vimsopaka_dhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=con
             Sreedhaamaamsa – 10.
     """
     return _vimsopaka_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.dhasavarga_amsa_vimsopaka)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vimsopakaShadvargaOfPlanetsTuple
 def vimsopaka_shadvarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many shad varga charts the planets are in their own raasi or exalted
@@ -1366,8 +1390,7 @@ def vimsopaka_shadvarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=cons
             Kimsukaamsa – 2, Vyanjanaamsa – 3, Chaamaraamsa – 4, Chatraamsa – 5,  Kundalaamsa – 6.
     """
     return _vimsopaka_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.shadvarga_amsa_vimsopaka)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vimsopakaSapthavargaOfPlanetsTuple
 def vimsopaka_sapthavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many saptha varga charts the planets are in their own raasi or exalted
@@ -1381,8 +1404,7 @@ def vimsopaka_sapthavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=co
             Kimsukaamsa – 2, Vyanjanaamsa – 3, Chaamaraamsa – 4, Chatraamsa – 5, Kundalaamsa – 6, Mukutaamsa – 7.
     """
     return _vimsopaka_bala_of_planets(jd_at_dob, place_as_tuple,ayanamsa_mode,const.sapthavarga_amsa_vimsopaka)
-# no @parity pair: TS returns {count, charts, score} objects (consumed by main.ts/yoga.ts);
-# Python returns [count, charts, score] tuples — shape-only divergence, values verified manually.
+# @parity: ts=@/core/horoscope/charts::vimsopakaShodhasavargaOfPlanetsTuple
 def vimsopaka_shodhasavarga_of_planets(jd_at_dob, place_as_tuple, ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE):
     """
         Get the count - in how many shodhasa varga charts the planets are in their own raasi or exalted
@@ -2042,6 +2064,7 @@ def planets_in_pushkara_navamsa_bhaga(planet_positions):
     #for planet, (sign,long) in planet_positions:
     #    print('pushkara bhaga',planet,sign,const.pushkara_bhagas[sign]-1,long,const.pushkara_bhagas[sign])
     return pna,pb
+# @parity: ts=@/core/horoscope/charts::planetsInMrityuBhagaAsync
 def planets_in_mrityu_bhaga(dob,tob,place,planet_positions):
     """
         returns the list of planets in the mrityu bhaga
@@ -2078,12 +2101,14 @@ def get_planets_in_marana_karaka_sthana(planet_positions,consider_ketu_4th_house
         if planet_house == const.marana_karaka_sthana_of_planets[planet]:
             mks_planets.append((planet,planet_house))
     return mks_planets
+# @parity: ts=@/core/horoscope/charts::previousPlanetEntryDateDivisionalChartAsync
 def previous_planet_entry_date_divisional_chart(jd,place,planet,divisional_chart_factor=1,chart_method=1,base_rasi=None,
                               count_from_end_of_sign=None,increment_days=1,precision=0.1,raasi=None):
     return next_planet_entry_date_divisional_chart(jd,place,planet,divisional_chart_factor=divisional_chart_factor,direction=-1,
                                   chart_method=chart_method,base_rasi=base_rasi,
                                   count_from_end_of_sign=count_from_end_of_sign,increment_days=increment_days,
                                   precision=precision,raasi=raasi)
+# @parity: ts=@/core/horoscope/charts::nextPlanetEntryDateDivisionalChartAsync
 def next_planet_entry_date_divisional_chart(jd,place,planet,divisional_chart_factor=1,direction=1,chart_method=1,base_rasi=None,
                               count_from_end_of_sign=None,increment_days=1,precision=0.1,raasi=None):
     """
@@ -2141,12 +2166,14 @@ def next_planet_entry_date_divisional_chart(jd,place,planet,divisional_chart_fac
     planet_long = sla[0]*30+sla[1]
     return jd,planet_long
 
+# @parity: ts=@/core/horoscope/charts::previousPlanetEntryDateMixedChartAsync
 def previous_planet_entry_date_mixed_chart(jd,place,planet,varga_factor_1=None,chart_method_1=None,
                                        varga_factor_2=None,chart_method_2=None,
-                                       direction=1,precision=0.1,raasi=None):
+                                       direction=-1,precision=0.1,raasi=None):
     return next_planet_entry_date_mixed_chart(jd,place,planet,varga_factor_1=varga_factor_1,
                             chart_method_1=chart_method_1,varga_factor_2=varga_factor_2,chart_method_2=chart_method_2,
-                                       direction=1,precision=0.1,raasi=None)
+                                       direction=direction,precision=precision,raasi=raasi)
+# @parity: ts=@/core/horoscope/charts::nextPlanetEntryDateMixedChartAsync
 def next_planet_entry_date_mixed_chart(jd,place,planet,varga_factor_1=None,chart_method_1=None,
                                        varga_factor_2=None,chart_method_2=None,
                                        direction=1,precision=0.1,raasi=None):
@@ -2182,7 +2209,7 @@ def next_planet_entry_date_mixed_chart(jd,place,planet,varga_factor_1=None,chart
     offsets = [t*0.25 for t in range(-5,5)] if planet !='L' else [t*increment_days for t in range(-5,5)]
     planet_longs = []
     for t in offsets:
-        sla = mixed_chart(jd, place, varga_factor_1=varga_factor_1, chart_method_1=chart_method_1,
+        sla = mixed_chart(jd+t, place, varga_factor_1=varga_factor_1, chart_method_1=chart_method_1,
                       varga_factor_2=varga_factor_2, chart_method_2=chart_method_2)[planet_index][1]
         sl = sla[0]*30+sla[1]
         planet_longs.append(sl)
@@ -2193,6 +2220,7 @@ def next_planet_entry_date_mixed_chart(jd,place,planet,varga_factor_1=None,chart
                       varga_factor_2=varga_factor_2, chart_method_2=chart_method_2)[planet_index][1]
     planet_long = sla[0]*30+sla[1]
     return jd,planet_long
+# @parity: ts=@/core/horoscope/charts::nextConjunctionOfPlanetPairDivisionalChartAsync
 def next_conjunction_of_planet_pair_divisional_chart(jd,place:drik.Place,p1,p2,divisional_chart_factor=1,chart_method=1,
                             base_rasi=None,count_from_end_of_sign=None,direction=1,separation_angle=0,
                             increment_speed_factor=0.25):

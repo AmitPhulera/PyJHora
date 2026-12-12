@@ -1,0 +1,47 @@
+{
+  "python_target": "jhora.horoscope.chart.charts.divisional_chart",
+  "typescript_target": "@/core/horoscope/charts::divisionalChartAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "tolerance": {
+    "float_abs": 0.02
+  },
+  "tolerance_rationale": "JPL (FLG_SWIEPH) vs Moshier (FLG_MOSEPH) ephemeris differs by arcseconds on planetary longitudes.",
+  "cases": [
+    {
+      "id": "d1",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place_as_tuple": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "ayanamsa_mode": "LAHIRI",
+        "divisional_chart_factor": 1
+      }
+    },
+    {
+      "id": "d9",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place_as_tuple": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "ayanamsa_mode": "LAHIRI",
+        "divisional_chart_factor": 9
+      }
+    }
+  ]
+}

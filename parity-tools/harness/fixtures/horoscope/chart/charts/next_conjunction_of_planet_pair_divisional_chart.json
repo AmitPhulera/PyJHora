@@ -1,0 +1,31 @@
+{
+  "python_target": "jhora.horoscope.chart.charts.next_conjunction_of_planet_pair_divisional_chart",
+  "typescript_target": "@/core/horoscope/charts::nextConjunctionOfPlanetPairDivisionalChartAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "tolerance": {
+    "float_abs": 0.05
+  },
+  "tolerance_rationale": "JPL vs Moshier ephemeris drift on Sun-Moon conjunction JD and longitude.",
+  "cases": [
+    {
+      "id": "sun_moon_d1",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "p1": 0,
+        "p2": 1,
+        "divisional_chart_factor": 1
+      }
+    }
+  ]
+}
