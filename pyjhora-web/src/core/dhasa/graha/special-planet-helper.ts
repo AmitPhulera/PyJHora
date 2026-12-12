@@ -17,6 +17,7 @@ import { ASCENDANT_SYMBOL, MOON } from '../../constants';
 import { getDivisionalChart, PlanetPosition } from '../../horoscope/charts';
 import { triSphuta } from '../../horoscope/sphuta';
 import {
+  ascendant,
   getPlanetLongitude,
   gulikaLongitudeAsync,
   maandiLongitudeAsync,
@@ -24,6 +25,7 @@ import {
   induLagnaAsync,
   pranapadaLagnaAsync
 } from '../../panchanga/drik';
+import { ascendantFullAsync } from '../../ephemeris/swe-adapter';
 import type { Place } from '../../types';
 import { normalizeDegrees } from '../../utils/angle';
 import { julianDayToGregorian } from '../../utils/julian';
@@ -70,15 +72,14 @@ export async function resolveStartingPlanetLongitude(
       }
     }
   } else if (dhasaStartingPlanet === ASCENDANT_SYMBOL || dhasaStartingPlanet === 'L') {
-    // Lagna/Ascendant: use Sun as proxy (known sync limitation in TS)
-    // Python: planet_positions[0][1][0]*30 + planet_positions[0][1][1]
-    planetLong = getPlanetLongitude(jd, place, 0); // SUN as Lagna proxy
+    const asc = await ascendantFullAsync(jd, place);
+    planetLong = asc[0] * 30 + asc[1];
 
     if (divisionalChartFactor > 1) {
       const d1Pos: PlanetPosition = {
-        planet: 0,
-        rasi: Math.floor(planetLong / 30),
-        longitude: planetLong % 30
+        planet: -1,
+        rasi: asc[0],
+        longitude: asc[1]
       };
       const vargaPos = getDivisionalChart([d1Pos], divisionalChartFactor, chartMethod)[0];
       if (vargaPos) {
@@ -118,9 +119,8 @@ export async function resolveStartingPlanetLongitude(
         const long = getPlanetLongitude(jd, place, p);
         positions.push({ planet: p, rasi: Math.floor(long / 30), longitude: long % 30 });
       }
-      // Add Lagna placeholder (using Sun as proxy - known limitation)
-      const sunLong = getPlanetLongitude(jd, place, 0);
-      positions.push({ planet: -1, rasi: Math.floor(sunLong / 30), longitude: sunLong % 30 });
+      const asc = await ascendantFullAsync(jd, place);
+      positions.push({ planet: -1, rasi: asc[0], longitude: asc[1] });
 
       // Get Gulika longitude for triSphuta
       const gl = await gulikaLongitudeAsync(jd, place, tobHours);
@@ -205,13 +205,13 @@ export function resolveStartingPlanetLongitudeSync(
       }
     }
   } else if (dhasaStartingPlanet === ASCENDANT_SYMBOL || dhasaStartingPlanet === 'L') {
-    // Lagna proxy using Sun
-    planetLong = getPlanetLongitude(jd, place, 0);
+    const asc = ascendant(jd, place);
+    planetLong = asc[0] * 30 + asc[1];
     if (divisionalChartFactor > 1) {
       const d1Pos: PlanetPosition = {
-        planet: 0,
-        rasi: Math.floor(planetLong / 30),
-        longitude: planetLong % 30
+        planet: -1,
+        rasi: asc[0],
+        longitude: asc[1]
       };
       const vargaPos = getDivisionalChart([d1Pos], divisionalChartFactor, chartMethod)[0];
       if (vargaPos) {

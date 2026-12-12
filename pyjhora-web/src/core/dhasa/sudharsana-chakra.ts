@@ -214,3 +214,103 @@ export function sudharsanaPratyantardasas(
 
   return periods;
 }
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTERS FOR sudharsana_chakra
+// ============================================================================
+
+import type { Place } from '../types';
+import { jdToGregorianTuple, planetsInRetrograde as drikPlanetsInRetrograde } from '../panchanga/drik';
+import { getDivisionalPositionsWithAscAsync, pyRound } from './parity-helpers';
+
+// @parity: py=sudharshana_chakra_chart
+export async function sudharsanaChakraChartPy(
+  jdAtDob: number,
+  place: Place,
+  _dob: unknown,
+  yearsFromDob = 0,
+  divisionalChartFactor = 1,
+): Promise<[Array<[number, string]>, Array<[number, string]>, Array<[number, string]>, number[]]> {
+  const jdAtYears = jdAtDob + yearsFromDob * SIDEREAL_YEAR;
+  const pp = await getDivisionalPositionsWithAscAsync(jdAtYears, place, divisionalChartFactor, 1);
+  const retrograde = drikPlanetsInRetrograde(jdAtYears, place);
+  const natalChart = getHousePlanetListFromPositions(pp);
+  const lagnaHouse = pp[0]!.rasi;
+  const moonHouse = pp[2]!.rasi;
+  const sunHouse = pp[1]!.rasi;
+  const lagnaChart: Array<[number, string]> = [];
+  const moonChart: Array<[number, string]> = [];
+  const sunChart: Array<[number, string]> = [];
+  for (let p = 0; p < 12; p++) {
+    const lIdx = (p + lagnaHouse) % 12;
+    const mIdx = (p + moonHouse) % 12;
+    const sIdx = (p + sunHouse) % 12;
+    lagnaChart.push([lIdx, natalChart[lIdx]!]);
+    moonChart.push([mIdx, natalChart[mIdx]!]);
+    sunChart.push([sIdx, natalChart[sIdx]!]);
+  }
+  return [lagnaChart, moonChart, sunChart, retrograde];
+}
+
+function sudharsanaDhasaCalcPy(
+  jdAtYears: number,
+  seedSign: number,
+): Array<[number, Array<[number, [number, number, number, number], number]>, [number, number, number, number], number]> {
+  const out: Array<
+    [number, Array<[number, [number, number, number, number], number]>, [number, number, number, number], number]
+  > = [];
+  let dhasaStart = jdAtYears;
+  const dhasaDur = SIDEREAL_YEAR;
+  const antarDur = pyRound(SIDEREAL_YEAR / 12.0, 2);
+  for (let h = 0; h < 12; h++) {
+    const sign = (seedSign + h) % 12;
+    const dhasaEnd = dhasaStart + dhasaDur;
+    const antars: Array<[number, [number, number, number, number], number]> = [];
+    for (let a = 0; a < 12; a++) {
+      antars.push([(sign + a) % 12, jdToGregorianTuple(dhasaStart + a * antarDur), 1.0]);
+    }
+    out.push([sign, antars, jdToGregorianTuple(dhasaEnd), 1.0]);
+    dhasaStart = dhasaEnd;
+  }
+  return out;
+}
+
+// @parity: py=sudharsana_chakra_dhasa_for_divisional_chart
+export async function sudharsanaChakraDhasaForDivisionalChartPy(
+  jdAtDob: number,
+  place: Place,
+  _dob: unknown,
+  yearsFromDob = 0,
+  divisionalChartFactor = 1,
+): Promise<[unknown[], unknown[], unknown[]]> {
+  const jdAtYears = jdAtDob + yearsFromDob * SIDEREAL_YEAR;
+  const pp = await getDivisionalPositionsWithAscAsync(jdAtYears, place, divisionalChartFactor, 1);
+  const lagnaHouse = pp[0]!.rasi;
+  const moonHouse = pp[2]!.rasi;
+  const sunHouse = pp[1]!.rasi;
+  const lagnaSign = (((lagnaHouse + yearsFromDob - 1) % 12) + 12) % 12;
+  const moonSign = (((moonHouse + yearsFromDob - 1) % 12) + 12) % 12;
+  const sunSign = (((sunHouse + yearsFromDob - 1) % 12) + 12) % 12;
+  return [
+    sudharsanaDhasaCalcPy(jdAtYears, lagnaSign),
+    sudharsanaDhasaCalcPy(jdAtYears, moonSign),
+    sudharsanaDhasaCalcPy(jdAtYears, sunSign),
+  ];
+}
+
+// @parity: py=sudharsana_pratyantardasas
+export function sudharsanaPratyantardasasPy(
+  antardhasaStart: number,
+  antardhasaSeedSign: number,
+): Array<[number, [number, number, number, number], number]> {
+  const out: Array<[number, [number, number, number, number], number]> = [];
+  let start = antardhasaStart;
+  const dur = pyRound(SIDEREAL_YEAR / 144.0, 2);
+  for (let h = 0; h < 12; h++) {
+    const sign = (antardhasaSeedSign + h) % 12;
+    const end = start + dur;
+    out.push([sign, jdToGregorianTuple(end), 2.5]);
+    start = end;
+  }
+  return out;
+}

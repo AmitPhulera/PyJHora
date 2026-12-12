@@ -10,21 +10,45 @@ import sys
 from pathlib import Path
 
 _TIME_STR_RE = re.compile(r'^(\d{1,2}):(\d{2}):(\d{2})(?:\s*(AM|PM))?(?:\s*\(([+-]\d+)\))?$')
+_DATETIME_STR_RE = re.compile(
+    r'^(-?\d+)-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2}):(\d{2})(?:\s*(AM|PM))?)?$'
+)
+
+
+def _gregorian_day_number(y: int, m: int, d: int) -> int:
+    """Proleptic Gregorian day count (valid for any year, negative or positive)."""
+    a = (14 - m) // 12
+    y1 = y + 4800 - a
+    m1 = m + 12 * a - 3
+    return d + (153 * m1 + 2) // 5 + 365 * y1 + y1 // 4 - y1 // 100 + y1 // 400 - 32045
 
 
 def _parse_time_seconds(s: str):
-    """Parse HH:MM:SS[ AM|PM][ (+N)] to total seconds, or None if not a time string."""
-    m = _TIME_STR_RE.match(s.strip())
-    if not m:
-        return None
-    h, mi, sec = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    ampm = m.group(4)
-    day_off = int(m.group(5)) if m.group(5) else 0
-    if ampm == "PM" and h < 12:
-        h += 12
-    elif ampm == "AM" and h == 12:
-        h = 0
-    return day_off * 86400 + h * 3600 + mi * 60 + sec
+    """Parse HH:MM:SS[...] or YYYY-MM-DD[ HH:MM:SS[ AM|PM]] to total seconds, or None."""
+    st = s.strip()
+    m = _TIME_STR_RE.match(st)
+    if m:
+        h, mi, sec = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        ampm = m.group(4)
+        day_off = int(m.group(5)) if m.group(5) else 0
+        if ampm == "PM" and h < 12:
+            h += 12
+        elif ampm == "AM" and h == 12:
+            h = 0
+        return day_off * 86400 + h * 3600 + mi * 60 + sec
+    dm = _DATETIME_STR_RE.match(st)
+    if dm:
+        y, mo, d = int(dm.group(1)), int(dm.group(2)), int(dm.group(3))
+        h = int(dm.group(4)) if dm.group(4) is not None else 0
+        mi = int(dm.group(5)) if dm.group(5) is not None else 0
+        sec = int(dm.group(6)) if dm.group(6) is not None else 0
+        ampm = dm.group(7)
+        if ampm == "PM" and h < 12:
+            h += 12
+        elif ampm == "AM" and h == 12:
+            h = 0
+        return _gregorian_day_number(y, mo, d) * 86400 + h * 3600 + mi * 60 + sec
+    return None
 
 DEFAULT_TOLERANCE = {
     "float_abs": 1e-6,

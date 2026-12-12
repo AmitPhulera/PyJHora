@@ -299,3 +299,126 @@ export function getMuddaDhasa(
 
   return { mahadashas, bhuktis };
 }
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTERS FOR annual.mudda
+// ============================================================================
+
+import type { Place } from '../../types';
+import { getDivisionalPositionsWithAscAsync, pyFormatJd } from '../parity-helpers';
+
+// @parity: py=varsha_vimsottari_adhipati
+export function varshaVimsottariAdhipatiPy(nak: number): number {
+  const n = VARSHA_VIMSOTTARI_ADHIPATI_LIST.length;
+  return VARSHA_VIMSOTTARI_ADHIPATI_LIST[((nak % n) + n) % n]!;
+}
+
+// @parity: py=varsha_vimsottari_next_adhipati
+export function varshaVimsottariNextAdhipatiPy(lord: number): number {
+  return getNextVarshaAdhipati(lord);
+}
+
+// @parity: py=varsha_vimsottari_dasha_start_date
+export async function varshaVimsottariDashaStartDatePy(
+  jd: number,
+  place: Place,
+  years: number,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+): Promise<[number, number]> {
+  const oneStar = 360 / 27;
+  const pp = await getDivisionalPositionsWithAscAsync(jd, place, divisionalChartFactor, chartMethod);
+  const moonPos = pp[2]!;
+  const moon = moonPos.rasi * 30 + moonPos.longitude;
+  const nak = Math.floor(moon / oneStar);
+  const rem = moon - nak * oneStar;
+  let lord = getVimsottariAdhipati(nak);
+  lord = (((lord + years) % 9) + 9) % 9;
+  lord = VARSHA_VIMSOTTARI_ADHIPATI_LIST[lord]!;
+  const period = VARSHA_VIMSOTTARI_DAYS[lord]!;
+  const periodElapsed = (rem / oneStar) * period;
+  const startDate = jd + years * TROPICAL_YEAR - periodElapsed;
+  return [lord, startDate];
+}
+
+// @parity: py=varsha_vimsottari_mahadasa
+export async function varshaVimsottariMahadasaPy(
+  jdut1: number,
+  place: Place,
+  years: number,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+): Promise<Array<[number, number, number]>> {
+  let [lord, startDate] = await varshaVimsottariDashaStartDatePy(
+    jdut1, place, years, divisionalChartFactor, chartMethod,
+  );
+  const retval: Array<[number, number, number]> = [];
+  for (let i = 0; i < 9; i++) {
+    const duration = (VARSHA_VIMSOTTARI_DAYS[lord]! * TROPICAL_YEAR) / 360.0;
+    retval.push([lord, startDate, duration]);
+    startDate += duration;
+    lord = getNextVarshaAdhipati(lord);
+  }
+  return retval;
+}
+
+// @parity: py=varsha_vimsottari_bhukti
+export function varshaVimsottariBhuktiPy(
+  mahaLord: number,
+  startDate: number,
+): Array<[number, number, number]> {
+  return varshaVimsottariBhukti(mahaLord, startDate);
+}
+
+// @parity: py=compute_varsha_vimsottari_antara_from
+export function computeVarshaVimsottariAntaraFromPy(
+  jd: number,
+  mahadashas: Map<number, number> | Record<string, number>,
+): [number, number, Array<[number, number, number]>] {
+  const map = mahadashas instanceof Map
+    ? mahadashas
+    : new Map<number, number>(
+        Object.entries(mahadashas)
+          .map(([k, v]): [number, number] => [Number(k), v])
+          .sort((a, b) => a[1] - b[1]),
+      );
+  const res = computeVarshaVimsottariAntaraFrom(jd, map)!;
+  return [res.mahaLord, res.bhuktiLord, res.antaras];
+}
+
+// @parity: py=varsha_vimsottari_dhasa_bhukthi
+export async function varshaVimsottariDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  years: number,
+  includeAntardhasa = true,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+): Promise<Array<[number, number, string, number] | [number, string, number]>> {
+  const dashas = await varshaVimsottariMahadasaPy(
+    jd, place, years, divisionalChartFactor, chartMethod,
+  );
+  const out: Array<[number, number, string, number] | [number, string, number]> = [];
+  for (const [dhasaLord, dhasaStart, durn] of dashas) {
+    if (includeAntardhasa) {
+      const bhuktis = varshaVimsottariBhukti(dhasaLord, dhasaStart);
+      for (const [bLord, bStart, bDurn] of bhuktis) {
+        out.push([dhasaLord, bLord, pyFormatJd(bStart, true), round2(bDurn)]);
+      }
+    } else {
+      out.push([dhasaLord, pyFormatJd(dhasaStart, true), round2(durn)]);
+    }
+  }
+  return out;
+}
+
+// @parity: py=mudda_dhasa_bhukthi
+export async function muddaDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  years: number,
+  includeAntardhasa = true,
+  divisionalChartFactor = 1,
+): Promise<Array<[number, number, string, number] | [number, string, number]>> {
+  return varshaVimsottariDhasaBhukthiPy(jd, place, years, includeAntardhasa, divisionalChartFactor);
+}

@@ -125,3 +125,60 @@ export function getPatyayiniDhasa(
 
   return { mahadashas, bhuktis };
 }
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR annual.patyayini
+// ============================================================================
+
+import type { Place } from '../../types';
+import { setAyanamsaMode } from '../../ephemeris/swe-adapter';
+import { getDivisionalPositionsWithAscAsync, pyFormatJd } from '../parity-helpers';
+
+// @parity: py=patyayini_dhasa
+export async function patyayiniDhasaPy(
+  jdYears: number,
+  place: Place,
+  ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+): Promise<Array<[number | string, Array<[number | string, string]>, number]>> {
+  setAyanamsaMode(ayanamsaMode);
+  const pp = await getDivisionalPositionsWithAscAsync(
+    jdYears, place, divisionalChartFactor, chartMethod,
+  );
+  const krisamsas = pp.slice(0, -2); // exclude Rahu and Ketu (keep Lagna + Sun..Saturn)
+  krisamsas.sort((a, b) => a.longitude - b.longitude);
+  const patyamsas: Array<{ p: number | string; lon: number }> = [
+    { p: krisamsas[0]!.planet === -1 ? 'L' : krisamsas[0]!.planet, lon: krisamsas[0]!.longitude },
+  ];
+  for (let i = 1; i < krisamsas.length; i++) {
+    patyamsas.push({
+      p: krisamsas[i]!.planet === -1 ? 'L' : krisamsas[i]!.planet,
+      lon: krisamsas[i]!.longitude - krisamsas[i - 1]!.longitude,
+    });
+  }
+  const total = patyamsas.reduce((acc, x) => acc + x.lon, 0);
+  const factors = new Map<number | string, number>();
+  for (const x of patyamsas) factors.set(x.p, x.lon / total);
+  const lords = patyamsas.map((x) => x.p);
+  const dhasasList = patyamsas.map((x) => ({
+    p: x.p,
+    dd: AVERAGE_GREGORIAN_YEAR * factors.get(x.p)!,
+  }));
+
+  let jdStart = jdYears;
+  const out: Array<[number | string, Array<[number | string, string]>, number]> = [];
+  for (let d = 0; d < dhasasList.length; d++) {
+    const { p, dd } = dhasasList[d]!;
+    let bn = d;
+    const db: Array<[number | string, string]> = [];
+    for (let b = 0; b < lords.length; b++) {
+      const pa = lords[bn]!;
+      db.push([pa, pyFormatJd(jdStart, true)]);
+      jdStart += factors.get(pa)! * dd;
+      bn = (bn + 1) % lords.length;
+    }
+    out.push([p, db, dd]);
+  }
+  return out;
+}

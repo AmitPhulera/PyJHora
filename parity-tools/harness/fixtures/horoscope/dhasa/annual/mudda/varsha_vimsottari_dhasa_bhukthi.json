@@ -1,0 +1,48 @@
+{
+  "python_target": "jhora.horoscope.dhasa.annual.mudda.varsha_vimsottari_dhasa_bhukthi",
+  "typescript_target": "@/core/dhasa/annual/mudda::varshaVimsottariDhasaBhukthiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_y28_ant",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "years": 28,
+        "include_antardhasa": true
+      }
+    },
+    {
+      "id": "chennai_y28_maha",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "years": 28,
+        "include_antardhasa": false
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.01,
+    "time_tolerance_seconds": 30
+  },
+  "tolerance_rationale": "Moon sub-arcsecond JPL (Python) vs Moshier (WASM) longitude drift scaled by 60-day Mudda period shifts start timestamps by ~22s."
+}

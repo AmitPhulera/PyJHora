@@ -30,9 +30,11 @@ from jhora.panchanga import drik
 from jhora.horoscope.chart import charts
 from jhora.horoscope.dhasa.graha import vimsottari
 year_duration = const.tropical_year#const.sidereal_year  # some say 360 days, others 365.25 or 365.2563 etc
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariAdhipatiPy
 varsha_vimsottari_adhipati = lambda nak: const.varsha_vimsottari_adhipati_list[nak % (len(const.varsha_vimsottari_adhipati_list))]
 
 ### --- Vimoshatari functions
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariNextAdhipatiPy
 def varsha_vimsottari_next_adhipati(lord):
     """Returns next element after `lord` in the adhipati_list"""
     current = const.varsha_vimsottari_adhipati_list.index(lord)
@@ -40,6 +42,7 @@ def varsha_vimsottari_next_adhipati(lord):
     next_lord = const.varsha_vimsottari_adhipati_list[next_index]
     return next_lord
 
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariDashaStartDatePy
 def varsha_vimsottari_dasha_start_date(jd,place,years,divisional_chart_factor=1,chart_method=1):
     """Returns the start date of the mahadasa which occured on or before `jd`"""
     from jhora.horoscope.chart import charts
@@ -56,6 +59,7 @@ def varsha_vimsottari_dasha_start_date(jd,place,years,divisional_chart_factor=1,
     start_date = jd +years*year_duration - period_elapsed      # so many days before current day
     return [lord, start_date]
 
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariMahadasaPy
 def varsha_vimsottari_mahadasa(jdut1,place,years,divisional_chart_factor=1,chart_method=1):
     """List all mahadashas and their start dates"""
     lord, start_date = varsha_vimsottari_dasha_start_date(jdut1,place,years,
@@ -68,6 +72,7 @@ def varsha_vimsottari_mahadasa(jdut1,place,years,divisional_chart_factor=1,chart
         lord = varsha_vimsottari_next_adhipati(lord)
     return retval
 
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariBhuktiPy
 def varsha_vimsottari_bhukti(maha_lord, start_date):
     """Compute all bhuktis of given nakshatra-lord of Mahadasa
     and its start date"""
@@ -106,21 +111,23 @@ def _where_occurs(jd, some_dict):
         if some_dict[key] < jd: return key
 
 
-# @parity: ts=@/core/dhasa/annual/mudda::computeVarshaVimsottariAntaraFrom
+# @parity: ts=@/core/dhasa/annual/mudda::computeVarshaVimsottariAntaraFromPy
 def compute_varsha_vimsottari_antara_from(jd, mahadashas):
     """Returns antaradasha within which given `jd` falls"""
     # Find mahadasa where this JD falls
     i = _where_occurs(jd, mahadashas)
     # Compute all bhuktis of that mahadasa
     bhuktis = varsha_vimsottari_bhukti(i, mahadashas[i])
+    bhuktis_dict = {b[0]: b[1] for b in bhuktis}
     # Find bhukti where this JD falls
-    j = _where_occurs(jd, bhuktis)
+    j = _where_occurs(jd, bhuktis_dict)
     # JD falls in i-th dasa / j-th bhukti
     # Compute all antaras of that bhukti
-    antara = varsha_vimsottari_antara(i, j, bhuktis[j])
+    antara = varsha_vimsottari_antara(i, j, bhuktis_dict[j])
     return (i, j, antara)
 
 # ---------------------- ALL TESTS ------------------------------
+# @parity: ts=@/core/dhasa/annual/mudda::varshaVimsottariDhasaBhukthiPy
 def varsha_vimsottari_dhasa_bhukthi(jd,place,years,include_antardhasa=True,divisional_chart_factor=1,chart_method=1):
     """
         Calculates Varsha Vimshottari (also called Mudda dhasa) Dasha-bhukthi-antara-sukshma-prana
@@ -147,6 +154,7 @@ def varsha_vimsottari_dhasa_bhukthi(jd,place,years,include_antardhasa=True,divis
             date_str = '%04d-%02d-%02d' %(y,m,d)+' '+utils.to_dms(h,as_string=True)
             dhasa_bukthi.append((dhasa_lord,date_str,round(durn,2)))             
     return dhasa_bukthi
+# @parity: ts=@/core/dhasa/annual/mudda::muddaDhasaBhukthiPy
 def mudda_dhasa_bhukthi(jd,place,years,include_antardhasa=True,divisional_chart_factor=1):
     return varsha_vimsottari_dhasa_bhukthi(jd,place,years,include_antardhasa,divisional_chart_factor=divisional_chart_factor)
 '------ main -----------'

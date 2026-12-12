@@ -1,0 +1,29 @@
+{
+  "python_target": "jhora.horoscope.dhasa.annual.mudda.varsha_vimsottari_dasha_start_date",
+  "typescript_target": "@/core/dhasa/annual/mudda::varshaVimsottariDashaStartDatePy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_y28",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "years": 28
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.001
+  },
+  "tolerance_rationale": "Sub-arcsecond Moon/Ascendant longitude drift between JPL (Python) and Moshier (WASM) shifts dasha start JDs by <=2s."
+}

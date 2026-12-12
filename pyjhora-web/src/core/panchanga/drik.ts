@@ -1263,8 +1263,8 @@ export function sreeLagnaFromLongitudes(
  */
 export function getSreeLagna(jd: number, place: Place): [number, number] {
   const moonLong = getPlanetLongitude(jd, place, MOON);
-  // Use Sun as ascendant proxy until sync ascendant calculation is implemented
-  const ascLong = getPlanetLongitude(jd, place, SUN);
+  const asc = ascendant(jd, place);
+  const ascLong = asc[0] * 30 + asc[1];
   return sreeLagnaFromLongitudes(moonLong, ascLong);
 }
 
@@ -2635,10 +2635,9 @@ export function upagrahaLongitude(
     );
   }
 
-  // For upagraha, we need the lagna (ascendant) at the specific time.
-  // Sync version uses Sun as a rough proxy since we don't have sync ascendant.
-  const jdUtc = jdKaala - place.timezone / 24;
-  const upagrahaLong = solarLongitude(jdUtc);
+  // Use real sync ascendant (WASM swe_houses_ex when loaded, analytical fallback otherwise)
+  const asc = ascendant(jdKaala, place);
+  const upagrahaLong = asc[0] * 30 + asc[1];
   return dasavargaFromLong(normalizeDegrees(upagrahaLong), 1);
 }
 
@@ -4387,11 +4386,28 @@ export function ascendant(jd: number, place: Place): [number, number, number, nu
   // Accurate sync ascendant via cached WASM (swe_houses_ex), matching Python.
   const full = ascendantFullSync(jd, place);
   if (full) return full;
-  // Fallback before WASM init: approximate using Sun longitude (known limitation)
+  // Exact spherical-trigonometry analytical fallback when WASM is not yet initialized (~4 arcsec).
   const jdUtc = jd - place.timezone / 24;
-  const long = solarLongitude(jdUtc);
+  const T = (jdUtc - 2451545.0) / 36525.0;
+  const gmstDeg =
+    ((280.46061837 + 360.98564736629 * (jdUtc - 2451545.0) + 0.000387933 * T * T - (T * T * T) / 38710000.0) % 360 +
+      360) %
+    360;
+  const ramcRad = ((gmstDeg + place.longitude) * Math.PI) / 180;
+  const epsRad = ((23.4392911 - 0.013004167 * T) * Math.PI) / 180;
+  const latRad = (place.latitude * Math.PI) / 180;
+  const tropAsc =
+    ((Math.atan2(
+      Math.cos(ramcRad),
+      -(Math.sin(ramcRad) * Math.cos(epsRad) + Math.tan(latRad) * Math.sin(epsRad))
+    ) *
+      180) /
+      Math.PI +
+      360) %
+    360;
+  const long = normalizeDegrees(tropAsc - getAyanamsaValue(jdUtc));
   const constellation = Math.floor(long / 30);
-  const longInSign = long % 30;
+  const longInSign = long - constellation * 30;
   const [nak, pada] = nakshatraPada(long);
   return [constellation, longInSign, nak, pada];
 }

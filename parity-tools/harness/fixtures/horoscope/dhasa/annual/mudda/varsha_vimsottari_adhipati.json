@@ -1,0 +1,21 @@
+{
+  "python_target": "jhora.horoscope.dhasa.annual.mudda.varsha_vimsottari_adhipati",
+  "typescript_target": "@/core/dhasa/annual/mudda::varshaVimsottariAdhipatiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "nak_0",
+      "inputs": {
+        "nak": 0
+      }
+    },
+    {
+      "id": "nak_14",
+      "inputs": {
+        "nak": 14
+      }
+    }
+  ]
+}

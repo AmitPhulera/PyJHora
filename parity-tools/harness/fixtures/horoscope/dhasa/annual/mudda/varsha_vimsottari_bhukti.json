@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.horoscope.dhasa.annual.mudda.varsha_vimsottari_bhukti",
+  "typescript_target": "@/core/dhasa/annual/mudda::varshaVimsottariBhuktiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "sun_maha",
+      "inputs": {
+        "maha_lord": 0,
+        "start_date": 2450424.9402777776
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 1e-06
+  },
+  "tolerance_rationale": "Exact math"
+}
