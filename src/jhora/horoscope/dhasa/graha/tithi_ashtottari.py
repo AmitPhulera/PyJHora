@@ -37,10 +37,12 @@ human_life_span_for_ashtottari_dhasa = 108
 ashtottari_adhipathi_list = [0,1,2,3,6,4,7,5]
 ashtottari_adhipathi_dict = {0:[(1,9,16,24),6],1:[(2,10,17,25),15],2:[(3,11,18,26),8],3:[(4,12,19,27),17],
                              6:[(7,15,22),10],4:[(5,13,20,28),19],7:[(8,23,30),12],5:[(6,14,21,29),21]}
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::ashtottariAdhipathiPy
 def ashtottari_adhipathi(tithi_index):
     for key,(tithi_list,durn) in ashtottari_adhipathi_dict.items():
         if tithi_index in tithi_list:
             return key,durn 
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::ashtottariDashaStartDatePy
 def ashtottari_dasha_start_date(jd,place,tithi_index=1):
     _,_,_,birth_time_hrs = utils.jd_to_gregorian(jd)
     tit = drik.tithi(jd, place,tithi_index=tithi_index)
@@ -49,11 +51,13 @@ def ashtottari_dasha_start_date(jd,place,tithi_index=1):
     period_elapsed = (1-t_frac)*res*year_duration
     start_jd = jd - period_elapsed      # so many days before current day
     return [lord, start_jd]
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::ashtottariNextAdhipatiPy
 def ashtottari_next_adhipati(lord,dirn=1):
     """Returns next lord after `lord` in the adhipati_list"""
     current = ashtottari_adhipathi_list.index(lord)
     next_index = (current + dirn) % len(ashtottari_adhipathi_list)
     return list(ashtottari_adhipathi_dict.keys())[next_index]
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::ashtottariMahadasaPy
 def ashtottari_mahadasa(jd,place,tithi_index):
     """
         returns a dictionary of all mahadashas and their start dates
@@ -67,6 +71,7 @@ def ashtottari_mahadasa(jd,place,tithi_index):
         start_date += lord_duration * year_duration
         lord = ashtottari_next_adhipati(lord)
     return retval
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::ashtottariBhukthiPy
 def ashtottari_bhukthi(dhasa_lord, start_date,antardhasa_option=3):
     """
         Compute all bhukthis of given nakshatra-lord of Mahadasa and its start date
@@ -102,6 +107,7 @@ def ashtottari_anthara(dhasa_lord, bhukthi_lord,bhukthi_lord_start_date):
         bhukthi_lord_start_date += factor * year_duration
         lord = ashtottari_next_adhipati(lord)
     return retval
+# @parity: ts=@/core/dhasa/graha/tithi-ashtottari::getAshtottariDhasaBhukthiPy
 def get_ashtottari_dhasa_bhukthi(jd, place,use_tribhagi_variation=False,include_antardhasa=True,
                                  tithi_index=1,antardhasa_option=3): #antardhasa starts from next lord
     """

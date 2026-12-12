@@ -32,4 +32,5 @@ export * from './tithi-ashtottari';
 export * from './tithi-yogini';
 export * from './karana-chathuraaseethi';
 export * from './buddhi-gathi';
+export * from './parity-graha';
 

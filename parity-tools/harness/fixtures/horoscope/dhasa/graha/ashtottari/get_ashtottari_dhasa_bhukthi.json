@@ -1,0 +1,48 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.ashtottari.get_ashtottari_dhasa_bhukthi",
+  "typescript_target": "@/core/dhasa/graha/ashtottari::getAshtottariDhasaBhukthiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_1996_ant",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "chennai_1996_maha",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "chart_method": 1,
+        "star_position_from_moon": 1,
+        "use_tribhagi_variation": false,
+        "include_antardhasa": false
+      }
+    }
+  ],
+  "tolerance": {
+    "time_tolerance_seconds": 3600
+  },
+  "tolerance_rationale": "JPL vs Moshier lunar longitude drift (~0.2 arcsec) scaled by Ashtottari period shifts start timestamps by up to ~30 min."
+}

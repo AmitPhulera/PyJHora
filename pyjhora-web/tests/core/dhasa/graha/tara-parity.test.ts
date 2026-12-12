@@ -13,8 +13,14 @@
  * from Python for charts where the actual Lagna is not in the same rasi as Sun.
  * This is a known systemic limitation documented in MEMORY.md.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Place } from '../../../../src/core/types';
+import { initializeEphemeris, setAyanamsaMode } from '../../../../src/core/ephemeris/swe-adapter';
+
+beforeAll(async () => {
+  await initializeEphemeris();
+  setAyanamsaMode('LAHIRI');
+});
 import {
   SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
   SIDEREAL_YEAR
@@ -246,11 +252,10 @@ describe('Tara Dasha Algorithm Tests', () => {
       expect(result.mahadashas[0]!.lord).toBeLessThanOrEqual(8);
     });
 
-    it('for this chart with Sun-as-Lagna, Sun should be the starting lord (only kendra planet)', () => {
-      // With Sun in rasi 7 as Lagna proxy, kendras are rasis 7, 10, 1, 4
-      // Only Sun itself (rasi 7) is in a kendra, so Sun is the starting lord
+    it('for this chart with real Lagna, Venus should be the starting lord (matching Python)', () => {
+      // With real Lagna (Capricorn, rasi 9), kendras are rasis 9, 0, 3, 6; Venus is strongest, matching Python
       const result = getTaraDashaBhukti(jd, chennai, { includeBhuktis: false });
-      expect(result.mahadashas[0]!.lord).toBe(SUN);
+      expect(result.mahadashas[0]!.lord).toBe(VENUS);
     });
   });
 });

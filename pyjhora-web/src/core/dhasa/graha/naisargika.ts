@@ -21,6 +21,7 @@ import { getDivisionalChart, PlanetPosition } from '../../horoscope/charts';
 import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAsc } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -158,29 +159,10 @@ export function getNaisargikaDashaBhukti(
     bhuktiHouseList = bhuktiHouseList.filter(h => !BHUKTI_EXEMPT_LIST_2.includes(h));
   }
 
-  // Get planet positions (Sun=0 through Saturn=6, Rahu=7 excluded per Python [:8] which is Lagna+7 planets)
-  // Python uses planet_positions[:8] which includes Lagna(index 0) + Sun(1) through Rahu(7), ignoring Rahu onwards
-  // We compute positions for planets 0-6 (Sun through Saturn) to match Python's exclusion of Rahu/Ketu
-  let planetPositions: PlanetPosition[] = [];
-  const d1Positions: PlanetPosition[] = [];
-  for (let planet = 0; planet <= 6; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-
-  if (divisionalChartFactor > 1) {
-    planetPositions = getDivisionalChart(d1Positions, divisionalChartFactor);
-  } else {
-    planetPositions = d1Positions;
-  }
-
-  // Get ascendant position (use Sun as proxy since sync ascendant is not available)
-  // TODO: Replace with actual ascendant when sync ascendant calculation is implemented
-  const ascendantRasi = planetPositions[0]?.rasi ?? 0;
+  // Compute real divisional chart including Swiss Ephemeris ascendant (planets 0..6 matching Python [:8])
+  const allPositions = getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
+  const ascendantRasi = allPositions[0]!.rasi;
+  const planetPositions: PlanetPosition[] = allPositions.slice(1, 8);
 
   // Build house-to-planet mapping
   const hToP = getHousePlanetList(planetPositions, ascendantRasi);

@@ -1,0 +1,80 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.naisargika.get_dhasa_bhukthi",
+  "typescript_target": "@/core/dhasa/graha/parity-graha::naisargikaGetDhasaBhukthiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_mahadasa",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        },
+        "tob": [
+          10,
+          34,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "chart_method": 1,
+        "years": 1,
+        "months": 1,
+        "sixty_hours": 1,
+        "include_antardhasa": false
+      }
+    },
+    {
+      "id": "pvr_antardhasa",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1970,
+            "month": 4,
+            "day": 4
+          }
+        },
+        "tob": [
+          17,
+          50,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.1667,
+            "longitude": 81.1333,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "chart_method": 1,
+        "years": 1,
+        "months": 1,
+        "sixty_hours": 1,
+        "include_antardhasa": true
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.0001,
+    "time_tolerance_seconds": 120
+  },
+  "tolerance_rationale": "Swiss Ephemeris WASM vs C ephemeris float drift (<2 min over multi-decade dasha timeline)"
+}

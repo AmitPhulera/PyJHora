@@ -10,9 +10,17 @@ import {
   PLANET_NAMES_EN,
   SIDEREAL_YEAR
 } from '../../constants';
-import { calculateTithi } from '../../panchanga/drik';
+import {
+  calculateTithi,
+  dailyMoonSpeed,
+  dailySunSpeed,
+  dayLength,
+  nightLength
+} from '../../panchanga/drik';
+import { siderealLongitude } from '../../ephemeris/swe-adapter';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { pyFormatJd, pyRound } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -324,4 +332,161 @@ export function getTithiAshtottariDashaBhukti(
     mahadashas,
     bhuktis: includeBhuktis ? bhuktis : undefined
   };
+}
+
+// ============================================================================
+// PYTHON PARITY ADAPTERS
+// ============================================================================
+
+function getFractionPy(startTimeHrs: number, endTimeHrs: number, birthTimeHrs: number): number {
+  let tl = endTimeHrs - startTimeHrs;
+  if (startTimeHrs < 0) {
+    tl = Math.trunc(Math.abs(startTimeHrs) / 24 + 1) * 24 + endTimeHrs - Math.abs(startTimeHrs);
+  }
+  return Math.min((endTimeHrs - birthTimeHrs) / tl, 1.0);
+}
+
+// @parity: py=ashtottari_adhipathi
+export function ashtottariAdhipathiPy(tithiIndex: number): [number, number] | undefined {
+  return TITHI_TO_LORD[tithiIndex];
+}
+
+// @parity: py=ashtottari_next_adhipati
+export function ashtottariNextAdhipatiPy(lord: number, dirn = 1): number {
+  const current = ASHTOTTARI_LORDS.indexOf(lord);
+  const nextIndex = (((current + dirn) % ASHTOTTARI_LORDS.length) + ASHTOTTARI_LORDS.length) % ASHTOTTARI_LORDS.length;
+  return ASHTOTTARI_LORDS[nextIndex]!;
+}
+
+function tithiUsingPlanetSpeedPy(jd: number, place: Place, tithiIndex = 1): [number, number, number] {
+  const frac = (jd + 0.5) - Math.floor(jd + 0.5);
+  const jdHours = frac * 24;
+  const jdUtc = jd - place.timezone / 24;
+  const p1Long = siderealLongitude(jdUtc, 1);
+  const p2Long = siderealLongitude(jdUtc, 0);
+  const total = (((tithiIndex * (p1Long - p2Long)) % 360) + 360) % 360;
+  const oneTithi = 360 / 30;
+  const tit = Math.ceil(total / oneTithi) || 30;
+  const degreesLeft = tit * oneTithi - total;
+  const oneDayHours = dayLength(jd, place) + nightLength(jd, place);
+  const mSpeed = dailyMoonSpeed(jd, place);
+  const sSpeed = dailySunSpeed(jd, place);
+  const endTime = jdHours + (degreesLeft / (mSpeed - sSpeed)) * oneDayHours;
+  const fracLeft = degreesLeft / oneTithi;
+  const startTime = endTime - (endTime - jdHours) / fracLeft;
+  return [tit, startTime, endTime];
+}
+
+// @parity: py=ashtottari_dasha_start_date
+export function ashtottariDashaStartDatePy(
+  jd: number,
+  place: Place,
+  tithiIndex = 1,
+): [number, number] {
+  const frac = (jd + 0.5) - Math.floor(jd + 0.5);
+  const birthTimeHrs = frac * 24;
+  const tit = tithiUsingPlanetSpeedPy(jd, place, tithiIndex);
+  const tFrac = getFractionPy(tit[1], tit[2], birthTimeHrs);
+  const [lord, res] = ashtottariAdhipathiPy(tit[0])!;
+  const periodElapsed = (1 - tFrac) * res * YEAR_DURATION;
+  const startJd = jd - periodElapsed;
+  return [lord, startJd];
+}
+
+// @parity: py=ashtottari_mahadasa
+export function ashtottariMahadasaPy(
+  jd: number,
+  place: Place,
+  tithiIndex: number,
+): Map<number, number> {
+  let [lord, startDate] = ashtottariDashaStartDatePy(jd, place, tithiIndex);
+  const retval = new Map<number, number>();
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    retval.set(lord, startDate);
+    startDate += LORD_DURATIONS[lord]! * YEAR_DURATION;
+    lord = ashtottariNextAdhipatiPy(lord);
+  }
+  return retval;
+}
+
+// @parity: py=ashtottari_bhukthi
+export function ashtottariBhukthiPy(
+  dhasaLord: number,
+  startDate: number,
+  antardhasaOption = 3,
+): Map<number, number> {
+  let lord = dhasaLord;
+  if (antardhasaOption === 3 || antardhasaOption === 4) {
+    lord = ashtottariNextAdhipatiPy(lord, 1);
+  } else if (antardhasaOption === 5 || antardhasaOption === 6) {
+    lord = ashtottariNextAdhipatiPy(lord, -1);
+  }
+  const dirn = (antardhasaOption === 1 || antardhasaOption === 3 || antardhasaOption === 5) ? 1 : -1;
+  const dhasaLordDuration = LORD_DURATIONS[dhasaLord]!;
+  const retval = new Map<number, number>();
+  let cur = startDate;
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    retval.set(lord, cur);
+    const lordDuration = LORD_DURATIONS[lord]!;
+    const factor = (lordDuration * dhasaLordDuration) / HUMAN_LIFE_SPAN;
+    cur += factor * YEAR_DURATION;
+    lord = ashtottariNextAdhipatiPy(lord, dirn);
+  }
+  return retval;
+}
+
+// @parity: py=get_ashtottari_dhasa_bhukthi
+export function getAshtottariDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  useTribhagiVariation = false,
+  includeAntardhasa = true,
+  tithiIndex = 1,
+  antardhasaOption = 3,
+): Array<[number, number, string] | [number, string]> {
+  const durnMap: Record<number, number> = { ...LORD_DURATIONS };
+  let lifeSpan = HUMAN_LIFE_SPAN;
+  if (useTribhagiVariation) {
+    const tf = 1 / 3;
+    lifeSpan *= tf;
+    for (const k of Object.keys(durnMap)) {
+      const kn = Number(k);
+      durnMap[kn] = pyRound(durnMap[kn]! * tf, 2);
+    }
+  }
+  const frac = (jd + 0.5) - Math.floor(jd + 0.5);
+  const birthTimeHrs = frac * 24;
+  const tit = tithiUsingPlanetSpeedPy(jd, place, tithiIndex);
+  const tFrac = getFractionPy(tit[1], tit[2], birthTimeHrs);
+  let [lord] = ashtottariAdhipathiPy(tit[0])!;
+  let startDate = jd - (1 - tFrac) * durnMap[lord]! * YEAR_DURATION;
+  const dashas = new Map<number, number>();
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    dashas.set(lord, startDate);
+    startDate += durnMap[lord]! * YEAR_DURATION;
+    lord = ashtottariNextAdhipatiPy(lord);
+  }
+  const dhasaBhukthi: Array<[number, number, string] | [number, string]> = [];
+  for (const [dhasaLord, dStart] of dashas.entries()) {
+    if (includeAntardhasa) {
+      let bLord = dhasaLord;
+      if (antardhasaOption === 3 || antardhasaOption === 4) {
+        bLord = ashtottariNextAdhipatiPy(bLord, 1);
+      } else if (antardhasaOption === 5 || antardhasaOption === 6) {
+        bLord = ashtottariNextAdhipatiPy(bLord, -1);
+      }
+      const dirn = (antardhasaOption === 1 || antardhasaOption === 3 || antardhasaOption === 5) ? 1 : -1;
+      const dhasaLordDuration = durnMap[dhasaLord]!;
+      let bStart = dStart;
+      for (let k = 0; k < ASHTOTTARI_LORDS.length; k++) {
+        dhasaBhukthi.push([dhasaLord, bLord, pyFormatJd(bStart, true)]);
+        const factor = (durnMap[bLord]! * dhasaLordDuration) / lifeSpan;
+        bStart += factor * YEAR_DURATION;
+        bLord = ashtottariNextAdhipatiPy(bLord, dirn);
+      }
+    } else {
+      dhasaBhukthi.push([dhasaLord, pyFormatJd(dStart, true)]);
+    }
+  }
+  return dhasaBhukthi;
 }

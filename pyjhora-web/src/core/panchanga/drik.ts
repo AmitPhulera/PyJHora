@@ -5046,8 +5046,7 @@ export function tithiUsingPlanetSpeed(
   tithiIndex: number = 1, planet1: number = MOON, planet2: number = SUN,
   cycle: number = 1
 ): number[] {
-  const { time } = julianDayToGregorian(jd);
-  const jdHours = time.hour + time.minute / 60 + time.second / 3600;
+  const jdHours = ((jd + 0.5) - Math.floor(jd + 0.5)) * 24;
 
   function getTithiUsingPlanetSpeed(jd_: number, place_: Place): number[] {
     const jdUtc = jd_ - place_.timezone / 24;
@@ -5275,8 +5274,7 @@ export function yogamUsingPlanetSpeed(
  * @returns [karanaNo (1..60), startTime, endTime]
  */
 export function karana(jd: number, place: Place): [number, number, number] {
-  const { time } = julianDayToGregorian(jd);
-  const birthTimeHrs = time.hour + time.minute / 60 + time.second / 3600;
+  const birthTimeHrs = ((jd + 0.5) - Math.floor(jd + 0.5)) * 24;
 
   const _tithi = tithiUsingPlanetSpeed(jd, place);
   const tStart = _tithi[1]!;

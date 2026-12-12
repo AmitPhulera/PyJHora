@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.yoga_vimsottari.vimsottari_next_adhipati",
+  "typescript_target": "@/core/dhasa/graha/yoga-vimsottari::vimsottariNextAdhipatiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "ketu_fwd",
+      "inputs": {
+        "lord": 8,
+        "dirn": 1
+      }
+    },
+    {
+      "id": "mercury_fwd_wrap",
+      "inputs": {
+        "lord": 3,
+        "dirn": 1
+      }
+    },
+    {
+      "id": "ketu_bwd_wrap",
+      "inputs": {
+        "lord": 8,
+        "dirn": -1
+      }
+    }
+  ]
+}

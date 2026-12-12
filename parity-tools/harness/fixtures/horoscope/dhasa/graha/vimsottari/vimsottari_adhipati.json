@@ -1,0 +1,28 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.vimsottari.vimsottari_adhipati",
+  "typescript_target": "@/core/dhasa/graha/vimsottari::getVimsottariAdhipati",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "nak_0",
+      "inputs": {
+        "nak": 0
+      }
+    },
+    {
+      "id": "nak_14",
+      "inputs": {
+        "nak": 14
+      }
+    },
+    {
+      "id": "nak_26_seed7",
+      "inputs": {
+        "nak": 26,
+        "seed_star": 7
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.tithi_ashtottari.ashtottari_anthara",
+  "typescript_target": "@/core/dhasa/graha/tithi-ashtottari::ashtottariAnthara",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "sun_moon",
+      "inputs": {
+        "dhasa_lord": 0,
+        "bhukthi_lord": 1,
+        "bhukthi_lord_start_date": 2450424.9402777776
+      }
+    },
+    {
+      "id": "venus_rahu",
+      "inputs": {
+        "dhasa_lord": 5,
+        "bhukthi_lord": 7,
+        "bhukthi_lord_start_date": 2450424.9402777776
+      }
+    }
+  ]
+}

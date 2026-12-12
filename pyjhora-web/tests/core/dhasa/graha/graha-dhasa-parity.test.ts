@@ -8,8 +8,14 @@
  * we verify structural correctness (lord-duration mappings, cycle totals,
  * sequential order) rather than exact starting lord.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Place } from '../../../../src/core/types';
+import { initializeEphemeris, setAyanamsaMode } from '../../../../src/core/ephemeris/swe-adapter';
+
+beforeAll(async () => {
+    await initializeEphemeris();
+    setAyanamsaMode('LAHIRI');
+});
 import {
     SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU
 } from '../../../../src/core/constants';
@@ -280,11 +286,10 @@ describe('Graha Dhasa Structural Tests', () => {
             expect(result.mahadashas.length).toBe(9);
         });
 
-        it('should start with strongest kendra planet (Sun as Lagna proxy)', () => {
-            // With Sun-as-Lagna proxy (known systemic limitation), only Sun is in kendras
-            // for this chart. Python uses actual Lagna and gets Venus, but TS has no sync ascendant.
+        it('should start with strongest kendra planet using real Lagna (matches Python)', () => {
+            // Using actual Lagna (Capricorn, rasi 9), Venus is the strongest kendra planet, matching Python
             const result = getTaraDashaBhukti(jd, place, { includeBhuktis: false });
-            expect(result.mahadashas[0]!.lord).toBe(SUN);
+            expect(result.mahadashas[0]!.lord).toBe(VENUS);
         });
 
         it('should have positive durations', () => {

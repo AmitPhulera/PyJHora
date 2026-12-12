@@ -1,0 +1,33 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.ashtottari.ashtottari_adhipathi",
+  "typescript_target": "@/core/dhasa/graha/ashtottari::ashtottariAdhipathiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "nak_1_wrap",
+      "inputs": {
+        "nak": 1
+      }
+    },
+    {
+      "id": "nak_6_sun",
+      "inputs": {
+        "nak": 6
+      }
+    },
+    {
+      "id": "nak_14_mars",
+      "inputs": {
+        "nak": 14
+      }
+    },
+    {
+      "id": "nak_27_rahu",
+      "inputs": {
+        "nak": 27
+      }
+    }
+  ]
+}
