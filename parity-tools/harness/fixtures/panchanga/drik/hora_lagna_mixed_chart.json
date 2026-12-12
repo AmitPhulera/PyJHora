@@ -1,0 +1,29 @@
+{
+  "python_target": "jhora.panchanga.drik.hora_lagna_mixed_chart",
+  "typescript_target": "@/core/panchanga/drik::horaLagnaMixedChart",
+  "cases": [
+    {
+      "id": "chennai_d9_d1",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "varga_factor_1": 9,
+        "chart_method_1": 1,
+        "varga_factor_2": 1,
+        "chart_method_2": 1
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.001
+  },
+  "tolerance_rationale": "Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+}

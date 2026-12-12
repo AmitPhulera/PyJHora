@@ -1,0 +1,42 @@
+{
+  "python_target": "jhora.panchanga.drik.vighati_lagna",
+  "typescript_target": "@/core/panchanga/drik::vighatiLagnaPyAsync",
+  "cases": [
+    {
+      "id": "chennai_d1",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "chennai_d9",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "ayanamsa_mode": "LAHIRI",
+        "divisional_chart_factor": 9
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.01
+  },
+  "tolerance_rationale": "Vighati lagna scales sunrise time diff by 15x (<=1s sunrise diff -> <=0.004 deg). Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+}

@@ -1,0 +1,40 @@
+{
+  "python_target": "jhora.panchanga.drik.raahu_kaalam",
+  "typescript_target": "@/core/panchanga/drik::raahuKaalamPy",
+  "cases": [
+    {
+      "id": "chennai_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "ny_2024",
+      "inputs": {
+        "jd": 2460310.75,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "New York, USA",
+            "latitude": 40.7128,
+            "longitude": -74.006,
+            "timezone": -5.0
+          }
+        }
+      }
+    }
+  ],
+  "tolerance": {
+    "time_tolerance_seconds": 2
+  },
+  "tolerance_rationale": "Swiss Ephemeris JPL (Python) vs Moshier (WASM) rise_trans differs by <=1s (0.001h); HH:MM:SS string checked within 2s."
+}
