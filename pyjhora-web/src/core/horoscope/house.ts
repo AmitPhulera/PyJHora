@@ -1065,8 +1065,8 @@ export const getAssociationsOfThePlanet = (
     }
   }
 
-  // Deduplicate
-  return [...new Set(ap)];
+  // Deduplicate and sort ascending (matching Python list(set(ap)) on small ints)
+  return [...new Set(ap)].sort((a, b) => a - b);
 };
 
 /**

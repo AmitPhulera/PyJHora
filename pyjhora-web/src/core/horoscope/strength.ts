@@ -918,10 +918,15 @@ export const calculateYuddhaBala = (
 ): number[] => {
   const yb: number[] = new Array(7).fill(0);
 
-  const pLongs = d1Positions.slice(0, 7).map(p => p.rasi * 30 + p.longitude);
+  // Extract longitudes for planets 0..6 (Sun..Saturn), excluding Lagna (planet === -1)
+  const sevenPlanets = d1Positions.filter(p => p.planet >= 0 && p.planet < 7);
+  const pLongs: number[] = new Array(7).fill(0);
+  for (const p of sevenPlanets) {
+    pLongs[p.planet] = p.rasi * 30 + p.longitude;
+  }
 
-  const [ce1, ce2] = findClosestElements(pLongs);
-  const indices = [pLongs.indexOf(ce1), pLongs.indexOf(ce2)].filter(i => i >= 0);
+  const ce = findClosestElements(pLongs).sort((a, b) => a - b);
+  const indices = [pLongs.indexOf(ce[0]), pLongs.indexOf(ce[1])].filter(i => i >= 0);
 
   // If Sun or Moon involved, no yuddha
   if (indices.includes(0) || indices.includes(1)) {
@@ -1265,8 +1270,12 @@ export const calculateBhavaAdhipathiBala = (
   d1Positions: PlanetPosition[],
   bhavaMadhya?: number[]
 ): number[] => {
+  // Match Python _bhava_adhipathi_bala: uses charts.bhava_chart_houses(jd, place)['L'][0],
+  // which shifts ascRasi back by 1 sign when ascLong < 15° (asc_start = asc_long - 15 < 0).
   const ascPos = d1Positions.find(p => p.planet === -1);
-  const ascRasi = ascPos?.rasi ?? 0;
+  const ascHouse = ascPos?.rasi ?? 0;
+  const ascLong = ascPos?.longitude ?? 15;
+  const ascRasi = ascLong < 15 ? (ascHouse + 11) % 12 : ascHouse;
 
   const shadBala = calculateShadBala(jd, place, d1Positions, bhavaMadhya);
   const sbSum = shadBala.total;

@@ -714,7 +714,7 @@ def get_festivals_between_the_dates(start_date:panchanga.Date, end_date:panchang
         matching_festivals.append((utils.jd_to_gregorian(start_jd),mfd))
         start_jd += 1
     return matching_festivals
-# @parity: ts=@/core/panchanga/vratha::getFestivalsOfTheDay
+# @parity: ts=@/core/panchanga/vratha::getFestivalsOfTheDayCsvPy
 def get_festivals_of_the_day(jd,place,festival_name_contains=None):
     global festival_data
     if len(festival_data) == 0: load_festival_data(const._FESTIVAL_FILE)

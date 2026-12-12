@@ -251,6 +251,8 @@ export const getRajaYogaPairs = (chart: HouseChart): [number, number][] => {
     }
   }
 
+  possiblePairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
   // Check each pair for association
   const rajaYogaPairs: [number, number][] = [];
   for (const [p1, p2] of possiblePairs) {
@@ -334,6 +336,7 @@ export const getRajaYogaPairsFromPositions = (
       }
     }
   }
+  possiblePairs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const rajaYogaPairs: [number, number][] = [];
   for (const [p1, p2] of possiblePairs) {
     if (checkAssociationFromPositions(positionsForHouse, chart, p1, p2)) {

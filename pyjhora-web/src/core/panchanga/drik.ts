@@ -1647,12 +1647,13 @@ export async function nextPlanetEntryDateAsync(
 // @parity: py=next_planet_retrograde_change_date
 export async function nextPlanetRetrogradeChangeDateAsync(
   planet: number,
-  jd: number,
+  jdOrDate: DateOrJd,
   place: Place,
   direction: 1 | -1 = 1
 ): Promise<[number, number] | null> {
   if (planet < 2 || planet > 6) return null; // Only Mars-Saturn retrograde
 
+  const jd = dateOrJdToJd(jdOrDate, 0);
   const { planetSpeedInfoAsync } = await import('../ephemeris/swe-adapter');
 
   const getSpeedSign = async (jdCheck: number): Promise<number> => {
@@ -1670,14 +1671,20 @@ export async function nextPlanetRetrogradeChangeDateAsync(
     slSignNext = await getSpeedSign(jdUtc + place.timezone / 24);
   }
 
-  // Fine search: 0.01-day (≈14.4 min) increments
-  jdUtc -= 1 * direction;
-  slSignNext = slSign;
-  const fineIncrement = 0.01;
-  while (slSign === slSignNext) {
-    jdUtc += fineIncrement * direction;
-    slSignNext = await getSpeedSign(jdUtc + place.timezone / 24);
+  // Fine search: bisection to < 1e-6 day (matching Python's 1e-5 day conjunction_increment)
+  let lo = jdUtc - 1 * direction;
+  let hi = jdUtc;
+  for (let i = 0; i < 20; i++) {
+    const mid = 0.5 * (lo + hi);
+    const midSign = await getSpeedSign(mid + place.timezone / 24);
+    if (midSign === slSign) {
+      lo = mid;
+    } else {
+      hi = mid;
+      slSignNext = midSign;
+    }
   }
+  jdUtc = hi;
 
   jdUtc += place.timezone / 24;
   return [jdUtc, slSignNext];
@@ -2315,7 +2322,10 @@ export function solarDailyMotion(jd: number): number {
 
 /** Planets in retrograde (sync). Python: planets_in_retrograde(jd, place) */
 // @parity: py=planets_in_retrograde
-export const planetsInRetrograde = _planetsInRetrograde;
+export function planetsInRetrograde(jd: number, place: Place): number[] {
+  const retro = _planetsInRetrograde(jd, place);
+  return _includeUranusToPluto ? retro : retro.filter((p) => p < 9);
+}
 /** Planets in retrograde (async). */
 export const planetsInRetrogradeAsync = _planetsInRetrogradeAsync;
 /** Planet speed info (sync). Python: _planet_speed_info(jd, place, planet) */
@@ -2588,23 +2598,24 @@ export function upagrahaLongitude(
   jd: number, place: Place, tobHours: number,
   planetIndex: number, upagrahaPartMiddle: boolean = true
 ): [number, number] {
-  const dayNumber = vaara(jd);
-  const sr = sunrise(jd, place);
-  const ss = sunset(jd, place);
+  const { date } = julianDayToGregorian(jd);
+  const jdDate = gregorianToJulianDay(date, { hour: 0, minute: 0, second: 0 });
+  const dayNumber = vaara(jdDate);
+  const sr = sunrise(jdDate, place);
+  const ss = sunset(jdDate, place);
   let srise = sr.localTime;
   let sset = ss.localTime;
 
   let planetPart: number;
   if (tobHours < srise) {
     // Night: previous day sunset to today's sunrise
-    const prevSs = sunset(jd - 1, place);
+    const prevSs = sunset(jdDate - 1, place);
     sset = prevSs.localTime;
-    planetPart = DAY_RULERS[dayNumber]!.indexOf(planetIndex);
     // Use night rulers
     planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
   } else if (tobHours > sset) {
     // Night: today's sunset to next sunrise
-    const nextSr = sunrise(jd + 1, place);
+    const nextSr = sunrise(jdDate + 1, place);
     srise = nextSr.localTime;
     planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
   } else {
@@ -2645,19 +2656,21 @@ export async function upagrahaLongitudeAsync(
   jd: number, place: Place, tobHours: number,
   planetIndex: number, upagrahaPartMiddle: boolean = true
 ): Promise<[number, number]> {
-  const dayNumber = vaara(jd);
-  const sr = await sunriseAsync(jd, place);
-  const ss = await sunsetAsync(jd, place);
+  const { date } = julianDayToGregorian(jd);
+  const jdDate = gregorianToJulianDay(date, { hour: 0, minute: 0, second: 0 });
+  const dayNumber = vaara(jdDate);
+  const sr = await sunriseAsync(jdDate, place);
+  const ss = await sunsetAsync(jdDate, place);
   let srise = sr.localTime;
   let sset = ss.localTime;
 
   let planetPart: number;
   if (tobHours < srise) {
-    const prevSs = await sunsetAsync(jd - 1, place);
+    const prevSs = await sunsetAsync(jdDate - 1, place);
     sset = prevSs.localTime;
     planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
   } else if (tobHours > sset) {
-    const nextSr = await sunriseAsync(jd + 1, place);
+    const nextSr = await sunriseAsync(jdDate + 1, place);
     srise = nextSr.localTime;
     planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
   } else {
@@ -2678,7 +2691,6 @@ export async function upagrahaLongitudeAsync(
     timeForAsc = planetStartTime;
   }
 
-  const { date } = julianDayToGregorian(jd);
   const jdKaala = gregorianToJulianDay(date, {
     hour: Math.floor(timeForAsc),
     minute: Math.floor((timeForAsc % 1) * 60),
@@ -3777,7 +3789,7 @@ export function muhurthas(jd: number, place: Place): Array<[string, number, [num
  */
 // @parity: py=yogini_vaasa
 export function yoginiVaasa(jd: number, place: Place): number {
-  const tithiIndex = calculateTithi(jd, place).number;
+  const tithiIndex = tithiUsingPlanetSpeed(jd, place)[0]!;
   return YOGINI_VAASA_TITHI_MAP[tithiIndex - 1]!;
 }
 
@@ -4037,25 +4049,31 @@ export async function previousLunarMonthAsync(
 // @parity: py=next_lunar_year
 export async function nextLunarYearAsync(
   jd: number, place: Place, lunarMonthType: number = 0, direction: number = 1
-): Promise<[{ year: number; month: number; day: number }, number] | null> {
+): Promise<[[number, number, number], number] | null> {
   if (lunarMonthType === 2) {
     const [entryJd] = await nextSolarYearAsync(jd, place);
     const { date, time } = julianDayToGregorian(entryJd);
-    return [date, time.hour + time.minute / 60 + time.second / 3600];
+    return [[date.year, date.month, date.day], time.hour + time.minute / 60 + time.second / 3600];
   }
 
   let curJd = jd;
   for (let i = 0; i < 13; i++) {
-    const [lmDate, lmh] = direction === 1
+    let [lmDate, lmh] = direction === 1
       ? await nextLunarMonthAsync(curJd, place, lunarMonthType)
       : await previousLunarMonthAsync(curJd, place, lunarMonthType);
     curJd = gregorianToJulianDay(
       { year: lmDate[0], month: lmDate[1], day: lmDate[2] },
-      { hour: Math.floor(lmh), minute: Math.floor((lmh % 1) * 60), second: 0 });
-    const lm = await lunarMonthAsync(curJd, place);
+      { hour: lmh, minute: 0, second: 0 });
+    const lm = await lunarMonthDateAsync(curJd, place, lunarMonthType === 1);
     const lunarMonthNumber = lm[0];
     if (lunarMonthNumber === 1) {
-      return [{ year: lmDate[0], month: lmDate[1], day: lmDate[2] }, lmh];
+      const tit = tithiUsingPlanetSpeed(curJd, place);
+      if (tit[1]! < 0 && (tit[0] === 1 || tit[0] === 16) && direction === 1) {
+        const d = new Date(Date.UTC(lmDate[0], lmDate[1] - 1, lmDate[2] - 1));
+        lmDate = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+        lmh = Math.abs(tit[1]!);
+      }
+      return [lmDate, lmh];
     }
     curJd += direction * 14;
   }
@@ -4069,11 +4087,11 @@ export async function nextLunarYearAsync(
 // @parity: py=previous_lunar_year
 export async function previousLunarYearAsync(
   jd: number, place: Place, lunarMonthType: number = 0
-): Promise<[{ year: number; month: number; day: number }, number] | null> {
+): Promise<[[number, number, number], number] | null> {
   if (lunarMonthType === 2) {
     const [entryJd] = await previousSolarYearAsync(jd, place);
     const { date, time } = julianDayToGregorian(entryJd);
-    return [date, time.hour + time.minute / 60 + time.second / 3600];
+    return [[date.year, date.month, date.day], time.hour + time.minute / 60 + time.second / 3600];
   }
   return nextLunarYearAsync(jd, place, lunarMonthType, -1);
 }
@@ -4324,8 +4342,8 @@ export async function panchakaRahithaAsync(
 ): Promise<Array<[number, number, number]>> {
   const ulm = await udhayaLagnaMuhurthaAsync(jd, place);
   const badPanchakas = [1, 2, 4, 6, 8];
-  const tithiNo = calculateTithi(jd, place).number + 1;
-  const nakNo = calculateNakshatra(jd, place).number;
+  const tithiNo = tithiUsingPlanetSpeed(jd, place)[0]! + 1;
+  const nakNo = nakshatraSync(jd, place)[0]!;
   const day = vaara(jd) + 1;
 
   const pr: Array<[number, number, number]> = [];
@@ -5523,8 +5541,8 @@ export function tamilSolarMonthAndDateV435(
 export function tamilSolarMonthAndDateRaviAnnaswamy(
   jd: DateOrJd, place: Place
 ): [number, number] {
-  // Python: jd = utils.julian_day_number(panchanga_date, (10,0,0))
-  const jdSet = sunset(dateOrJdToJd(jd, 10), place).jd;
+  // Python: jd = utils.julian_day_number(panchanga_date, (10,0,0)); jd_set = sunset(jd, place)[2] (UT)
+  const jdSet = sunset(dateOrJdToJd(jd, 10), place).jdUt;
   const jdUtc = jdSet - place.timezone / 24;
   let sr = solarLongitude(jdUtc);
   const tamilMonth = Math.floor(sr / 30);
@@ -5596,7 +5614,7 @@ export function tamilSolarMonthAndDateNew(
 export function tamilSolarMonthAndDateFromJd(
   jd: number, place: Place
 ): [number, number] {
-  const jdSet = sunset(jd, place).jd;
+  const jdSet = sunset(jd, place).jdUt;
   let jdUtc = jdSet - place.timezone / 24;
   let sr = solarLongitude(jdUtc);
   const tamilMonth = Math.floor(sr / 30);

@@ -365,14 +365,11 @@ export const pitruDosha = (
   const pd2 = ketuH === fourthHouse;
   conditions.push(pd2);
 
-  // Condition 3: Mars or Saturn afflicting (same house as) Sun/Moon/Rahu/Ketu
-  const marsH = pToH[MARS];
-  const saturnH = pToH[SATURN];
+  // Condition 3: Sun, Moon, Rahu, or Ketu associated with Mars or Saturn (matching Python house.associations_of_the_planet)
   const targetPlanets = [SUN, 1, RAHU, KETU]; // Sun, Moon, Rahu, Ketu
   const pd3 = targetPlanets.some((tp) => {
-    const tpH = pToH[tp];
-    if (tpH === undefined) return false;
-    return (marsH !== undefined && marsH === tpH) || (saturnH !== undefined && saturnH === tpH);
+    const assoc = getAssociationsOfThePlanet(positions, tp);
+    return assoc.includes(MARS) || assoc.includes(SATURN);
   });
   conditions.push(pd3);
 

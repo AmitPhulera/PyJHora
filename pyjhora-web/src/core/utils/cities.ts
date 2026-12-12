@@ -12,6 +12,7 @@
  * JSON format: Array of [country, name, lat, lon, tz_name, tz_offset]
  */
 
+import tzlookup from 'tz-lookup';
 import type { Place } from '../types';
 
 // ============================================================================
@@ -293,10 +294,20 @@ export function getTimezoneOffsetFromCoords(
   longitude: number,
   date: Date = new Date(),
 ): number {
-  // Try nearest city lookup
+  // Primary: resolve IANA timezone directly from coordinates via tz-lookup
+  // (matches Python's TimezoneFinder().timezone_at(lng, lat))
+  try {
+    const tzName = tzlookup(latitude, longitude);
+    if (tzName) {
+      return getTimezoneOffsetFromName(tzName, date);
+    }
+  } catch {
+    // Fall through to nearest city lookup / longitude estimate
+  }
+
+  // Secondary: nearest city lookup if database is loaded
   const nearest = findNearestCity(latitude, longitude);
   if (nearest) {
-    // If we have a timezone name, resolve it for DST accuracy
     if (nearest.timezoneName) {
       return getTimezoneOffsetFromName(nearest.timezoneName, date);
     }
