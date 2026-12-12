@@ -1,0 +1,41 @@
+{
+  "python_target": "jhora.panchanga.vratha.tithi_pravesha",
+  "typescript_target": "@/core/panchanga/vratha::tithiPraveshaPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_1996_for_2024",
+      "inputs": {
+        "birth_date": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        },
+        "birth_time": [
+          10,
+          34,
+          0
+        ],
+        "birth_place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "year_number": 2024
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.06
+  },
+  "tolerance_rationale": "Vratha start/end times derive from tithi/nakshatra/yoga/sunset using planet speeds; JPL (Python) vs Moshier (WASM) differs by <=0.05h while all dates and tags match identically."
+}

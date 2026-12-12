@@ -4759,8 +4759,8 @@ export function nextSankrantiDate(
   const [tMonth] = tamilSolarMonthAndDate(jd - 1, place);
   const multiple = ((tMonth + 1) % 12) * 30;
 
-  // Python: sl = solar_longitude(sunset_jd) — sunset jd is local-encoded, no tz shift
-  let sunsetJd = sunset(jd - 1, place).jd;
+  // Python: sunset_jd = sunset(jd, place)[2] (UT JD)
+  let sunsetJd = sunset(jd - 1, place).jdUt;
   let sl = solarLongitude(sunsetJd);
 
   // Walk forward to find sankranti
@@ -5504,14 +5504,14 @@ export function tamilSolarMonthAndDateNew(
   const jd = dateOrJdToJd(jdOrDate, 10);
   let jdBase: number;
   if (baseTime === 0) {
-    jdBase = sunset(jd, place).jd;
+    jdBase = sunset(jd, place).jdUt;
   } else if (baseTime === 1) {
     jdBase = sunrise(jd, place).jd;
   } else {
     // midday
     const sr = sunrise(jd, place);
     const ss = sunset(jd, place);
-    jdBase = (sr.jd + ss.jd) / 2;
+    jdBase = (sr.jd + ss.jdUt) / 2;
   }
   let jdUtc = useUtc ? jdBase - place.timezone / 24 : jdBase;
   let sr = solarLongitude(jdUtc);
@@ -5523,13 +5523,13 @@ export function tamilSolarMonthAndDateNew(
     if (rem < 1 && rem > 0) break;
     searchJd -= 1;
     if (baseTime === 0) {
-      jdBase = sunset(searchJd, place).jd;
+      jdBase = sunset(searchJd, place).jdUt;
     } else if (baseTime === 1) {
       jdBase = sunrise(searchJd, place).jd;
     } else {
       const srr = sunrise(searchJd, place);
       const sss = sunset(searchJd, place);
-      jdBase = (srr.jd + sss.jd) / 2;
+      jdBase = (srr.jd + sss.jdUt) / 2;
     }
     jdUtc = useUtc ? jdBase - place.timezone / 24 : jdBase;
     sr = solarLongitude(jdUtc);

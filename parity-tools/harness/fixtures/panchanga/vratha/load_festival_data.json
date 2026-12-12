@@ -1,0 +1,13 @@
+{
+  "python_target": "jhora.panchanga.vratha.load_festival_data",
+  "typescript_target": "@/core/panchanga/vratha::loadFestivalDataPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "default",
+      "inputs": {}
+    }
+  ]
+}

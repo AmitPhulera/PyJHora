@@ -60,12 +60,19 @@ _mahalaya_paksha_days = 17
 pradosham_sunset_offset = (-1.5, 1.5)
 _srartha_yogas = [17,27]
 _sankranthi_increment_days = 28 # Changed from 50 to 28 in V2.2.1
+# @parity: ts=@/core/panchanga/vratha::amavasyaDatesPy
 amavasya_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_amavasya_tithi,tag_t='amavasya')
+# @parity: ts=@/core/panchanga/vratha::pournamiDatesPy
 pournami_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_pournami_tithi,tag_t='pournami')
+# @parity: ts=@/core/panchanga/vratha::sashtiDatesPy
 sashti_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_sashti_tithi,tag_t='sashti')
+# @parity: ts=@/core/panchanga/vratha::sankataharaChathurthiDatesPy
 sankatahara_chathurthi_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_sankatahara_chathurthi_tithi,tag_t='sankatahara_chathurthi')
+# @parity: ts=@/core/panchanga/vratha::shivarathriDatesPy
 shivarathri_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_shivarathri_tithi,tag_t='shivarathri')
+# @parity: ts=@/core/panchanga/vratha::ekadhashiDatesPy
 ekadhashi_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_ekadhashi_thithi,tag_t='ekadhashi')
+# @parity: ts=@/core/panchanga/vratha::srarthaYogaDatesPy
 srartha_yoga_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date:yoga_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_srartha_yogas,tag_y='srartha')
 special_vratha_map = { 'pradosham':'pradosham_dates',
                        'sankranti':'sankranti_dates',
@@ -101,9 +108,13 @@ _ashtaka_tithis = {'purvedyu':[(22,6),(22,9),(22,10),(22,11),(22,12)],
                    'anuvashtaka':[(24,6),(24,9),(24,10),(24,11),(24,12)]}
 """ 4 Yugaadhi tithis  - tithi/tamil-month combinations  """
 _yugadhi_tithis = {'dwapara_yuga':(30,11),'tretha_yuga':(3,2),'kali_yuga':(28,6),'sathya_yuga':(9,8)}
+# @parity: ts=@/core/panchanga/vratha::ashtakaDatesPy
 ashtaka_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date=None: _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_ashtaka_tithis,tag='ashtaka')
+# @parity: ts=@/core/panchanga/vratha::manvaadhiDatesPy
 manvaadhi_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date=None: _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_manvaadhi_tithis,tag='manvaadhi')
+# @parity: ts=@/core/panchanga/vratha::yugadhiDatesPy
 yugadhi_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date=None: _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_yugadhi_tithis,tag='yugadhi')
+# @parity: ts=@/core/panchanga/vratha::vinayakaChathurthiDatesPy
 vinayaka_chathurthi_dates = lambda panchanga_place,panchanga_start_date,panchanga_end_date=None: _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_date,_vinayaka_chathurthi_tithis,tag='vinayaka_chathurthi')
 
 def _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,tithi_tamil_month_tuples=None,tag=None):
@@ -122,7 +133,7 @@ def _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_
                     mrl = list(mr[m]); mrl[-1] += ' / '+ tag_t
                     mr[m] = tuple(mrl)
                 results.append(mr)
-    if len(results)==0: return
+    if len(results)==0: return []
     results = utils.flatten_list(results)
     results = sorted(results)
     if _debug_print: print('_ashtaka_manvaadhi_dates before sorting',results)
@@ -132,7 +143,7 @@ def _ashtaka_manvaadhi_dates(panchanga_place,panchanga_start_date,panchanga_end_
     results = utils.flatten_list(results)
     if _debug_print: print('_ashtaka_manvaadhi_dates after sorting and flattening',results)
     return results
-# no-parity: TS specialVrathaDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::specialVrathaDatesPy
 def special_vratha_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,vratha_type=None,vratha_index_list=None):
     """
         Find vratha dates between dates
@@ -152,7 +163,7 @@ def special_vratha_dates(panchanga_place,panchanga_start_date,panchanga_end_date
         return utils.flatten_list(eval(vratha_function)(panchanga_place,panchanga_start_date,panchanga_end_date,vratha_index_list))
     else:
         return eval(vratha_function)(panchanga_place,panchanga_start_date,panchanga_end_date)
-# no-parity: TS pradoshamDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::pradoshamDatesPy
 def pradosham_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     _tz = panchanga_place.timezone
     res = utils.resource_strings
@@ -170,7 +181,7 @@ def pradosham_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None
         if panchanga_end_date is None :
             return special_vratha_dates
     return special_vratha_dates
-# no-parity: TS tithiDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::tithiDatesPy
 def tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,tithi_index_list=None,tag_t=''):
     """ TODO For Amavasya select Date that has amavasya spreads in the afternoon """ 
     jd = utils.julian_day_number(panchanga_start_date, (6.5,0,0))
@@ -216,7 +227,7 @@ def tithi_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,tit
             cur_jd += skip_days
         cur_jd += 1 
     return special_vratha_dates
-# no-parity: TS nakshatraDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::nakshathraDatesPy
 def nakshathra_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,nakshathra_index_list=None):
     res = utils.resource_strings
     _start_date = panchanga.Date(panchanga_start_date.year,panchanga_start_date.month,panchanga_start_date.day)
@@ -249,7 +260,7 @@ def nakshathra_dates(panchanga_place,panchanga_start_date,panchanga_end_date=Non
             cur_jd += skip_days
         cur_jd += 1 
     return special_vratha_dates
-# no-parity: TS yogaDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::yogaDatesPy
 def yoga_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None,yoga_index_list=None,tag_y=''):
     res = utils.resource_strings
     if tag_y != '': tag_y = ' / '+ res[tag_y+'_str']
@@ -304,6 +315,7 @@ def _get_planets_in_conjunction_same_house(planet_positions,minimum_separation_l
                 print(h,p1,p1_long,p2,p2_long)
                 planets_in_conjunction.append((h,[p1,p2]))
     return planets_in_conjunction
+# @parity: ts=@/core/panchanga/vratha::conjunctionsPy
 def conjunctions(panchanga_place,panchanga_start_date,panchanga_end_date,minimum_separation_longitude,planets_in_same_house=False):
     #if planets_in_same_house:
     #    minimum_separation_longitude = 30.0
@@ -370,6 +382,7 @@ def _get_conjunction_time(jd,place,p1,p2):
     vt = (rise + ya -jd_utc) * 24 + tz
     print(utils.to_dms(vt,as_string=True))
     return ya# vt
+# @parity: ts=@/core/panchanga/vratha::searchVrathaPy
 def search(panchanga_place,panchanga_start_date,panchanga_end_date=None,tithi_index=None,nakshathra_index=None,
            yoga_index=None,tamil_month_index=None,description='',festival_name_contains=None):
     _special_vratha_dates = []
@@ -477,6 +490,7 @@ def search(panchanga_place,panchanga_start_date,panchanga_end_date=None,tithi_in
     end_time = datetime.datetime.now()
     if _debug_print: print('search cpu time elapsed',end_time-start_time,' seconds')
     return _special_vratha_dates
+# @parity: ts=@/core/panchanga/vratha::sankrantiDatesPy
 def sankranti_dates(place,start_date,end_date=None):
     res = utils.resource_strings
     results = []
@@ -498,18 +512,19 @@ def sankranti_dates(place,start_date,end_date=None):
             return results
         jd_inc +=  day_inc
     return results
-# no-parity: TS sathyanarayanaPujaDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::sathyanarayanaPujaDatesPy
 def sathyanarayana_puja_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     return search(panchanga_place, panchanga_start_date, panchanga_end_date, tithi_index=_pournami_tithi[0],
                   description=utils.resource_strings['sathyanarayana_puja_str'])
-# no-parity: TS durgashtamiDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::durgashtamiDatesPy
 def durgashtami_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     return search(panchanga_place, panchanga_start_date, panchanga_end_date, tithi_index=_sukla_ashtami,
                   description=utils.resource_strings['durgashtami_str'])
-# no-parity: TS kaalashtamiDates returns English-tagged objects; Python returns localized tuples (needs set_language)
+# @parity: ts=@/core/panchanga/vratha::kaalashtamiDatesPy
 def kaalashtami_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     return search(panchanga_place, panchanga_start_date, panchanga_end_date, tithi_index=_krishna_ashtami,
                   description=utils.resource_strings['kaalashtami_str'])
+# @parity: ts=@/core/panchanga/vratha::mahalayaPakshaDatesPy
 def mahalaya_paksha_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     res = utils.resource_strings
     mpds = search(panchanga_place,panchanga_start_date,panchanga_end_date,tithi_index=_amavasya_tithi[0],tamil_month_index=_purattaasi)
@@ -527,6 +542,7 @@ def mahalaya_paksha_dates(panchanga_place,panchanga_start_date,panchanga_end_dat
             return mpd
     mpd = sorted(mpd)
     return mpd
+# @parity: ts=@/core/panchanga/vratha::srarthaDatesPy
 def srartha_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     res = utils.resource_strings
     _debug_print = False
@@ -552,6 +568,7 @@ def srartha_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     if panchanga_end_date is None :
         return results[:1]
     return results
+# @parity: ts=@/core/panchanga/vratha::chandraDharshanDatesPy
 def chandra_dharshan_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     res = utils.resource_strings
     c_dates = tithi_dates(panchanga_place, panchanga_start_date, panchanga_end_date, _chandra_darshan_tithi) #V2.2.2
@@ -565,6 +582,7 @@ def chandra_dharshan_dates(panchanga_place,panchanga_start_date,panchanga_end_da
         if panchanga_end_date is None :
             return results
     return results
+# @parity: ts=@/core/panchanga/vratha::moondraamPiraiDatesPy
 def moondraam_pirai_dates(panchanga_place,panchanga_start_date,panchanga_end_date=None):
     res = utils.resource_strings
     c_dates = tithi_dates(panchanga_place, panchanga_start_date, panchanga_end_date, _third_crescent_tithi) #V2.2.2
@@ -606,6 +624,7 @@ def _sankalpa_mantra(panchanga_date,panchanga_place,ritu_per_solar_tamil_month=c
                             "{4} puNyathithou, {5} vAsara, {6} nakshatra yukthAyAm, asyAm "+ \
                             "amAvAsyAyAm  puNyakAlE darsa srardham thila tharppaNa roopENa adhya karishyE"
     return mantra_str.format(samvastra,solistice,lunar_month,paksha,tithi,vasara,nakshathra,ritu)
+# @parity: ts=@/core/panchanga/vratha::tithiPraveshaPy
 def tithi_pravesha(birth_date:panchanga.Date=None,birth_time:tuple=None,birth_place:panchanga.Place=None,year_number=None, plus_or_minus_duration_in_days=30):
     """
         Find tithi pravesha - current date with same tithi and lunar month as birth tithi/lunar_month
@@ -653,6 +672,7 @@ import csv
 festival_data = []
 
 # Function to load festival data from CSV file
+# @parity: ts=@/core/panchanga/vratha::loadFestivalDataPy
 def load_festival_data(file_path=const._FESTIVAL_FILE):
     global festival_data
     with open(file_path, mode='r', encoding='utf-8-sig') as file:
@@ -681,6 +701,7 @@ def _get_criteria_for_the_day(jd,place,use_purnimanta_system=None):
         'adhik_maasa':adhik_maasa,
     }
     return criteria
+# @parity: ts=@/core/panchanga/vratha::getFestivalsBetweenTheDatesPy
 def get_festivals_between_the_dates(start_date:panchanga.Date, end_date:panchanga.Date, place:panchanga.Place,
                                     festival_name_contains=None):
     #global festival_data
@@ -723,6 +744,7 @@ def get_festivals_of_the_day(jd,place,festival_name_contains=None):
             matching_festivals.append(row)
     return matching_festivals
 # Function to get festival row based on input parameters
+# @parity: ts=@/core/panchanga/vratha::getFestivalPy
 def get_festival(tithi=None, nakshatra=None, tamil_month=None, tamil_day=None,vaara=None,adhik_maasa=None):
     """
         TODO: Mahalaya Paksha dates cannot be checked directly.
@@ -738,6 +760,8 @@ def get_festival(tithi=None, nakshatra=None, tamil_month=None, tamil_day=None,va
         'vaara':vaara,
         'adhik_maasa':adhik_maasa,
     }
+    global festival_data
+    if len(festival_data) == 0: load_festival_data(const._FESTIVAL_FILE)
     matching_festivals = []
     for row in festival_data:
         match = True

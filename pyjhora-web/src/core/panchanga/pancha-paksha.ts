@@ -359,3 +359,142 @@ export function constructPanchaPakshiInformation(
 
   return { headers, periods };
 }
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR construct_pancha_pakshi_information
+// ============================================================================
+
+import msgStringsEn from '../data/msg-strings-en.json';
+import listValuesEn from '../data/list-values-en.json';
+import type { DateLike, TimeLike } from '../utils/julian';
+
+const PP_BIRD_IMAGES = ['vulture.png', 'owl.png', 'crow.png', 'cock.png', 'peacock.png'];
+const PP_ACT_IMAGES = ['ruling.png', 'eating.png', 'walking.png', 'sleeping.png', 'dying.png'];
+const PP_ACT_COLORS = ['dark green', 'yellow', 'light green', 'orange', 'red'];
+const PP_REL_COLORS = ['orange', 'yellow', 'light green'];
+const PP_EFF_COLORS = ['red', 'orange', 'yellow', 'light green', 'dark green'];
+
+function pyFormatJdDateTime(jd: number): string {
+  const { date, time } = julianDayToGregorian(jd);
+  const { year: y, month: m, day: d } = date;
+  const h = time.hour;
+  const min = time.minute;
+  const sec = time.second;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')} ${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
+
+function pyRoundHalfToEven(val: number, decimals: number): number {
+  const factor = Math.pow(10, decimals);
+  const scaled = val * factor;
+  const fl = Math.floor(scaled);
+  const diff = scaled - fl;
+  if (Math.abs(diff - 0.5) < 1e-12) {
+    return (fl % 2 === 0 ? fl : fl + 1) / factor;
+  }
+  return Math.round(scaled) / factor;
+}
+
+/**
+ * 1:1 parity mirror of Python `pancha_paksha.construct_pancha_pakshi_information`.
+ * Returns [headers, top_level_list, child_level_list, parent_level_labels].
+ */
+// @parity: py=construct_pancha_pakshi_information
+export function constructPanchaPakshiInformationPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  nakshathraBirdIndex: number,
+): [string[], unknown[][], unknown[][][], unknown[][]] {
+  const res = msgStringsEn as Record<string, string>;
+  let jd = julianDayNumber(dob, tob);
+  let sunriseJd = sunrise(jd, place).jd;
+  if (jd < sunriseJd) {
+    jd -= 1;
+    sunriseJd = sunrise(jd, place).jd;
+  }
+  const weekdayIndex = vaara(jd) + 1;
+  const pakshaIndex = getPaksha(jd, place);
+  const dayLen = dayLength(jd, place);
+  const nightLen = nightLength(jd, place);
+  const dayInc = dayLen / 5.0;
+  const nightInc = nightLen / 5.0;
+
+  const resultList = getMatchingPanchaPakshiData(nakshathraBirdIndex, weekdayIndex, pakshaIndex);
+  const headerKeys = [
+    'starts_at', 'ends_at', 'duration', 'main_bird', 'main_activity',
+    'sub_bird', 'sub_activity', 'relation', 'power', 'effect', 'rating',
+  ];
+  const headers = headerKeys.map((h) => res[`${h}_str`] ?? h);
+  const topLevelList: unknown[][] = [];
+  const childLevelList: unknown[][][] = [];
+  const parentLevelLabels: unknown[][] = [];
+
+  let timeFromJd = sunriseJd;
+  for (let row = 0; row < resultList.length; row += 5) {
+    const [wdi, pi, dni, mbi, mai, , , , , , , , ppi, bpi] = resultList[row]!;
+    const timeInc = (dni === 0 ? dayInc : nightInc) / 24;
+    let timeToJd = timeFromJd + timeInc;
+    const timeFrom = pyFormatJdDateTime(timeFromJd);
+    const timeTo = pyFormatJdDateTime(timeToJd);
+    const timeFrom1: [string, string] = dni === 0 ? ['day_sun.png', timeFrom] : ['moon_with_star.png', timeFrom];
+    const duration = `${pyRoundHalfToEven(timeInc * 24, 2)} ${res['hours_str']}`;
+    const mainBird = res[`${PANCHA_PAKSHI_BIRDS[mbi]}_str`]!;
+    const mainBirdImage = PP_BIRD_IMAGES[mbi]!;
+    const mainAct = res[`${PANCHA_PAKSHI_ACTIVITIES[mai]}_str`]!;
+    const mainActImage = PP_ACT_IMAGES[mai]!;
+    const mainActColor = PP_ACT_COLORS[mai]!;
+
+    const nkb = `${res['nakshathra_pakshi_str']} : ${mainBird}`;
+    const ppb = `${res['padu_pakshi_str']} : ${res[`${PANCHA_PAKSHI_BIRDS[ppi]}_str`]}`;
+    const bpb = `${res['bharana_pakshi_str']} : ${res[`${PANCHA_PAKSHI_BIRDS[bpi]}_str`]}`;
+    const kpIcon = pi === 0 ? 'shukla_paksha.png' : 'krishna_paksha.png';
+    const kpStr: [string, string] = [listValuesEn.PAKSHA_LIST[pi]!, kpIcon];
+    const wStr: [string, string] = [listValuesEn.DAYS_LIST[wdi]!, ''];
+    const tStr: [string, string] = dni === 0
+      ? [res['daytime_str']!, 'day_sun.png']
+      : [res['nighttime_str']!, 'moon_with_star.png'];
+
+    parentLevelLabels.push([
+      kpStr, wStr, tStr,
+      [nkb, PP_BIRD_IMAGES[mbi]!],
+      [ppb, PP_BIRD_IMAGES[ppi]!],
+      [bpb, PP_BIRD_IMAGES[bpi]!],
+    ]);
+
+    topLevelList.push([
+      timeFrom1, timeTo, duration,
+      [mainBirdImage, mainBird],
+      [mainActImage, mainAct, mainActColor],
+      '', '', '', '', '', '',
+    ]);
+
+    const clist: unknown[][] = [];
+    for (let irow = row; irow < row + 5; irow++) {
+      const [, , cdni, cmbi, cmai, sbi, sai, df, reli, pf, efi, rtng] = resultList[irow]!;
+      const cTimeInc = (cdni === 0 ? dayInc : nightInc) / 24;
+      timeToJd = timeFromJd + cTimeInc * df;
+      const cFrom = pyFormatJdDateTime(timeFromJd);
+      const cTo = pyFormatJdDateTime(timeToJd);
+      const cFrom1: [string, string] = cdni === 0 ? ['day_sun.png', cFrom] : ['moon_with_star.png', cFrom];
+      const cDur = `${pyRoundHalfToEven(df * cTimeInc * 24 * 60, 0)} ${res['minutes_str']}`;
+      const cMainBird = res[`${PANCHA_PAKSHI_BIRDS[cmbi]}_str`]!;
+      const cMainAct = res[`${PANCHA_PAKSHI_ACTIVITIES[cmai]}_str`]!;
+      const subBird = res[`${PANCHA_PAKSHI_BIRDS[sbi]}_str`]!;
+      const subAct = res[`${PANCHA_PAKSHI_ACTIVITIES[sai]}_str`]!;
+      const rel: [string, string, string] = ['', res[`${PP_RELATIONS[reli]}_str`]!, PP_REL_COLORS[reli]!];
+      const eff: [string, string, string] = ['', res[`${PP_EFFECTS[efi]}_str`]!, PP_EFF_COLORS[efi]!];
+      clist.push([
+        cFrom1, cTo, cDur,
+        [PP_BIRD_IMAGES[cmbi]!, cMainBird],
+        [PP_ACT_IMAGES[cmai]!, cMainAct, PP_ACT_COLORS[cmai]!],
+        [PP_BIRD_IMAGES[sbi]!, subBird],
+        [PP_ACT_IMAGES[sai]!, subAct, PP_ACT_COLORS[sai]!],
+        rel, pf, eff, rtng,
+      ]);
+      timeFromJd = timeToJd;
+    }
+    childLevelList.push(clist);
+  }
+
+  return [headers, topLevelList, childLevelList, parentLevelLabels];
+}

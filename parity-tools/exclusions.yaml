@@ -19,3 +19,5 @@
   reason: Data files (ephemeris, etc.)
 - path: jhora/panchanga/pancha_paksha - Copy.py
   reason: Stray duplicate of pancha_paksha.py present in upstream source
+- path: jhora/panchanga/info.py
+  reason: PyQt6 UI localized display-dictionary formatter (only imported by jhora/ui/panchangam.py); all underlying drik/vratha/pancha_paksha calculations have 1:1 parity
