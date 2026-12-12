@@ -1,0 +1,24 @@
+{
+  "python_target": "jhora.utils.flatten_list",
+  "typescript_target": "@/core/utils/parity-utils::flattenList",
+  "cases": [
+    {
+      "id": "basic",
+      "inputs": {
+        "list": [
+          [
+            1,
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    }
+  ]
+}

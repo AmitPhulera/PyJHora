@@ -1,0 +1,26 @@
+{
+  "python_target": "jhora.utils.get_house_to_planet_dict_from_planet_to_house_dict",
+  "typescript_target": "@/core/utils/chart::houseToPlanetList",
+  "cases": [
+    {
+      "id": "chennai",
+      "inputs": {
+        "p_to_h": {
+          "__type": "IntKeyDict",
+          "value": {
+            "L": 9,
+            "0": 7,
+            "1": 6,
+            "2": 4,
+            "3": 8,
+            "4": 8,
+            "5": 6,
+            "6": 11,
+            "7": 5,
+            "8": 11
+          }
+        }
+      }
+    }
+  ]
+}

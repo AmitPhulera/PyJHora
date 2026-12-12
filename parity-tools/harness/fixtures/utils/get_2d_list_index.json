@@ -1,0 +1,39 @@
+{
+  "python_target": "jhora.utils.get_2d_list_index",
+  "typescript_target": "@/core/utils/parity-utils::get2dListIndex",
+  "cases": [
+    {
+      "id": "exact",
+      "inputs": {
+        "matrix": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "search_string": "c"
+      }
+    },
+    {
+      "id": "contains",
+      "inputs": {
+        "matrix": [
+          [
+            "a/x",
+            "b"
+          ],
+          [
+            "c/y",
+            "d"
+          ]
+        ],
+        "search_string": "y",
+        "contains_in_element": true
+      }
+    }
+  ]
+}

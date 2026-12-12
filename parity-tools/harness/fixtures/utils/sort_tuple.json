@@ -1,0 +1,47 @@
+{
+  "python_target": "jhora.utils.sort_tuple",
+  "typescript_target": "@/core/utils/parity-utils::sortTuple",
+  "cases": [
+    {
+      "id": "asc",
+      "inputs": {
+        "tup": [
+          [
+            3,
+            "c"
+          ],
+          [
+            1,
+            "a"
+          ],
+          [
+            2,
+            "b"
+          ]
+        ],
+        "tup_index": 0
+      }
+    },
+    {
+      "id": "desc",
+      "inputs": {
+        "tup": [
+          [
+            3,
+            "c"
+          ],
+          [
+            1,
+            "a"
+          ],
+          [
+            2,
+            "b"
+          ]
+        ],
+        "tup_index": 0,
+        "reverse": true
+      }
+    }
+  ]
+}

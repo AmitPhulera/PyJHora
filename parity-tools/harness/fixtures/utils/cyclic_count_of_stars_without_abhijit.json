@@ -1,0 +1,14 @@
+{
+  "python_target": "jhora.utils.cyclic_count_of_stars_without_abhijit",
+  "typescript_target": "@/core/utils/parity-utils::cyclicCountOfStarsWithoutAbhijitPy",
+  "cases": [
+    {
+      "id": "rev",
+      "inputs": {
+        "from_star": 3,
+        "count": 5,
+        "direction": -1
+      }
+    }
+  ]
+}

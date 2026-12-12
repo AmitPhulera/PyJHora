@@ -10,3 +10,4 @@ export * from './geo';
 export * from './interpolation';
 export * from './julian';
 export * from './panchanga-date';
+export * from './parity-utils';

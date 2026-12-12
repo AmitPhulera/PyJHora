@@ -1,0 +1,14 @@
+{
+  "python_target": "jhora.utils.from_dms",
+  "typescript_target": "@/core/utils/parity-utils::fromDms",
+  "cases": [
+    {
+      "id": "basic",
+      "inputs": {
+        "degs": 23,
+        "mins": 30,
+        "secs": 36
+      }
+    }
+  ]
+}

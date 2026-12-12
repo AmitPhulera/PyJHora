@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.utils.count_rasis",
+  "typescript_target": "@/core/utils/parity-utils::countRasis",
+  "cases": [
+    {
+      "id": "fwd",
+      "inputs": {
+        "from_rasi": 9,
+        "to_rasi": 2,
+        "dir": 1
+      }
+    },
+    {
+      "id": "rev",
+      "inputs": {
+        "from_rasi": 9,
+        "to_rasi": 2,
+        "dir": -1
+      }
+    }
+  ]
+}

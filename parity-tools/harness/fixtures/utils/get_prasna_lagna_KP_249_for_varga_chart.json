@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.utils.get_prasna_lagna_KP_249_for_varga_chart",
+  "typescript_target": "@/core/utils/parity-utils::getPrasnaLagnaKp249ForVargaChart",
+  "cases": [
+    {
+      "id": "d1",
+      "inputs": {
+        "kp_no": 108,
+        "varga_no": 1
+      }
+    },
+    {
+      "id": "d9",
+      "inputs": {
+        "kp_no": 108,
+        "varga_no": 9
+      }
+    }
+  ]
+}

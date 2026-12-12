@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.utils.get_year_month_day_from_date_format",
+  "typescript_target": "@/core/utils/parity-utils::getYearMonthDayFromDateFormat",
+  "cases": [
+    {
+      "id": "iso",
+      "inputs": {
+        "date_text": "2024-12-07"
+      }
+    },
+    {
+      "id": "dmy",
+      "inputs": {
+        "date_text": "07/12/2024"
+      }
+    }
+  ]
+}

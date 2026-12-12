@@ -24,7 +24,13 @@ _JHORA_SRC = _REPO_ROOT / "src"
 def _load_exclusions():
     with open(_PARITY_TOOLS / "exclusions.yaml") as f:
         entries = yaml.safe_load(f) or []
-    return [e["path"] for e in entries]
+    return [e["path"] for e in entries if "path" in e]
+
+
+def _load_excluded_functions():
+    with open(_PARITY_TOOLS / "exclusions.yaml") as f:
+        entries = yaml.safe_load(f) or []
+    return {e["function"] for e in entries if "function" in e}
 
 
 def _is_excluded(rel_path: str, patterns) -> bool:
@@ -129,9 +135,12 @@ def enumerate_functions(module_rel_path: str):
     if use_ast:
         pairs = _ast_functions(source_path.read_text())
 
+    excluded_fns = _load_excluded_functions()
     results = []
     for name, obj in pairs:
         if name.startswith("_"):
+            continue
+        if f"{module_dotted}.{name}" in excluded_fns:
             continue
         try:
             line = inspect.getsourcelines(obj)[1] if not isinstance(obj, ast.AST) else obj.lineno

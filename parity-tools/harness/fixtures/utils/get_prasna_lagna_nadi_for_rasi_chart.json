@@ -1,0 +1,12 @@
+{
+  "python_target": "jhora.utils.get_prasna_lagna_nadi_for_rasi_chart",
+  "typescript_target": "@/core/utils/parity-utils::getPrasnaLagnaNadiForRasiChart",
+  "cases": [
+    {
+      "id": "n_350",
+      "inputs": {
+        "nadi_no": 350
+      }
+    }
+  ]
+}

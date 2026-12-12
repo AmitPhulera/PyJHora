@@ -1,0 +1,10 @@
+{
+  "python_target": "jhora.utils.get_resource_messages",
+  "typescript_target": "@/core/utils/parity-utils::getResourceMessagesPy",
+  "cases": [
+    {
+      "id": "default",
+      "inputs": {}
+    }
+  ]
+}

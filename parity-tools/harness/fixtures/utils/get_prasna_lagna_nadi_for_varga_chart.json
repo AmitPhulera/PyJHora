@@ -1,0 +1,13 @@
+{
+  "python_target": "jhora.utils.get_prasna_lagna_nadi_for_varga_chart",
+  "typescript_target": "@/core/utils/parity-utils::getPrasnaLagnaNadiForVargaChart",
+  "cases": [
+    {
+      "id": "d9",
+      "inputs": {
+        "nadi_no": 350,
+        "varga_no": 9
+      }
+    }
+  ]
+}

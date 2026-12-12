@@ -51,6 +51,7 @@ def use_database_for_world_cities(enable_database=False):
         world_cities_dict = {}
         const.check_database_for_world_cities = False
 
+# @parity: ts=@/core/utils/parity-utils::sortTuple
 sort_tuple = lambda tup,tup_index,reverse=False: sorted(tup,key = lambda x: x[tup_index],reverse=reverse)
 
 def save_location_to_database_old(location_data):
@@ -66,6 +67,7 @@ def save_location_to_database(location_data):
         writer.writerow(location_data)
     world_cities_dict[location_data[1]] = len(world_cities_dict)
 " Flatten a list of lists "
+# @parity: ts=@/core/utils/parity-utils::flattenList
 flatten_list = lambda list: [item for sublist in list for item in sublist]
 def _get_place_from_ipinfo():
     url = 'http://ipinfo.io/json'
@@ -408,6 +410,7 @@ def _read_resource_messages_from_file(message_file):
         cal_key_list[splitLine[0].strip()]=splitLine[1].strip()
     #print ('length of messages',len(cal_key_list))
     return cal_key_list       
+# @parity: ts=@/core/utils/parity-utils::getResourceMessagesPy
 def get_resource_messages(language_message_file=const._LANGUAGE_PATH + const._DEFAULT_LANGUAGE_MSG_STR + const._DEFAULT_LANGUAGE + '.txt'):
     """
         Retrieve message strings from language specific message resource file
@@ -450,7 +453,9 @@ def get_resource_lists(language_list_file=const._LANGUAGE_PATH + const._DEFAULT_
     """
     _read_resource_lists_from_file(language_list_file)
 # Convert 23d 30' 30" to 23.508333 degrees
+# @parity: ts=@/core/utils/parity-utils::fromDms
 from_dms = lambda degs, mins, secs: degs + mins/60 + secs/3600
+# @parity: ts=@/core/utils/parity-utils::fromDmsToStr
 from_dms_to_str = lambda dms_list: str(dms_list[0])+const._degree_symbol + str(dms_list[1])+const._minute_symbol + str(dms_list[2])+const._second_symbol
 # @parity: ts=@/core/utils/angle::fromDmsStrToDms
 def from_dms_str_to_dms(dms_str):
@@ -595,6 +600,7 @@ def unwrap_angles(angles):
         result.append(angle)
     return result
 
+# @parity: ts=@/core/utils/parity-utils::unwrapAnglesOld
 def unwrap_angles_old(angles):
   """
       Add 360 to those elements in the input list so that all elements are sorted in ascending order.
@@ -607,9 +613,11 @@ def unwrap_angles_old(angles):
   return result
 
 # Make angle lie between [-180, 180) instead of [0, 360)
+# @parity: ts=@/core/utils/parity-utils::norm180
 norm180 = lambda angle: (angle - 360) if angle >= 180 else angle;
 
 # Make angle lie between [0, 360)
+# @parity: ts=@/core/utils/parity-utils::norm360
 norm360 = lambda angle: angle % 360
 
 def _function(point):
@@ -693,6 +701,7 @@ def newton_polynomial(x_data, y_data, x):
 # @parity: ts=@/core/utils/julian::toUtc
 def julian_day_utc(julian_day,place):
      return julian_day - (place.timezone / 24.)
+# @parity: ts=@/core/utils/parity-utils::julianDayNumberNew
 def julian_day_number_new(date_of_birth_as_tuple,time_of_birth_as_tuple):
     y,m,d = date_of_birth_as_tuple
     h,mm,s = time_of_birth_as_tuple
@@ -714,8 +723,11 @@ def julian_day_number(date_of_birth_as_tuple,time_of_birth_as_tuple):
     jd = swe.julday(date_of_birth_as_tuple[0],date_of_birth_as_tuple[1],date_of_birth_as_tuple[2],tob_in_hours)
     return jd
 # Julian Day number as on (year, month, day) at 00:00 UTC
+# @parity: ts=@/core/utils/parity-utils::gregorianToJdPy
 gregorian_to_jd = lambda date: swe.julday(date.year, date.month, date.day, 0.0)
+# @parity: ts=@/core/utils/parity-utils::jdToGregorianPy
 jd_to_gregorian = lambda jd: swe.revjul(jd, swe.GREG_CAL)   # returns (y, m, d, fh
+# @parity: ts=@/core/utils/parity-utils::jdToLocal
 def jd_to_local(jd,place):
     from jhora.panchanga import drik
     y, m, d,_  = jd_to_gregorian(jd)
@@ -733,11 +745,12 @@ def deeptaamsa_range_of_planet(planet,planet_longitude_within_raasi):
     return (planet_longitude_within_raasi-const.deeptaamsa_of_planets[planet],
             const.deeptaamsa_of_planets[planet]+planet_longitude_within_raasi) 
 
+# @parity: ts=@/core/utils/parity-utils::localTimeToJdut1
 def local_time_to_jdut1(year, month, day, hour = 0, minutes = 0, seconds = 0, timezone = 0.0):
   """Converts local time to JD(UT1)"""
   y, m, d, h, mnt, s = swe.utc_time_zone(year, month, day, hour, minutes, seconds, timezone)
-  # BUG in pyswisseph: replace 0 by s
-  jd_et, jd_ut1 = swe.utc_to_jd(y, m, d, h, mnt, 0, flag = swe.GREG_CAL)
+  # BUG in pyswisseph: replace 0 by s; pyswisseph.utc_to_jd takes calendar flag positionally
+  jd_et, jd_ut1 = swe.utc_to_jd(y, m, d, h, mnt, 0, swe.GREG_CAL)
   return jd_ut1
 def _convert_to_tamil_date_and_time(panchanga_date,time_of_day_in_hours,place=None):
     #print('before',panchanga_date,time_of_day_in_hours)
@@ -802,9 +815,10 @@ def panchanga_time_delta(panchanga_date1, panchanga_date2):#,**kwargs=None):
     np_date2 = np.datetime64(panchanga_date2)
     diff_days = (np_date1-np_date2)/np.timedelta64(1,"D")
     return diff_days
+# @parity: ts=@/core/utils/parity-utils::panchangaDateToTuple
 def panchanga_date_to_tuple(panchanga_date): #V2.3.0
     return panchanga_date[0],panchanga_date[1],panchanga_date[2]
-# @parity: ts=@/core/utils/panchanga-date::dateDiffYMD
+# @parity: ts=@/core/utils/parity-utils::dateDiffInYearsMonthsDays
 def date_diff_in_years_months_days(start_date_str,end_date_str,date_format_str='%Y-%m%-d'):
     start_date = datetime.datetime.strptime(start_date_str,date_format_str)
     end_date = datetime.datetime.strptime(end_date_str,date_format_str)
@@ -850,6 +864,7 @@ def _solar_mean_motion_since_1900(days_since_1900):
         if c1!=0:
             lng = const.mean_solar_daily_motions_table_from_1900[c1-1][i]
             #print(i,c,'row',c1-1,'column',10**i,lng)
+# @parity: ts=@/core/utils/parity-utils::udhayadhiNazhikaiPy
 def udhayadhi_nazhikai(jd,place):
     import math
     _,_,_,birth_time_hrs = jd_to_gregorian(jd)
@@ -866,6 +881,7 @@ def udhayadhi_nazhikai(jd,place):
     vinadigal = math.floor( (tharparai1-(naazhigai*3600))/60 )
     tharparai = math.floor(tharparai1 - naazhigai*3600 - vinadigal*60)
     return [str(naazhigai)+':'+str(vinadigal)+':'+str(tharparai),tharparai1/3600.0]
+# @parity: ts=@/core/utils/parity-utils::closestElementFromList
 closest_element_from_list = lambda list_array, value: list_array[min(range(len(list_array)), key = lambda i: abs(list_array[i]-value))]
 # @parity: ts=@/core/utils/chart::getFraction
 def get_fraction(start_time_hrs,end_time_hrs,birth_time_hrs):
@@ -876,6 +892,7 @@ def get_fraction(start_time_hrs,end_time_hrs,birth_time_hrs):
     #print(start_time_hrs,end_time_hrs,birth_time_hrs,'duration',tl,'frac',tf)
     #print('birth time',birth_time_hrs, 'tithi start',tithi_start_time_hrs,'tithi end',tithi_end_time_hrs,'tithi duration',tl,'tithi fraction',tf)
     return tf
+# @parity: ts=@/core/utils/parity-utils::getFractionOld
 def get_fraction_old(start_time_hrs,end_time_hrs,birth_time_hrs):
     tl = end_time_hrs - start_time_hrs
     if start_time_hrs < 0:
@@ -885,7 +902,9 @@ def get_fraction_old(start_time_hrs,end_time_hrs,birth_time_hrs):
     #print('birth time',birth_time_hrs, 'tithi start',tithi_start_time_hrs,'tithi end',tithi_end_time_hrs,'tithi duration',tl,'tithi fraction',tf)
     return tf
 
+# @parity: ts=@/core/utils/parity-utils::countStars
 count_stars = lambda from_star,to_star,dir=1,total=27: ((to_star + total - from_star) % total)+1 if dir==1 else ((from_star + total - to_star) % total)+1
+# @parity: ts=@/core/utils/parity-utils::countRasis
 count_rasis = lambda from_rasi,to_rasi,dir=1,total=12: ((to_rasi + total - from_rasi) % total)+1 if dir==1 else ((from_rasi + total - to_rasi) % total)+1
 # @parity: ts=@/core/utils/chart::parivrittiEvenReverse
 def parivritti_even_reverse(dcf,dirn=1):
@@ -1046,27 +1065,38 @@ def _convert_1d_house_data_to_2d(rasi_1d,chart_type='south_indian'):
             if rasi_2d[i][j] == 'X':
                 rasi_2d[i][j] = ''
     return rasi_2d
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagnaKp249ForRasiChart
 get_prasna_lagna_KP_249_for_rasi_chart = lambda kp_no: const.prasna_kp_249_dict[kp_no][0]
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagnaKp249ForVargaChart
 get_prasna_lagna_KP_249_for_varga_chart = lambda kp_no,varga_no=1: \
     int(0.5*(const.prasna_kp_249_dict[kp_no][2]+const.prasna_kp_249_dict[kp_no][3])//(30.0/varga_no))%12 if varga_no>1 \
     else get_prasna_lagna_KP_249_for_rasi_chart(kp_no)
 
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagna108ForRasiChart
 get_prasna_lagna_108_for_rasi_chart = lambda kp_no: kp_no//9
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagna108ForNavamsa
 get_prasna_lagna_108_for_navamsa = lambda kp_no: 11 if (kp_no%12==0) else (kp_no%12)-1 
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagna108ForVargaChart
 get_prasna_lagna_108_for_varga_chart = lambda nadi_no,varga_no=1: \
     get_prasna_lagna_108_for_rasi_chart(nadi_no) if varga_no==1 else \
     (get_prasna_lagna_108_for_navamsa(nadi_no) if varga_no==9 else int(nadi_no//(108/varga_no))%12)
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagnaNadiForRasiChart
 get_prasna_lagna_nadi_for_rasi_chart = lambda nadi_no: nadi_no//150
+# @parity: ts=@/core/utils/parity-utils::getPrasnaLagnaNadiForVargaChart
 get_prasna_lagna_nadi_for_varga_chart = lambda nadi_no,varga_no=1: \
     int(nadi_no//(150/varga_no))%12 if varga_no>1 else get_prasna_lagna_nadi_for_rasi_chart(nadi_no)
 # Get row,col of the element that contains a string
+# @parity: ts=@/core/utils/parity-utils::get2dListIndex
 get_2d_list_index = lambda matrix,search_string,contains_in_element=False: next((i, j) for i, row in enumerate(matrix) \
                         for j, element in enumerate(row) if (contains_in_element and search_string in element) \
                             or (not contains_in_element and search_string == element))
+# @parity: ts=@/core/utils/parity-utils::get1dListIndex
 get_1d_list_index = lambda matrix, search_string, contains_in_element=False: \
     next((i for i, element in enumerate(matrix) if (contains_in_element and search_string in element) \
             or (not contains_in_element and search_string == element)), None)
+# @parity: ts=@/core/utils/parity-utils::getKpNakshathraFromKpNo
 get_KP_nakshathra_from_kp_no = lambda kp_no: const.prasna_kp_249_dict[kp_no][1]
+# @parity: ts=@/core/utils/parity-utils::getKpDetailsFromPlanetLongitude
 get_KP_details_from_planet_longitude = lambda planet_longitude: \
     {kp_no:[r,n,sd,ed,rl,sl,ssl] for kp_no,[r,n,sd,ed,rl,sl,ssl] in const.prasna_kp_249_dict.items() \
      if planet_longitude >= (r*30+sd) and planet_longitude <= (r*30+ed)}
@@ -1078,14 +1108,20 @@ def search_replace(input_list, s1, s2):
     else:  # It's a 1D list
         return [element.replace(s1, s2) if s1 in element else element for element in input_list]
 # Lambda function for cyclic counting if stars in the range 1 to 28 (including Abhijit as 22
+# @parity: ts=@/core/utils/parity-utils::cyclicCountOfStarsWithAbhijitIn22
 cyclic_count_of_stars_with_abhijit_in_22 = lambda lst, from_star, to_star: \
                                                 (lambda start_idx, end_idx: 
                 (end_idx - start_idx + 1) % len(lst) if start_idx <= end_idx else len(lst) - start_idx + end_idx + 1)(lst.index(from_star), lst.index(to_star))
+# @parity: ts=@/core/utils/parity-utils::cyclicCountOfStarsWithAbhijitPy
 cyclic_count_of_stars_with_abhijit = lambda from_star, count, direction=1,star_count=28: ((from_star - 1 + (count - 1) * direction) % star_count) + 1
+# @parity: ts=@/core/utils/parity-utils::cyclicCountOfStarsPy
 cyclic_count_of_stars = lambda from_star, count, direction=1:cyclic_count_of_stars_with_abhijit(from_star, count, direction,star_count=27)
+# @parity: ts=@/core/utils/parity-utils::cyclicCountOfStarsWithoutAbhijitPy
 cyclic_count_of_stars_without_abhijit = lambda from_star, count, direction=1:cyclic_count_of_stars_with_abhijit(from_star, count, direction,star_count=27)
+# @parity: ts=@/core/utils/parity-utils::cyclicCountOfNumbers
 cyclic_count_of_numbers = lambda from_number, to_number, dir=1,number_count=30: \
     ((from_number - 1 + (to_number - 1) * dir) % number_count) + 1
+# @parity: ts=@/core/utils/parity-utils::trigunaOfTheDayTime
 def triguna_of_the_day_time(day_index, time_of_day):
     keys = sorted(const.triguna_days_dict.keys())
     
@@ -1094,16 +1130,21 @@ def triguna_of_the_day_time(day_index, time_of_day):
     next_key = min((k for k in keys if k > min_key), default=keys[0])
     
     return const.triguna_days_dict[min_key][day_index], min_key, next_key
+# @parity: ts=@/core/utils/parity-utils::julianDayToDateTimeString
 def julian_day_to_date_time_string(jd):
     jy,jm,jd,jfh = jd_to_gregorian(jd)
     ret = "{:04d}-{:02d}-{:02d} {}".format(jy,jm,jd,to_dms(jfh,as_string=True))
     return ret
+# @parity: ts=@/core/utils/parity-utils::getNakshathraListWithAbhijith
 def get_nakshathra_list_with_abhijith():
     return [NAKSHATRA_LIST[s] for s in range(20)]+[NAKSHATRA_LIST[27]]+[NAKSHATRA_LIST[s] for s in range(20,27)]
+# @parity: ts=@/core/utils/parity-utils::karanaLord
 karana_lord = lambda karana_index: [_karana_lord for _karana_lord,kar_list in const.karana_lords.items() if karana_index in kar_list[0]][0]
+# @parity: ts=@/core/utils/parity-utils::nakshathraLord
 nakshathra_lord = lambda nak_no: const.nakshatra_lords[nak_no-1]
+# @parity: ts=@/core/utils/parity-utils::kaliYugaJd
 kali_yuga_jd = lambda jd: jd - swe.julday(-3101,1,23,12,cal=swe.JUL_CAL)
-# @parity: ts=@/core/utils/panchanga-date::parseDateString
+# @parity: ts=@/core/utils/parity-utils::getYearMonthDayFromDateFormat
 def get_year_month_day_from_date_format(date_text):
     # Detect BCE year based on the count of hyphens
     is_bce = False
@@ -1148,6 +1189,7 @@ def get_year_month_day_from_date_format(date_text):
             continue
     # If no format matches, return None
     return map(int,date_text.split(','))
+# @parity: ts=@/core/utils/parity-utils::vaakyaTamilMonth
 def vaakya_tamil_month(year, month_number):
     """
         Ref: https://groups.google.com/g/mintamil/c/DSXP2KHvgRw - by Ravi Annaswamy
@@ -1221,6 +1263,7 @@ def vaakya_tamil_month(year, month_number):
     return tamil_month_names[month_number-1], datetime.datetime.strftime(month_birthday, '%d-%m-%Y'), weekday, num_days_in_this_month, month_start_kd
 def _validate_language_resources(lang):
     set_language(lang)
+# @parity: ts=@/core/utils/parity-utils::trimInfoListLines
 def trim_info_list_lines(info_lines: list[str], skip_lines: int) -> list[str]:
     """
     Trims the info_lines list by removing the last `skip_lines` before the final "Show more" line.
@@ -1256,6 +1299,7 @@ def trim_info_list_lines(info_lines: list[str], skip_lines: int) -> list[str]:
     trimmed_lines.append(info_lines[show_more_index])
 
     return trimmed_lines
+# @parity: ts=@/core/utils/parity-utils::getVargaOptionDict
 def get_varga_option_dict():
     global resource_strings
     """ dict: {dcf:(method_count,method_index,base_rasi_index,count_from_end_of_sign)}"""
@@ -1274,6 +1318,7 @@ def get_varga_option_dict():
             _opt_count = len([k for k in _res.keys() if 'dn_custom_option' in k ])
             _varga_option_dict[dcf] = (_opt_count,0,None,None)
     return _varga_option_dict
+# @parity: ts=@/core/utils/parity-utils::isPlanetInMoolatrikona
 def is_planet_in_moolatrikona(planet_id, p_pos_tuple=None, chart_1d_house=None, enforce_trikona_degrees=False):
     """
     Checks if a planet is in its Moolatrikona range.
@@ -1291,6 +1336,7 @@ def is_planet_in_moolatrikona(planet_id, p_pos_tuple=None, chart_1d_house=None, 
         return p_pos_tuple[0] == m_sign
     # Priority 3: Zodiac check from 1D house index
     return chart_1d_house == m_sign
+# @parity: ts=@/core/utils/parity-utils::isPlanetInExaltation
 def is_planet_in_exalation(planet,planet_house,planet_positions=None,enforce_deep_exaltation=True):
     if planet_positions is not None and enforce_deep_exaltation and 0 <= planet < len(const.planet_deep_exaltation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]
@@ -1302,6 +1348,7 @@ def is_planet_in_exalation(planet,planet_house,planet_positions=None,enforce_dee
         if const.house_strengths_of_planets[planet][planet_house] >= const._EXALTED_UCCHAM:
             return True
     return False
+# @parity: ts=@/core/utils/parity-utils::isPlanetStrong
 def is_planet_strong(planet,planet_house,include_neutral_samam=False):
     """ 
         If include_neutral_samam = True >= const.SAMAM_NEUTRAL
@@ -1311,6 +1358,7 @@ def is_planet_strong(planet,planet_house,include_neutral_samam=False):
         return const.house_strengths_of_planets[planet][planet_house] >= const._NEUTRAL_SAMAM
     else:
         return const.house_strengths_of_planets[planet][planet_house] >= const._FRIEND
+# @parity: ts=@/core/utils/parity-utils::isPlanetInDebilitation
 def is_planet_in_debilitation(planet,planet_house,planet_positions=None,enforce_deep_debilitation=True):
     if planet_positions is not None and enforce_deep_debilitation and 0 <= planet < len(const.planet_deep_debilitation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]
@@ -1322,6 +1370,7 @@ def is_planet_in_debilitation(planet,planet_house,planet_positions=None,enforce_
         if const.house_strengths_of_planets[planet][planet_house] == const._DEBILITATED_NEECHAM:
             return True
     return False
+# @parity: ts=@/core/utils/parity-utils::isPlanetWeak
 def is_planet_weak(planet,planet_house,planet_positions=None,enforce_deep_debilitation=False):
     if planet_positions is not None and enforce_deep_debilitation and 0 <= planet < len(const.planet_deep_debilitation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]

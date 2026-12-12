@@ -1,0 +1,43 @@
+{
+  "python_target": "jhora.utils.cyclic_count_of_stars_with_abhijit_in_22",
+  "typescript_target": "@/core/utils/parity-utils::cyclicCountOfStarsWithAbhijitIn22",
+  "cases": [
+    {
+      "id": "basic",
+      "inputs": {
+        "lst": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28
+        ],
+        "from_star": 20,
+        "to_star": 5
+      }
+    }
+  ]
+}

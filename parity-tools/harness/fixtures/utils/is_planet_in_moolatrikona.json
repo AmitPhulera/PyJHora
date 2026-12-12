@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.utils.is_planet_in_moolatrikona",
+  "typescript_target": "@/core/utils/parity-utils::isPlanetInMoolatrikona",
+  "cases": [
+    {
+      "id": "sun_true",
+      "inputs": {
+        "planet_id": 0,
+        "p_pos_tuple": [
+          4,
+          10.0
+        ],
+        "chart_1d_house": null,
+        "enforce_trikona_degrees": true
+      }
+    },
+    {
+      "id": "sun_false",
+      "inputs": {
+        "planet_id": 0,
+        "p_pos_tuple": [
+          4,
+          25.0
+        ],
+        "chart_1d_house": null,
+        "enforce_trikona_degrees": true
+      }
+    }
+  ]
+}

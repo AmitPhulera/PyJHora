@@ -1,0 +1,21 @@
+{
+  "python_target": "jhora.utils.jd_to_local",
+  "typescript_target": "@/core/utils/parity-utils::jdToLocal",
+  "cases": [
+    {
+      "id": "chennai",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    }
+  ]
+}

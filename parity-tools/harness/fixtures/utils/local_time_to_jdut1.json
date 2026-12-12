@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.utils.local_time_to_jdut1",
+  "typescript_target": "@/core/utils/parity-utils::localTimeToJdut1",
+  "cases": [
+    {
+      "id": "chennai",
+      "inputs": {
+        "year": 1996,
+        "month": 12,
+        "day": 7,
+        "hour": 10,
+        "minutes": 34,
+        "seconds": 0,
+        "timezone": 5.5
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 1e-06
+  },
+  "tolerance_rationale": "Exact UT1 conversion"
+}

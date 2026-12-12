@@ -1,0 +1,21 @@
+{
+  "python_target": "jhora.utils.closest_elements",
+  "typescript_target": "@/core/utils/chart::closestElements",
+  "cases": [
+    {
+      "id": "basic",
+      "inputs": {
+        "arr1": [
+          1,
+          5,
+          10
+        ],
+        "arr2": [
+          3,
+          8,
+          12
+        ]
+      }
+    }
+  ]
+}

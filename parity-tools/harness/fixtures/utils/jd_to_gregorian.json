@@ -1,0 +1,12 @@
+{
+  "python_target": "jhora.utils.jd_to_gregorian",
+  "typescript_target": "@/core/utils/parity-utils::jdToGregorianPy",
+  "cases": [
+    {
+      "id": "ref_1996",
+      "inputs": {
+        "jd": 2450424.9402777776
+      }
+    }
+  ]
+}

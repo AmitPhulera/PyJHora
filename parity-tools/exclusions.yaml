@@ -21,3 +21,30 @@
   reason: Stray duplicate of pancha_paksha.py present in upstream source
 - path: jhora/panchanga/info.py
   reason: PyQt6 UI localized display-dictionary formatter (only imported by jhora/ui/panchangam.py); all underlying drik/vratha/pancha_paksha calculations have 1:1 parity
+# Function-level exclusions for OS/network/disk-DB/external-lib/global-mutator functions:
+- function: jhora.panchanga.drik.sahasra_chandrodayam_old
+  reason: Deprecated legacy function requiring external `ephem` package; superseded by sahasra_chandrodayam (which has 1:1 parity)
+- function: jhora.horoscope.match.compatibility.update_compatibility_database
+  reason: Writes local SQLite/CSV compatibility database files on disk (OS-only)
+- function: jhora.utils.get_place_from_user_ip_address
+  reason: Live external HTTP IP geolocation API call (network/OS-only)
+- function: jhora.utils.scrap_google_map_for_latlongtz_from_city_with_country
+  reason: Live external Google Maps HTTP web scraper (network/OS-only)
+- function: jhora.utils.get_location_using_nominatim
+  reason: Live external OpenStreetMap Nominatim HTTP API call (network/OS-only)
+- function: jhora.utils.get_location
+  reason: Queries local disk SQLite/CSV and falls back to live Nominatim/Google Maps network calls (OS/network-only)
+- function: jhora.utils.get_elevation
+  reason: Live external Open-Elevation HTTP API call (network/OS-only)
+- function: jhora.utils.save_location_to_database
+  reason: Writes location records to local CSV/SQLite database file on disk (OS-only)
+- function: jhora.utils.save_location_to_database_old
+  reason: Deprecated local disk CSV writer (OS-only)
+- function: jhora.utils.use_database_for_world_cities
+  reason: Toggles Python local disk SQLite world-cities DB mode (OS-only)
+- function: jhora.utils.set_ephemeris_data_path
+  reason: Configures OS filesystem path for native C pyswisseph .se1 files (OS-only)
+- function: jhora.utils.set_language
+  reason: Mutates Python module-level localized globals from disk .txt files (global-state/OS-only)
+- function: jhora.utils.get_resource_lists
+  reason: Mutates Python module-level globals from disk list_values_*.txt and returns None (global-state/OS-only)

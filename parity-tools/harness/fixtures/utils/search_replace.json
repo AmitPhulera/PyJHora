@@ -1,0 +1,35 @@
+{
+  "python_target": "jhora.utils.search_replace",
+  "typescript_target": "@/core/utils/chart::searchReplace",
+  "cases": [
+    {
+      "id": "1d",
+      "inputs": {
+        "input_list": [
+          "a/b",
+          "c",
+          "b/d"
+        ],
+        "s1": "b",
+        "s2": "X"
+      }
+    },
+    {
+      "id": "2d",
+      "inputs": {
+        "input_list": [
+          [
+            "a/b",
+            "c"
+          ],
+          [
+            "b",
+            "d"
+          ]
+        ],
+        "s1": "b",
+        "s2": "X"
+      }
+    }
+  ]
+}

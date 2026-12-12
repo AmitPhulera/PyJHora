@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.utils.triguna_of_the_day_time",
+  "typescript_target": "@/core/utils/parity-utils::trigunaOfTheDayTime",
+  "cases": [
+    {
+      "id": "sat_10",
+      "inputs": {
+        "day_index": 6,
+        "time_of_day": 10.5
+      }
+    },
+    {
+      "id": "sun_0",
+      "inputs": {
+        "day_index": 0,
+        "time_of_day": 0.5
+      }
+    }
+  ]
+}
