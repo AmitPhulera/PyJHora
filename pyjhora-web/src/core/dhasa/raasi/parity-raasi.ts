@@ -30,7 +30,10 @@ import {
   pyFormatJd,
   pyRound,
 } from '../parity-helpers';
-import { resolveStartingPlanetLongitudeSync } from '../graha/special-planet-helper';
+import {
+  resolveStartingPlanetLongitude,
+  resolveStartingPlanetLongitudeSync,
+} from '../graha/special-planet-helper';
 import { getCharaDhasaDuration, getCharaDhasaDurationPvnRao } from './chara';
 import { getNarayanaDashaDuration, narayanaDhasaCalculationPy } from './narayana';
 
@@ -376,7 +379,7 @@ export function kalachakraDhasaPy(
 }
 
 // @parity: py=get_dhasa_bhukthi
-export function kalachakraGetDhasaBhukthiPy(
+export async function kalachakraGetDhasaBhukthiPy(
   dob: DateLike,
   tob: TimeLike,
   place: Place,
@@ -384,9 +387,9 @@ export function kalachakraGetDhasaBhukthiPy(
   dhasaStartingPlanet: number | string = 1,
   includeAntardhasa = true,
   starPositionFromMoon = 1,
-): RaasiRow[] {
+): Promise<RaasiRow[]> {
   const jd = dobTobToJd(dob, tob);
-  const planetLong = resolveStartingPlanetLongitudeSync(
+  const planetLong = await resolveStartingPlanetLongitude(
     dhasaStartingPlanet ?? 1,
     jd,
     place,

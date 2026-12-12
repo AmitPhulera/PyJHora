@@ -810,7 +810,7 @@ export const calculateAbdadhipathiBala = (jd: number, place: Place): number[] =>
   const elapsedDays = Math.floor(jd - jan1Jd + 1);
   const ahargana = daysElapsedSinceBase(year - 1) + elapsedDays;
 
-  const day = (Math.floor(ahargana / 360) * 3 + 1) % 7;
+  const day = (((Math.floor(ahargana / 360) * 3 + 1) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 15;
 
   return abp;
@@ -831,7 +831,7 @@ export const calculateMasadhipathiBala = (jd: number, place: Place): number[] =>
   const elapsedDays = Math.floor(jd - jan1Jd + 1);
   const ahargana = daysElapsedSinceBase(year - 1) + elapsedDays;
 
-  const day = (Math.floor(ahargana / 30) * 2 + 1) % 7;
+  const day = (((Math.floor(ahargana / 30) * 2 + 1) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 30;
 
   return abp;
@@ -856,7 +856,7 @@ export const calculateVaaradhipathiBala = (jd: number, place: Place): number[] =
   const sunriseData = sunrise(jd, place);
   if (bth < sunriseData.localTime) ahargana -= 1;
 
-  const day = Math.floor(ahargana) % 7;
+  const day = ((Math.floor(ahargana) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 45;
 
   return abp;

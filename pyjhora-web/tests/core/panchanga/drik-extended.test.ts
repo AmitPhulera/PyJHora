@@ -81,6 +81,7 @@ import {
   yoginiVaasa,
   setTropicalPlanets,
   setSiderealPlanets,
+  resetDefaultPlanets,
   specialAscendantMixedChart,
   bhavaLagnaMixedChart,
   horaLagnaMixedChart,
@@ -738,8 +739,12 @@ describe('Extended drik.ts Tests', () => {
 
   describe('setTropicalPlanets / setSiderealPlanets', () => {
     it('should be callable without error', () => {
-      expect(() => setTropicalPlanets()).not.toThrow();
-      expect(() => setSiderealPlanets()).not.toThrow();
+      try {
+        expect(() => setTropicalPlanets()).not.toThrow();
+        expect(() => setSiderealPlanets()).not.toThrow();
+      } finally {
+        resetDefaultPlanets();
+      }
     });
   });
 

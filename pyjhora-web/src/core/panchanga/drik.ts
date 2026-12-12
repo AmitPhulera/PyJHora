@@ -4450,7 +4450,7 @@ export async function lunarMonthDateAsync(
 ): Promise<[number, number, number, boolean, boolean]> {
   const srData = await sunriseAsync(jd, place);
   const critical = srData.jd;
-  const ti = (await calculateTithiAsync(critical, place))[0];
+  const ti = tithiUsingPlanetSpeed(critical, place)[0]!;
   const lastNewMoon = await newMoonAsync(critical, ti, -1);
   const nextNewMoon = await newMoonAsync(critical, ti, 1);
   const thisSolarMonth = (await raasiAsync(lastNewMoon, place))[0] - 1;
@@ -5794,12 +5794,13 @@ export function birthtimeRectificationJanmaSuddhi(
 // @parity: py=_nisheka_time
 export async function nishekaTimeAsync(jd: number, place: Place): Promise<number> {
   const pp = await dhasavargaAsync(jd, place, 1);
+  const asc = await ascendantFullAsync(jd, place);
   const { time: { hour, minute, second } } = julianDayToGregorian(jd);
   const tobHours = hour + minute / 60 + second / 3600;
 
-  const satLong = pp[7]![1][0] * 30 + pp[7]![1][1]; // Saturn
-  const moonLong = pp[2]![1][0] * 30 + pp[2]![1][1]; // Moon
-  const lagnaLong = pp[0]![1][0] * 30 + pp[0]![1][1]; // Lagna (Sun proxy)
+  const satLong = pp[6]![1][0] * 30 + pp[6]![1][1]; // Saturn (planet 6)
+  const moonLong = pp[1]![1][0] * 30 + pp[1]![1][1]; // Moon (planet 1)
+  const lagnaLong = asc[0] * 30 + asc[1]; // Real Lagna
   const ninthHouseLong = (240 + lagnaLong + 15) % 360;
 
   const gl = upagrahaLongitude(jd, place, tobHours, 6, false); // Gulika (begin)
@@ -5828,25 +5829,26 @@ export async function nishekaTimeAsync(jd: number, place: Place): Promise<number
 // @parity: py=_nisheka_time_1
 export async function nishekaTime1Async(jd: number, place: Place): Promise<number> {
   const pp = await dhasavargaAsync(jd, place, 1);
+  const asc = await ascendantFullAsync(jd, place);
   const { time: { hour, minute, second } } = julianDayToGregorian(jd);
   const tobHours = hour + minute / 60 + second / 3600;
 
-  const ascHouse = pp[0]![1][0];
-  const lagnaLong = ascHouse * 30 + pp[0]![1][1];
+  const ascHouse = asc[0];
+  const lagnaLong = ascHouse * 30 + asc[1];
 
-  // Determine drishya (visible/invisible)
-  // In Python, lagna lord is computed, but here we simplify:
-  // Use planet 0 (Sun) as lagna lord proxy
-  const lagnaLordLong = pp[1]![1][0] * 30 + pp[1]![1][1]; // Sun's position as proxy
+  // Real Lagna lord (traditional sign ownership)
+  const signLords = [2, 5, 3, 1, 0, 3, 5, 2, 4, 6, 6, 4];
+  const lagnaLord = signLords[ascHouse % 12] ?? 0;
+  const lagnaLordLong = pp[lagnaLord]![1][0] * 30 + pp[lagnaLord]![1][1];
   let drishya = 1.0;
   if (lagnaLordLong < (lagnaLong + 15) || lagnaLordLong > (lagnaLong + 195)) {
     drishya = -1;
   }
 
-  const satLong = pp[7]![1][0] * 30 + pp[7]![1][1]; // Saturn
+  const satLong = pp[6]![1][0] * 30 + pp[6]![1][1]; // Saturn (planet 6)
   const gl = upagrahaLongitude(jd, place, tobHours, 6, false); // Gulika
   const gulikaLong = gl[0] * 30 + gl[1];
-  const moonLong = pp[2]![1][1]; // Moon longitude within sign
+  const moonLong = pp[1]![1][1]; // Moon longitude within sign
 
   const a = Math.abs(satLong - gulikaLong) % 30;
   const c = (a + moonLong) % 30;
