@@ -9,9 +9,7 @@ import {
     DUAL_SIGNS,
     EVEN_SIGNS,
     FIXED_SIGNS,
-    HOUSE_4,
     HOUSE_6,
-    HOUSE_7,
     HOUSE_8,
     HOUSE_10,
     HOUSE_11,
@@ -378,10 +376,8 @@ import {
     SIGN_LORDS,
     STRENGTH_EXALTED,
     STRENGTH_FRIEND,
-    SUN,
     TEMPORARY_ENEMY_RAASI_POSITIONS,
     TEMPORARY_FRIEND_RAASI_POSITIONS,
-    VENUS
 } from '../constants';
 
 /**
@@ -422,15 +418,17 @@ export const getHouseToPlanetList = (
 export const normalizePlanetPositions = (
     planetPositions: Array<unknown>
 ): Array<{ planet: number; rasi: number; longitude: number }> => {
-    return (planetPositions as Array<any>).map((item: any) =>
-        Array.isArray(item)
-            ? {
-                planet: item[0] === 'L' ? -1 : Number(item[0]),
-                rasi: item[1][0],
-                longitude: item[1][1],
-            }
-            : item
-    );
+    return planetPositions.map((item) => {
+        if (Array.isArray(item)) {
+            const tuple = item as [number | string, [number, number]];
+            return {
+                planet: tuple[0] === 'L' ? -1 : Number(tuple[0]),
+                rasi: tuple[1][0],
+                longitude: tuple[1][1],
+            };
+        }
+        return item as { planet: number; rasi: number; longitude: number };
+    });
 };
 
 /**
@@ -977,7 +975,7 @@ const getCombinedDrishtiOfPlanet = (
   const { app: raasiDrishtiPlanets, arp: raasiDrishtiRasis } = getRaasiDrishtiFromChart(planetToHouseMap);
 
   // Combine: graha drishti + raasi drishti planets
-  let combined = [
+  const combined = [
     ...(grahaDrishtiPlanets[planet] ?? []),
     ...(raasiDrishtiPlanets[planet] ?? [])
   ];
@@ -2465,7 +2463,7 @@ export const getAssociatedPlanetPairs = (
 // PYTHON PARITY ADAPTERS & MISSING HOUSE HELPERS (1:1 house.py parity)
 // ============================================================================
 
-import type { Place, JhoraDate } from '../types';
+import type { Place } from '../types';
 import { julianDayNumber, type DateLike, type TimeLike } from '../utils/julian';
 import { ascendantAsync } from '../ephemeris/swe-adapter';
 import { getPlanetLongitude, horaLagnaAsync } from '../panchanga/drik';

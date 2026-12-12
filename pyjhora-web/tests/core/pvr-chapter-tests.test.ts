@@ -51,12 +51,9 @@ import {
 } from '../../src/core/horoscope/charts';
 import {
   getAshtakavarga,
-  sodhayaPindas,
   trikonaSodhana,
 } from '../../src/core/horoscope/ashtakavarga';
 import {
-  bhavaArudhasFromPlanetPositions,
-  grahaArudhasFromPlanetPositions,
   bhavaArudhas,
   grahaArudhas,
 } from '../../src/core/horoscope/arudhas';
@@ -756,7 +753,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D2: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 2);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi]] of result) {
+    for (const [_planet, [rasi]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -765,7 +762,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D3: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 3);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -774,7 +771,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D4: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 4);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -783,7 +780,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D10: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 10);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -792,7 +789,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D12: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 12);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -821,7 +818,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D24: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 24);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -840,7 +837,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D30: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 30);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }
@@ -849,7 +846,7 @@ describe('Divisional Chart Positions: Chennai 1996-12-07', () => {
   it('D60: should return valid planet positions', async () => {
     const result = await dhasavargaAsync(jdVal, place, 60);
     expect(result.length).toBe(9);
-    for (const [planet, [rasi, long]] of result) {
+    for (const [_planet, [rasi, _long]] of result) {
       expect(rasi).toBeGreaterThanOrEqual(0);
       expect(rasi).toBeLessThanOrEqual(11);
     }

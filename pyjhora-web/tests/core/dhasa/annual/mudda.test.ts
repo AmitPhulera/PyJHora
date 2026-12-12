@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { getMuddaDhasa } from '../../../../src/core/dhasa/annual/mudda';
 import type { PlanetPosition } from '../../../../src/core/horoscope/charts';
 import {
-  VARSHA_VIMSOTTARI_DAYS,
   VARSHA_VIMSOTTARI_ADHIPATI_LIST,
 } from '../../../../src/core/constants';
 

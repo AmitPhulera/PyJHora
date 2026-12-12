@@ -5,7 +5,7 @@
  * Determines which conditional graha dhasas apply to a given chart.
  */
 
-import { SCORPIO, AQUARIUS, CANCER } from '../../constants';
+import { CANCER } from '../../constants';
 import type { PlanetPosition } from '../../horoscope/charts';
 import { getDivisionalChart } from '../../horoscope/charts';
 import {

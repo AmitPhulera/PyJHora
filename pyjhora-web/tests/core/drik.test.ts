@@ -58,7 +58,7 @@ describe('Panchanga Calculations (drik.ts)', () => {
     it('should calculate nakshatra and pada correctly', () => {
       // Test from PVR book Exercise 1: Jupiter at 94°19'
       const longitude = 94 + 19 / 60;
-      const [nakshatra, pada, remainder] = nakshatraPada(longitude);
+      const [nakshatra, pada, _remainder] = nakshatraPada(longitude);
 
       // 94°19' = 7 * 13.333 + remainder in Punarvasu
       expect(nakshatra).toBe(8); // Pushya (after Punarvasu)
@@ -689,7 +689,7 @@ describe('Special Lagna Calculations', () => {
     it('should use the nakshatra remainder correctly', () => {
       // Moon at one nakshatra boundary (13.333...): remainder = 0
       const oneStar = 360 / 27;
-      const [rasi, longitude] = sreeLagnaFromLongitudes(oneStar, 0);
+      const [rasi, _longitude] = sreeLagnaFromLongitudes(oneStar, 0);
       // At exact boundary, remainder = 0 (or nearly 0)
       // So Sree Lagna should be near ascendant position (0)
       expect(rasi).toBeGreaterThanOrEqual(0);
@@ -742,8 +742,8 @@ describe('Special Lagna Calculations', () => {
       };
       const [rasi1, long1] = getHoraLagna(jd1, bangalore);
       const [rasi2, long2] = getHoraLagna(jd2, bangalore);
-      let horaLong1 = rasi1 * 30 + long1;
-      let horaLong2 = rasi2 * 30 + long2;
+      const horaLong1 = rasi1 * 30 + long1;
+      const horaLong2 = rasi2 * 30 + long2;
       // Handle wrap-around
       let diff = horaLong2 - horaLong1;
       if (diff < 0) diff += 360;

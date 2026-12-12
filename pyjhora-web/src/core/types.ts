@@ -44,11 +44,11 @@ export interface BirthData {
 export interface PlanetPosition {
   planet: number;
   rasi: number;
-  longitude: number; // Total longitude 0-360
-  longitudeInSign: number; // Longitude within the sign 0-30
-  isRetrograde: boolean;
-  nakshatra: number;
-  nakshatraPada: number;
+  longitude: number; // Total longitude 0-360 (or within-sign 0-30 in divisional charts)
+  longitudeInSign?: number; // Longitude within the sign 0-30
+  isRetrograde?: boolean;
+  nakshatra?: number;
+  nakshatraPada?: number;
 }
 
 /** Map of planet index to position */

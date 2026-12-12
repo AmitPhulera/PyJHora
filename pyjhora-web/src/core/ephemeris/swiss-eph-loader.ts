@@ -57,6 +57,7 @@ export async function createSwissEph(): Promise<SwissEph> {
   // emscripten factory so the WASM/data resolve under any base path.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (swe as any).SweModule = await createSwissModule({ locateFile });
-  swe.set_ephe_path('sweph');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (swe as any).set_ephe_path?.('sweph');
   return swe;
 }

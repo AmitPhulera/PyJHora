@@ -25,8 +25,6 @@ import {
 import {
   sunrise,
   sunset,
-  solarLongitude,
-  lunarLongitude,
 } from '../ephemeris/swe-adapter';
 import {
   NAKSHATRA_NAMES_EN,
@@ -35,9 +33,8 @@ import {
   YOGA_NAMES_EN,
   MOON,
 } from '../constants';
-import { normalizeDegrees, rasiFromLongitude } from '../utils/angle';
+import { rasiFromLongitude } from '../utils/angle';
 import { getFestivalsOfTheDay } from './vratha';
-import type { FestivalLanguage } from '../data/festivals';
 
 // ============================================================================
 // TYPES

@@ -593,7 +593,7 @@ export const bothPlanetsWithinTheirDeeptamsa = (
     const [p2Start, p2End] = deeptamsaRangeOfPlanet(planet2, planet2Long);
 
     // Check if planet1 is within planet2's deeptamsa range
-    let chk1 = planet1Long >= p2Start && planet1Long <= p2End;
+    const chk1 = planet1Long >= p2Start && planet1Long <= p2End;
     let chk1_1 = false;
     if (!chk1) {
         // Check for bhavishya ithasala
@@ -602,7 +602,7 @@ export const bothPlanetsWithinTheirDeeptamsa = (
     }
 
     // Check if planet2 is within planet1's deeptamsa range
-    let chk2 = planet2Long >= p1Start && planet2Long <= p1End;
+    const chk2 = planet2Long >= p1Start && planet2Long <= p1End;
     let chk2_1 = false;
     if (!chk2) {
         // Check for bhavishya ithasala

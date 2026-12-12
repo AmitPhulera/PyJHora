@@ -164,7 +164,7 @@ describe('Raasi Strength Calculations', () => {
       // Aries (Odd). Lord Mars in Taurus (Even). -> Diff Oddity (Stronger)
       // Taurus (Even). Lord Venus in Taurus (Even). -> Same Oddity (Weaker)
       
-      const planets = [
+      const _planets = [
           { planet: MARS, rasi: TAURUS, longitude: 10 }, // Mars in Taurus
           { planet: VENUS, rasi: TAURUS, longitude: 20 } // Venus in Taurus
       ];
@@ -172,7 +172,7 @@ describe('Raasi Strength Calculations', () => {
       // Aries (Empty) vs Taurus (2 planets) -> Taurus wins by count.
       // Need counts to be equal (e.g. 0 each).
       
-      const planetsEmpty = [
+      const _planetsEmpty = [
           { planet: MARS, rasi: TAURUS, longitude: 10 }, 
           { planet: VENUS, rasi: TAURUS, longitude: 20 }
       ]; 

@@ -60,7 +60,6 @@ import {
   dhanaYogaFromPlanetPositions,
   dharidhraYogaFromPlanetPositions,
   dhurYogaFromPlanetPositions,
-  dhurdhuraYogaFromPlanetPositions,
   durmukhaYogaFromPlanetPositions,
   gajaKesariYogaFromPlanetPositions,
   gajaYogaFromPlanetPositions,
@@ -71,7 +70,6 @@ import {
   gouriYogaFromPlanetPositions,
   haraYogaFromPlanetPositions,
   hariYogaFromPlanetPositions,
-  hariharaBrahmaYogaFromPlanetPositions,
   harshaYogaFromPlanetPositions,
   indraYogaFromPlanetPositions,
   jadaYogaFromPlanetPositions,
@@ -93,7 +91,6 @@ import {
   lagnaMalikaYogaFromPlanetPositions,
   lagnaadhiYogaFromPlanetPositions,
   lakshmiYogaFromPlanetPositions,
-  maalaaYogaFromPlanetPositions,
   madhyaVayasiDhanaYogaFromPlanetPositions,
   mahabhagyaYogaFromPlanetPositions,
   makutaYogaFromPlanetPositions,
@@ -118,7 +115,6 @@ import {
   saralaYogaFromPlanetPositions,
   saraswathiYogaFromPlanetPositions,
   sareeraSoukhyaYogaFromPlanetPositions,
-  sarpaYogaFromPlanetPositions,
   sarpagandaYogaFromPlanetPositions,
   satruMalikaYogaFromPlanetPositions,
   shatrumooladdhanaYogaFromPlanetPositions,
@@ -142,7 +138,6 @@ import {
   vyayaMalikaYogaFromPlanetPositions,
   yugaYogaFromPlanetPositions,
   yukthiSamanwithavagmiYogaFromPlanetPositions,
-  type HouseChart,
 } from './yoga';
 
 // ============================================================================
@@ -406,8 +401,8 @@ export async function garudaYogaFromJdPlace(jd: number, place: Place): Promise<b
   // 2. Daytime birth: birth-time hours between sunrise and sunset
   const fhDay = (jd - Math.floor(jd + 0.5) + 0.5) * 24 + place.timezone;
   const fh = ((fhDay % 24) + 24) % 24;
-  const sunriseTime = sunrise(jd, place).time;
-  const sunsetTime = sunset(jd, place).time;
+  const sunriseTime = sunrise(jd, place).localTime;
+  const sunsetTime = sunset(jd, place).localTime;
   const isDay = sunriseTime <= fh && fh <= sunsetTime;
 
   // 3. Charts

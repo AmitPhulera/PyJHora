@@ -46,7 +46,7 @@ export interface KendradhiResult {
 const YEAR_DURATION = SIDEREAL_YEAR;
 const HUMAN_LIFE_SPAN = 120;
 const ODD_SIGNS = [0, 2, 4, 6, 8, 10];
-const EVEN_SIGNS = [1, 3, 5, 7, 9, 11];
+const _EVEN_SIGNS = [1, 3, 5, 7, 9, 11];
 
 // Kendras: 1,4,7,10 from each sign (we use 3 groups)
 const KENDRAS = [1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12];

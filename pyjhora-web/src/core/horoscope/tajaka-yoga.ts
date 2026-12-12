@@ -9,13 +9,10 @@
 import {
     type HousePlanetDict,
     type TajakaPlanetPosition,
-    type AspectResult,
-    getPlanetToHouseDictFromChart,
     planetsHaveAspects,
     bothPlanetsWithinTheirDeeptamsa,
     bothPlanetsApproaching,
     aspectsOfThePlanet,
-    beneficAspectsOfThePlanet,
     deeptamsaRangeOfPlanet,
     ORDER_OF_PLANETS_BY_SPEED,
 } from './tajaka';
@@ -634,7 +631,7 @@ export async function getDuhphaliKuttaYogaPlanetPairsAsync(
     const iyPairs = getIthasalaYogaPlanetPairs(planetPositions);
     const iyPairsSimple: [number, number][] = iyPairs.map(([x, y]) => [x, y]);
     const dkyPairs: [number, number][] = [];
-    let pvb: number[] | null = null;
+    let pvb: Record<number, number> | null = null;
 
     for (const [x, y] of iyPairsSimple) {
         let fasterPlanet = x;
@@ -651,9 +648,10 @@ export async function getDuhphaliKuttaYogaPlanetPairsAsync(
         if (pvb === null) {
             pvb = await panchaVargeeyaBalaFromJd(jd, place);
         }
-        if (!((pvb[fasterPlanet] ?? 0) > PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
+        const pvbVal = pvb;
+        if (!((pvbVal[fasterPlanet] ?? 0) > PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
         if (HOUSE_STRENGTHS_OF_PLANETS[slowerPlanet][slowerHouse] >= _EXALTED_UCCHAM) continue;
-        if (!((pvb[slowerPlanet] ?? 0) < PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
+        if (!((pvbVal[slowerPlanet] ?? 0) < PANCHA_VARGEEYA_BALA_STRENGTH_THRESHOLD)) continue;
         dkyPairs.push([x, y]);
     }
     return dkyPairs;

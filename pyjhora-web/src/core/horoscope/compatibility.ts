@@ -37,7 +37,7 @@ const VASIYA_ARRAY = [
   [0.0, 0.0, 2.0, 2.0, 0.0],
   [1.0, 0.0, 1.0, 0.0, 2.0],
 ];
-const VASIYA_MAX = 2.0;
+const _VASIYA_MAX = 2.0;
 
 // South Indian vasiya lookup: for each girl rasi (0-11), list of compatible boy rasis
 const VASIYA_SOUTH_LIST: number[][] = [
@@ -72,10 +72,10 @@ const GANA_ARRAY = [
   [5, 6, 0],
   [1, 0, 6],
 ];
-const GANA_MAX = 6;
+const _GANA_MAX = 6;
 
 // --- Nakshatra/Tara/Dina ---
-const NAKSHATRA_MAX = 3.0;
+const _NAKSHATRA_MAX = 3.0;
 
 // --- Yoni ---
 const YONI_MAPPINGS = [0, 1, 2, 3, 3, 4, 5, 2, 5, 6, 6, 7, 8, 9, 8, 9, 10, 10, 4, 11, 12, 11, 13, 0, 13, 7, 1];
@@ -96,7 +96,7 @@ const YONI_ARRAY = [
   [2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2],
   [1, 0, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 4],
 ];
-const YONI_MAX = 4;
+const _YONI_MAX = 4;
 
 // Python: yoni_enemies_south -- 16 directed pairs (not symmetric; checked as exact match)
 const YONI_ENEMIES_SOUTH: [number, number][] = [
@@ -126,7 +126,7 @@ const RAASI_ADHIPATHI_ARRAY_SOUTH = [
   [0, 0, 1, 1, 1, 0, 1], // Venus => All but Sun/Moon
   [0, 0, 0, 1, 1, 1, 0], // Saturn => Mercury, Jupiter and Venus
 ];
-const RAASI_ADHIPATHI_MAX = 5.0;
+const _RAASI_ADHIPATHI_MAX = 5.0;
 
 // --- Raasi ---
 // Python: raasi_array -- indexed as [girl_rasi][boy_rasi]
@@ -144,7 +144,7 @@ const RAASI_ARRAY = [
   [7, 7, 0, 7, 7, 0, 0, 7, 7, 0, 7, 0],
   [0, 7, 7, 0, 0, 7, 0, 0, 7, 7, 0, 7],
 ];
-const RAASI_MAX = 7;
+const _RAASI_MAX = 7;
 const RAASI_THRESHOLD_SOUTH = 6;
 
 // --- Naadi ---
@@ -155,7 +155,7 @@ const NAADI_ARRAY = [
   [8, 0, 8],
   [8, 8, 0],
 ];
-const NAADI_MAX = 8;
+const _NAADI_MAX = 8;
 
 // --- Mahendra ---
 const MAHENDRA_COUNTS = [4, 7, 10, 13, 16, 19, 22, 25];

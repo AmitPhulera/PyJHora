@@ -3,12 +3,7 @@ import {
   SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
   ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO,
   SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES,
-  FIXED_SIGNS, MOVABLE_SIGNS, DUAL_SIGNS,
-  HOUSE_OWNERS,
 } from '../../../src/core/constants';
-import {
-  getRelativeHouseOfPlanet,
-} from '../../../src/core/horoscope/house';
 
 // ============================================================================
 // General Prediction Tests
@@ -18,7 +13,6 @@ import {
   getPlanetsInHousesPrediction,
   getLordsInHousesPrediction,
   getPredictionDetails,
-  DEFAULT_RESOURCE_STRINGS,
   type PredictionMessages,
   type PlanetPositionEntry,
 } from '../../../src/core/horoscope/prediction/general';
@@ -49,7 +43,6 @@ import {
   checkMarriageYogas,
   GENDER_MALE,
   GENDER_FEMALE,
-  type YogaResult,
 } from '../../../src/core/horoscope/prediction/naadi-marriage';
 
 // ============================================================================

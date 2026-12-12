@@ -7,7 +7,7 @@
  */
 
 import type { Place, JhoraDate } from '../types';
-import { gregorianToJulianDay, julianDayToGregorian, addDays } from '../utils/julian';
+import { gregorianToJulianDay, julianDayToGregorian } from '../utils/julian';
 import {
   sunrise as drikSunrise,
   sunset as drikSunset,
@@ -22,7 +22,6 @@ import {
 import {
   lookupFestivals,
   type FestivalEntry,
-  type FestivalLanguage,
 } from '../data/festivals';
 
 // ============================================================================

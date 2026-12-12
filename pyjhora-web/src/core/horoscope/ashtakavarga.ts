@@ -234,7 +234,7 @@ export const ekadhipatyaSodhana = (
 
   // Rasi pairs owned by each planet (Mars to Saturn, indices 2-6)
   // Format: [rasi1, rasi2] where both are owned by the same planet
-  const raasiOwners: [number, number][] = [
+  const _raasiOwners: [number, number][] = [
     [4, 3], // Mars owns Leo(4) and Cancer(3) - wait, that's wrong
     // Actually: Mars owns Aries(0) and Scorpio(7)
     // Let me check the Python code again...

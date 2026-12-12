@@ -23,7 +23,6 @@ beforeAll(async () => {
 });
 import {
   SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
-  SIDEREAL_YEAR
 } from '../../../../src/core/constants';
 import {
   getTaraDashaBhukti,

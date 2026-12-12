@@ -5,11 +5,10 @@
  * Ported from PyJHora dhasa_bhukthi_options_dialog.py
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import {
   PLANET_NAMES_EN,
   NAKSHATRA_NAMES_EN,
-  VARGA_NAMES,
   DIVISIONAL_CHART_FACTORS,
 } from '../../core/constants';
 import './dialog-base.css';

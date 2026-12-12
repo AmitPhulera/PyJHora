@@ -33,4 +33,13 @@ export * from './tithi-yogini';
 export * from './karana-chathuraaseethi';
 export * from './buddhi-gathi';
 export * from './parity-graha';
+// Disambiguate shared parity adapter re-exports
+export { computeVimsottariAntaraFromPy } from './vimsottari';
+export {
+  ashtottariAdhipathiPy,
+  ashtottariBhukthiPy,
+  ashtottariDashaStartDatePy,
+  ashtottariMahadasaPy,
+  getAshtottariDhasaBhukthiPy,
+} from './ashtottari';
 

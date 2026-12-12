@@ -154,7 +154,7 @@ export function getChakraDashaBhukti(
     includeBhuktis = true,
     years = 1,
     months = 1,
-    sixtyHours = 1
+    sixtyHours: _sixtyHours = 1
   } = options;
 
   // Advance JD by solar date (Python: drik.next_solar_date)

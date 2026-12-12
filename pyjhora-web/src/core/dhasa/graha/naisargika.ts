@@ -17,8 +17,7 @@ import {
     SUN,
     VENUS
 } from '../../constants';
-import { getDivisionalChart, PlanetPosition } from '../../horoscope/charts';
-import { getPlanetLongitude } from '../../panchanga/drik';
+import { PlanetPosition } from '../../horoscope/charts';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
 import { getDivisionalPositionsWithAsc } from '../parity-helpers';

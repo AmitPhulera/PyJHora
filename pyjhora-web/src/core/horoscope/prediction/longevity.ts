@@ -13,13 +13,11 @@
 
 import {
   FIXED_SIGNS,
-  HOUSE_OWNERS,
   HOUSE_STRENGTHS_OF_PLANETS,
   MOVABLE_SIGNS,
   DUAL_SIGNS,
   NATURAL_BENEFICS,
   NATURAL_MALEFICS,
-  SIGN_LORDS,
   STRENGTH_FRIEND,
 } from '../../constants';
 import {
@@ -59,7 +57,7 @@ export const AAYU_TYPE_NAMES = ['Alpayu', 'Madhyayu', 'Poornayu'];
  * Full version would check Moon's phase and Mercury's conjunction.
  */
 export const getMalefics = (
-  planetPositions: PlanetPositionEntry[],
+  _planetPositions: PlanetPositionEntry[],
 ): number[] => {
   // Natural malefics: Sun(0), Mars(2), Saturn(6), Rahu(7), Ketu(8)
   return [...NATURAL_MALEFICS];
@@ -70,7 +68,7 @@ export const getMalefics = (
  * Simplified version: returns natural benefics.
  */
 export const getBenefics = (
-  planetPositions: PlanetPositionEntry[],
+  _planetPositions: PlanetPositionEntry[],
 ): number[] => {
   // Natural benefics: Jupiter(4), Venus(5)
   // Mercury(3) and Moon(1) are conditional
@@ -330,7 +328,7 @@ export const madhyayuChecks = (
  * @param sign - Sign index (0-11)
  * @returns 0 for fixed, 1 for dual, 2 for movable
  */
-const getSignType = (sign: number): number => {
+const _getSignType = (sign: number): number => {
   if (FIXED_SIGNS.includes(sign)) return 0;
   if (DUAL_SIGNS.includes(sign)) return 1;
   if (MOVABLE_SIGNS.includes(sign)) return 2;

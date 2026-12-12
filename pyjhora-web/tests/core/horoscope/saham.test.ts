@@ -45,7 +45,7 @@ const positions: SahamPlanetPositions = [
     [KETU,    [11, 10.553787]],  // 340.553787
 ];
 
-const TOL = 0.01; // tolerance for floating point comparisons
+const _TOL = 0.01; // tolerance for floating point comparisons
 
 describe('Saham (Arabic Parts) calculations', () => {
     describe('isCBetweenBToA helper', () => {

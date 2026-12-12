@@ -38,7 +38,8 @@ export function asJhoraTime(time: TimeLike): JhoraTime {
  * @returns Julian Day Number
  */
 export function gregorianToJulianDay(date: JhoraDate, time?: JhoraTime): number {
-  let { year, month, day } = date;
+  const { day } = date;
+  let { year, month } = date;
   const hour = time?.hour ?? 12;
   const minute = time?.minute ?? 0;
   const second = time?.second ?? 0;

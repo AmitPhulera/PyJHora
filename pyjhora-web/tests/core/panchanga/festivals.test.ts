@@ -11,7 +11,6 @@ import {
   lookupFestivals,
   searchFestivals,
   getFestivalName,
-  type FestivalEntry,
 } from '@core/data/festivals';
 import {
   getFestivalsOfTheDay,

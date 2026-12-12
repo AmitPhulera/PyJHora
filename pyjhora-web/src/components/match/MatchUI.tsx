@@ -9,7 +9,6 @@
 import { useState, useCallback } from 'react';
 import {
   compatibilityScore,
-  rasiFromNakshatraPada,
   type CompatibilityResult,
   type Method,
 } from '../../core/horoscope/compatibility';

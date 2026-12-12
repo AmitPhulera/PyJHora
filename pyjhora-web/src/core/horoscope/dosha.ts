@@ -9,7 +9,6 @@
 import type { HouseChart } from '../types';
 import type { PlanetPosition } from './charts';
 import {
-  getHouseToPlanetList,
   getPlanetToHouseDict,
   getRelativeHouseOfPlanet,
   getHouseOwnerFromPlanetPositions,
@@ -23,7 +22,6 @@ import {
   LEO,
   AQUARIUS,
   MARS,
-  MOON,
   VENUS,
   NATURAL_MALEFICS,
   RAHU,
@@ -102,7 +100,7 @@ const parsePlanetToHouseFromChart = (
  * Python tuple-style positions ([planet|'L', [rasi, longitude]]) and
  * return object-style. Parity fixtures pass the Python tuple convention.
  */
-const normalizePlanetPositions = (positions: any[]): PlanetPosition[] => {
+const normalizePlanetPositions = (positions: unknown[]): PlanetPosition[] => {
   if (positions.length > 0 && Array.isArray(positions[0])) {
     return (positions as Array<[number | string, [number, number]]>).map(
       ([p, [rasi, longitude]]) => ({

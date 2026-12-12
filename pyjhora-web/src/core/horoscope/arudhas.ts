@@ -72,7 +72,7 @@ export function bhavaArudhasFromPlanetPositions(
   const positions = normalizePlanetPositions(planetPositions).slice(0, PP_COUNT_UPTO_KETU);
 
   // Build helper dictionaries
-  const houseToPlanetList = getHouseToPlanetList(positions);
+  const _houseToPlanetList = getHouseToPlanetList(positions);
   const planetToHouse = getPlanetToHouseDict(positions);
 
   // Get the base house (rasi where base planet is located)
@@ -165,7 +165,7 @@ export function grahaArudhasFromPlanetPositions(
     const houseOfThePlanet = planetToHouse[p] ?? 0;
 
     // Get signs owned by this planet
-    let signOwnedByPlanet = PLANET_SIGNS_OWNED[p];
+    const signOwnedByPlanet = PLANET_SIGNS_OWNED[p];
 
     if (!signOwnedByPlanet || signOwnedByPlanet.length === 0) {
       // Fallback (should not happen with proper data)
@@ -380,7 +380,7 @@ export function grahaArudhas(chart: string[]): number[] {
 
   for (let p = 0; p < PLANETS_UPTO_KETU; p++) {
     const houseOfThePlanet = pToH[p] ?? 0;
-    let signOwnedByPlanet = PLANET_SIGNS_OWNED[p];
+    const signOwnedByPlanet = PLANET_SIGNS_OWNED[p];
 
     if (!signOwnedByPlanet || signOwnedByPlanet.length === 0) {
       grahaArudhasOfPlanets.push(houseOfThePlanet);

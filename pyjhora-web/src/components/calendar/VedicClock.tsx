@@ -127,15 +127,16 @@ export function VedicClock({ initialPlace }: VedicClockProps) {
       const ssVt = floatHoursToVedicTime(jd, place, ss.localTime);
       const ssGhati = ssVt[0] + ssVt[1] / VEDIC_HOURS + ssVt[2] / (VEDIC_HOURS * VEDIC_HOURS);
       setSunsetDegrees(Math.ceil(ssGhati * ANGLE_FACTOR));
-    } catch (err) {
+    } catch {
       // Silently handle errors during updates
     }
   }, [place, timezone]);
 
   useEffect(() => {
-    updateClock();
+    const initTimer = window.setTimeout(updateClock, 0);
     timerRef.current = window.setInterval(updateClock, 1000);
     return () => {
+      window.clearTimeout(initTimer);
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current);
       }
@@ -151,7 +152,7 @@ export function VedicClock({ initialPlace }: VedicClockProps) {
 
   // SVG clock rendering helpers
   const renderTickMarks = (radius: number, step: number) => {
-    const ticks: JSX.Element[] = [];
+    const ticks: React.JSX.Element[] = [];
     for (let i = 0; i < VEDIC_HOURS; i += step) {
       const angle = degToRad(ANGLE_FACTOR * i);
       const isLabel = i % 5 === 0;
@@ -173,7 +174,7 @@ export function VedicClock({ initialPlace }: VedicClockProps) {
   };
 
   const renderLabels = (radius: number, step: number, color: string) => {
-    const labels: JSX.Element[] = [];
+    const labels: React.JSX.Element[] = [];
     for (let i = 0; i <= VEDIC_HOURS; i += step) {
       const angle = degToRad(ANGLE_FACTOR * i);
       const x = CX + (radius - 22) * Math.cos(angle);
@@ -222,7 +223,7 @@ export function VedicClock({ initialPlace }: VedicClockProps) {
 
     // Create arc path for the day portion (between outer and inner circles)
     const outerArcPath = describeArc(CX, CY, OUTER_R, startAngle, dayAngleEnd);
-    const innerArcPath = describeArc(CX, CY, INNER_R + 5, dayAngleEnd, startAngle);
+    const _innerArcPath = describeArc(CX, CY, INNER_R + 5, dayAngleEnd, startAngle);
 
     return (
       <>
@@ -246,15 +247,15 @@ export function VedicClock({ initialPlace }: VedicClockProps) {
     let sweep = endAngleDeg - startAngleDeg;
     if (sweep < 0) sweep += 360;
     const largeArc = sweep > 180 ? 1 : 0;
-    const x1 = cx + r * Math.cos(start);
-    const y1 = cy + r * Math.sin(start);
+    const _x1 = cx + r * Math.cos(start);
+    const _y1 = cy + r * Math.sin(start);
     const x2 = cx + r * Math.cos(end);
     const y2 = cy + r * Math.sin(end);
     return `A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
   }
 
   const renderPraharaLabels = () => {
-    const labels: JSX.Element[] = [];
+    const labels: React.JSX.Element[] = [];
     const angleStep = 360 / PRAHARA_NAMES.length;
     const captionShift = 15;
     PRAHARA_NAMES.forEach((name, i) => {

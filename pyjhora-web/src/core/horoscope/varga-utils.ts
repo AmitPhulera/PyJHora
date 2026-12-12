@@ -6,7 +6,6 @@
 import {
   DUAL_SIGNS, EVEN_SIGNS, FIXED_SIGNS, ODD_SIGNS,
   HORA_LIST_RAMAN, DREKKANA_JAGANNATHA, KALACHAKRA_NAVAMSA,
-  EARTH_SIGNS, AIR_SIGNS, WATER_SIGNS,
 } from '../constants';
 import { longitudeInSign, rasiFromLongitude } from '../utils/angle';
 

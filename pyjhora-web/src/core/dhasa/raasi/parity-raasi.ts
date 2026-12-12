@@ -32,7 +32,6 @@ import {
 } from '../parity-helpers';
 import {
   resolveStartingPlanetLongitude,
-  resolveStartingPlanetLongitudeSync,
 } from '../graha/special-planet-helper';
 import { getCharaDhasaDuration, getCharaDhasaDurationPvnRao } from './chara';
 import { getNarayanaDashaDuration, narayanaDhasaCalculationPy } from './narayana';

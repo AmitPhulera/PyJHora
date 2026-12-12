@@ -48,14 +48,10 @@ import {
   STRENGTH_EXALTED,
   STRENGTH_FRIEND,
   STRENGTH_DEBILITATED,
-  STRENGTH_ENEMY,
   ASCENDANT_SYMBOL,
   MOOLA_TRIKONA_OF_PLANETS,
   GRAHA_DRISHTI,
-  NATURAL_MALEFICS as CONST_NATURAL_MALEFICS,
-  ODD_SIGNS,
-  EVEN_SIGNS,
-  COMPOUND_ADHIMITRA,
+  
   DIVISION_CHART_FACTORS,
   PLANET_DEEP_EXALTATION_LONGITUDES,
 } from '../constants';
@@ -75,7 +71,6 @@ import {
   getUpachayasOfRaasi,
   getHouseOwnerFromChart,
   getHouseOwnerFromPlanetPositions,
-  getRelativeHouseOfPlanet,
 } from './house';
 
 // Derived constants matching Python
@@ -115,7 +110,7 @@ export interface YogaResult {
 const h = (pToH: PlanetToHouseMap, planet: number | string): number => {
   return pToH[planet] ?? 0;
 };
-const safeHouse = h;
+const _safeHouse = h;
 
 /**
  * Convert house chart to planet-to-house dictionary
@@ -1160,7 +1155,7 @@ export const subhaYoga = (chart: HouseChart): boolean => {
   const pToH = getPlanetToHouseDict(chart);
   const lagnaHouse = h(pToH, ASCENDANT_SYMBOL);
   const naturalBenefics = new Set(getNaturalBenefics(chart));
-  const naturalMalefics = new Set(getNaturalMalefics());
+  const _naturalMalefics = new Set(getNaturalMalefics());
 
   const planetsInHouse = (h: number) =>
     SUN_TO_KETU.filter((p) => pToH[p] === h);
@@ -3973,7 +3968,7 @@ export const matsyaYoga = (chart: HouseChart, method: number = 1): boolean => {
   const pToH = getPlanetToHouseDict(chart);
   const ascHouse = h(pToH, ASCENDANT_SYMBOL);
   const benefics = new Set(getNaturalBenefics(chart));
-  const malefics = new Set(getNaturalMalefics(chart));
+  const malefics = new Set(getNaturalMalefics());
 
   const lagnaAbs = ascHouse;
   const fifthAbs = (ascHouse + HOUSE_5) % 12;
@@ -4090,7 +4085,7 @@ export const asatyavadiYoga = (chart: HouseChart): boolean => {
   if (dispositorOf2Lord !== SATURN && dispositorOf2Lord !== MARS) return false;
 
   // 2. Malefics in kendras and trikonas
-  const malefics = getNaturalMalefics(chart);
+  const malefics = getNaturalMalefics();
   const quads = getQuadrants(ascHouse);
   const tris = getTrines(ascHouse);
   const targetHouses = new Set([...quads, ...tris]);
@@ -4112,7 +4107,7 @@ export const jadaYoga = (chart: HouseChart): boolean => {
   const secondHouse = (ascHouse + HOUSE_2) % 12;
   const tenthHouse = (ascHouse + HOUSE_10) % 12;
   const lordOf2 = getLordOfSign(secondHouse);
-  const malefics = getNaturalMalefics(chart);
+  const malefics = getNaturalMalefics();
 
   // Criterion A: 2nd Lord in 10th with malefics
   if (h(pToH, lordOf2) === tenthHouse) {
@@ -5216,7 +5211,7 @@ const YOGA_FUNCTION_REGISTRY: Record<
   bheri_yoga: bheriYogaFromPlanetPositions,
   mridanga_yoga: mridangaYogaFromPlanetPositions,
   sreenaatha_yoga: sreenaatheYogaFromPlanetPositions,
-  matsya_yoga: matsyaYogaFromPlanetPositions,
+  matsya_yoga: (pp) => matsyaYogaFromPlanetPositions(pp),
   koorma_yoga: koormaYogaFromPlanetPositions,
   khadga_yoga: khadgaYogaFromPlanetPositions,
   kusuma_yoga: kusumaYogaFromPlanetPositions,
@@ -5224,7 +5219,7 @@ const YOGA_FUNCTION_REGISTRY: Record<
   kalpadruma_yoga: kalpadrumaYogaFromPlanetPositions,
   lagnaadhi_yoga: lagnaAdhiYogaFromPlanetPositions,
   hari_yoga: hariYogaFromPlanetPositions,
-  brahma_yoga: brahmaYogaFromPlanetPositions,
+  brahma_yoga: (pp) => brahmaYogaFromPlanetPositions(pp),
   vishnu_yoga: vishnuYogaFromPlanetPositions,
   siva_yoga: sivaYogaFromPlanetPositions,
   trilochana_yoga: trilochanaYogaFromPlanetPositions,
@@ -5241,13 +5236,13 @@ const YOGA_FUNCTION_REGISTRY: Record<
   bhaaskara_yoga: bhaaskaraYogaFromPlanetPositions,
   kulavardhana_yoga: kulavardhanaYogaFromPlanetPositions,
   vasumati_yoga: vasumathiYogaFromPlanetPositions,
-  gandharva_yoga: gandharvaYogaFromPlanetPositions,
+  gandharva_yoga: (pp) => gandharvaYogaFromPlanetPositions(pp),
   go_yoga: goYogaFromPlanetPositions,
-  vidyut_yoga: vidyutYogaFromPlanetPositions,
+  vidyut_yoga: (pp) => vidyutYogaFromPlanetPositions(pp),
   chapa_yoga: chapaYogaFromPlanetPositions,
   pushkala_yoga: pushkalaYogaFromPlanetPositions,
   makuta_yoga: makutaYogaFromPlanetPositions,
-  jaya_yoga: jayaYogaFromPlanetPositions,
+  jaya_yoga: (pp) => jayaYogaFromPlanetPositions(pp),
   harsha_yoga: harshaYogaFromPlanetPositions,
   sarala_yoga: saralaYogaFromPlanetPositions,
   vimala_yoga: vimalaYogaFromPlanetPositions,

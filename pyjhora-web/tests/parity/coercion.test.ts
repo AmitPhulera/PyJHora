@@ -46,7 +46,10 @@ describe('coerce', () => {
       nested: { __type: 'Place', value: { name: 'X', latitude: 0, longitude: 0, timezone: 0 } },
       list: [{ __type: 'Date', value: { year: 2024, month: 6, day: 10 } }],
     };
-    const result = coerce(tagged) as { nested: any; list: any[] };
+    const result = coerce(tagged) as {
+      nested: { latitude: number; name: string };
+      list: Array<{ year: number }>;
+    };
     expect(result.nested.latitude).toBe(0);
     expect(result.nested.name).toBe('X');
     expect(result.list[0].year).toBe(2024);

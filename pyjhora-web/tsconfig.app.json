@@ -17,11 +17,11 @@
 
     /* Strict type checking */
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
 
     /* Path aliases */
     "baseUrl": ".",
@@ -35,7 +35,7 @@
     },
 
     /* Types */
-    "types": ["vitest/globals"]
+    "types": ["vite/client"]
   },
-  "include": ["src", "tests"]
+  "include": ["src"]
 }

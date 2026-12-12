@@ -49,7 +49,7 @@ const ODD_SIGNS = [0, 2, 4, 6, 8, 10];
 const EVEN_SIGNS = [1, 3, 5, 7, 9, 11];
 const MOVABLE_SIGNS = [0, 3, 6, 9];
 const FIXED_SIGNS = [1, 4, 7, 10];
-const DUAL_SIGNS = [2, 5, 8, 11];
+const _DUAL_SIGNS = [2, 5, 8, 11];
 
 // ============================================================================
 // HELPER FUNCTIONS
