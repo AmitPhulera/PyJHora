@@ -21,6 +21,7 @@ import {
   initializeEphemeris,
   setAyanamsaMode,
 } from '../../pyjhora-web/src/core/ephemeris/swe-adapter';
+import { resetDefaultPlanets } from '../../pyjhora-web/src/core/panchanga/drik';
 
 interface Fixture {
   python_target: string;
@@ -100,6 +101,9 @@ async function runFixture(fixturePath: string): Promise<unknown> {
 
   const results: CaseResult[] = [];
   for (const c of fixture.cases) {
+    // Mirror run_python.py: reset mutable planet_list state per case so
+    // set_tropical_planets / set_sideral_planets never leak into later fixtures.
+    resetDefaultPlanets();
     try {
       setAyanamsaMode(ayanamsa);
     } catch {

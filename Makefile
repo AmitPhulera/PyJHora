@@ -5,7 +5,7 @@
 
 SHELL := /bin/bash
 PYTHON := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python)
-FIXTURES := $(shell find parity-tools/harness/fixtures -name '*.json' 2>/dev/null)
+FIXTURES := $(shell find parity-tools/harness/fixtures -name '*.json' 2>/dev/null | sort)
 
 .PHONY: parity parity-discover parity-run-python parity-run-typescript parity-compare parity-report parity-test
 
