@@ -1,0 +1,38 @@
+{
+  "python_target": "jhora.panchanga.drik.daily_planet_speed",
+  "typescript_target": "@/core/panchanga/drik::dailyPlanetSpeedPy",
+  "cases": [
+    {
+      "id": "mars_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "planet": 2
+      }
+    },
+    {
+      "id": "jupiter_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "planet": 4
+      }
+    }
+  ]
+}

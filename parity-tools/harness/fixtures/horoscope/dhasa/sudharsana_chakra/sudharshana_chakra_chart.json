@@ -1,0 +1,51 @@
+{
+  "python_target": "jhora.horoscope.dhasa.sudharsana_chakra.sudharshana_chakra_chart",
+  "typescript_target": "@/core/dhasa/sudharsana-chakra::sudharsanaChakraChartPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_1996_y0",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "dob": [
+          1996,
+          12,
+          7
+        ],
+        "years_from_dob": 0
+      }
+    },
+    {
+      "id": "chennai_1996_y10",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "dob": [
+          1996,
+          12,
+          7
+        ],
+        "years_from_dob": 10
+      }
+    }
+  ]
+}

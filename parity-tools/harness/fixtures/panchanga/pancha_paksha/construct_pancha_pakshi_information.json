@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.panchanga.pancha_paksha.construct_pancha_pakshi_information",
+  "typescript_target": "@/core/panchanga/pancha-paksha::constructPanchaPakshiInformationPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_1996_bird_1",
+      "inputs": {
+        "dob": { "__type": "Date", "value": { "year": 1996, "month": 12, "day": 7 } },
+        "tob": [10, 34, 0],
+        "place": { "__type": "Place", "value": { "name": "Chennai, India", "latitude": 13.0878, "longitude": 80.2785, "timezone": 5.5 } },
+        "nakshathra_bird_index": 1
+      }
+    }
+  ],
+  "tolerance": {
+    "time_tolerance_seconds": 2
+  },
+  "tolerance_rationale": "Pancha Pakshi timestamps are anchored to sunrise/day_length/night_length where JPL (Python) vs Moshier (WASM) differs by <=1s."
+}

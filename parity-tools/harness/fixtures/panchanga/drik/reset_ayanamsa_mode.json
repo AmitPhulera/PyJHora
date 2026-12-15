@@ -1,0 +1,10 @@
+{
+  "python_target": "jhora.panchanga.drik.reset_ayanamsa_mode",
+  "typescript_target": "@/core/panchanga/drik::resetAyanamsaMode",
+  "cases": [
+    {
+      "id": "default",
+      "inputs": {}
+    }
+  ]
+}

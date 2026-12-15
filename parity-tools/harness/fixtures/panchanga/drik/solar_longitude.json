@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.panchanga.drik.solar_longitude",
+  "typescript_target": "@/core/panchanga/drik::solarLongitudeDrik",
+  "cases": [
+    {
+      "id": "ref_1996",
+      "inputs": {
+        "jd": 2450424.9402777776
+      }
+    },
+    {
+      "id": "ref_2024",
+      "inputs": {
+        "jd": 2460310.75
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.001
+  },
+  "tolerance_rationale": "Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+}

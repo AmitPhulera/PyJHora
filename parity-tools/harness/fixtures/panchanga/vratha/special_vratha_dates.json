@@ -1,0 +1,75 @@
+{
+  "python_target": "jhora.panchanga.vratha.special_vratha_dates",
+  "typescript_target": "@/core/panchanga/vratha::specialVrathaDatesPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "pradosham_jan",
+      "inputs": {
+        "panchanga_place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "panchanga_start_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 1,
+            "day": 1
+          }
+        },
+        "panchanga_end_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 2,
+            "day": 10
+          }
+        },
+        "vratha_type": "pradosham"
+      }
+    },
+    {
+      "id": "amavasya_jan",
+      "inputs": {
+        "panchanga_place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "panchanga_start_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 1,
+            "day": 1
+          }
+        },
+        "panchanga_end_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 2,
+            "day": 10
+          }
+        },
+        "vratha_type": "amavasya"
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.06
+  },
+  "tolerance_rationale": "Vratha start/end times derive from tithi/nakshatra/yoga/sunset using planet speeds; JPL (Python) vs Moshier (WASM) differs by <=0.05h while all dates and tags match identically."
+}

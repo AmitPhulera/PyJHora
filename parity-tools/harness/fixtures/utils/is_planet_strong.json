@@ -1,0 +1,21 @@
+{
+  "python_target": "jhora.utils.is_planet_strong",
+  "typescript_target": "@/core/utils/parity-utils::isPlanetStrong",
+  "cases": [
+    {
+      "id": "sun_leo",
+      "inputs": {
+        "planet": 0,
+        "planet_house": 4
+      }
+    },
+    {
+      "id": "sun_libra",
+      "inputs": {
+        "planet": 0,
+        "planet_house": 6,
+        "include_neutral_samam": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "python_target": "jhora.panchanga.drik.daily_moon_speed",
+  "typescript_target": "@/core/panchanga/drik::dailyMoonSpeed",
+  "cases": [
+    {
+      "id": "chennai_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "ny_2024",
+      "inputs": {
+        "jd": 2460310.75,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "New York, USA",
+            "latitude": 40.7128,
+            "longitude": -74.006,
+            "timezone": -5.0
+          }
+        }
+      }
+    }
+  ]
+}

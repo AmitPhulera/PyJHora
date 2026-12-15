@@ -1,0 +1,42 @@
+{
+  "python_target": "jhora.panchanga.drik.next_tithi",
+  "typescript_target": "@/core/panchanga/drik::nextTithiAsync",
+  "cases": [
+    {
+      "id": "chennai_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "required_tithi": 30
+      }
+    },
+    {
+      "id": "ny_2024",
+      "inputs": {
+        "jd": 2460310.75,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "New York, USA",
+            "latitude": 40.7128,
+            "longitude": -74.006,
+            "timezone": -5.0
+          }
+        },
+        "required_tithi": 15
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.001
+  },
+  "tolerance_rationale": "Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+}

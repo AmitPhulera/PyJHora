@@ -1,0 +1,31 @@
+{
+  "python_target": "jhora.panchanga.vratha.get_festival",
+  "typescript_target": "@/core/panchanga/vratha::getFestivalPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "aadi_perukku",
+      "inputs": {
+        "tithi": null,
+        "nakshatra": null,
+        "tamil_month": 4,
+        "tamil_day": 18,
+        "vaara": null,
+        "adhik_maasa": null
+      }
+    },
+    {
+      "id": "akshaya_tritiya",
+      "inputs": {
+        "tithi": 3,
+        "nakshatra": null,
+        "tamil_month": 2,
+        "tamil_day": null,
+        "vaara": null,
+        "adhik_maasa": null
+      }
+    }
+  ]
+}

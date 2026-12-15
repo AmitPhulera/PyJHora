@@ -149,6 +149,7 @@ def set_ayanamsa_mode(ayanamsa_mode = const._DEFAULT_AYANAMSA_MODE,ayanamsa_valu
         swe.set_sid_mode(const.available_ayanamsa_modes[const._DEFAULT_AYANAMSA_MODE] )#swe.SIDM_LAHIRI)
     _ayanamsa_mode = ayanamsa_mode
     const._DEFAULT_AYANAMSA_MODE = _ayanamsa_mode
+# @parity: ts=@/core/panchanga/drik::resetAyanamsaMode
 reset_ayanamsa_mode = lambda: swe.set_sid_mode(const.available_ayanamsa_modes[const._DEFAULT_AYANAMSA_MODE]) \
                       if const._DEFAULT_AYANAMSA_MODE not in ['SIDM_USER','SENTHIL','SUNDAR_SS','KP-SENTHIL'] else \
                       swe.set_sid_mode(swe.SIDM_LAHIRI)
@@ -156,9 +157,12 @@ reset_ayanamsa_mode = lambda: swe.set_sid_mode(const.available_ayanamsa_modes[co
 
 # Ketu is always 180° after Rahu, so same coordinates but different constellations
 # i.e if Rahu is in Pisces, Ketu is in Virgo etc
+# @parity: ts=@/core/panchanga/drik::ketuFromRahu
 ketu = lambda rahu: (rahu + 180) % 360
+# @parity: ts=@/core/panchanga/drik::rahuFromKetu
 rahu = lambda ketu: (ketu + 180) % 360
 
+# @parity: ts=@/core/panchanga/drik::jdToGregorianTuple
 jd_to_gregorian = lambda jd: swe.revjul(jd, swe.GREG_CAL)   # returns (y, m, d, h, min, s)
 
 # moon daily motion
@@ -206,6 +210,7 @@ def nakshatra_pada(longitude):
     # convert 0..26 to 1..27 and 0..3 to 1..4
     #print(longitude,quotient,reminder,pada)
     return [1 + quotient, 1 + pada,reminder]
+# @parity: ts=@/core/panchanga/drik::ephemerisPlanetIndexPy
 ephemeris_planet_index = lambda planet: planet_list.index(planet)
 # @parity: ts=@/core/panchanga/drik::siderealLongitude
 def sidereal_longitude(jd_utc, planet):
@@ -270,8 +275,11 @@ def _planet_speed_info(jd, place,planet):
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | _rise_flags
     longi,_ = swe.calc_ut(jd_utc, planet, flags = flags)
     return [round(l,round_factors[i]) for i,l in enumerate(longi)]
+# @parity: ts=@/core/panchanga/drik::dailyMoonSpeed
 daily_moon_speed = lambda jd,place: _planet_speed_info(jd,place,const._MOON)[3]
+# @parity: ts=@/core/panchanga/drik::dailySunSpeed
 daily_sun_speed = lambda jd,place: _planet_speed_info(jd,place,const._SUN)[3]
+# @parity: ts=@/core/panchanga/drik::dailyPlanetSpeedPy
 daily_planet_speed = lambda jd,place,planet: _planet_speed_info(jd, place, planet)[3]
 # @parity: ts=@/core/panchanga/drik::planetsSpeedInfo
 def planets_speed_info(jd,place):
@@ -349,8 +357,11 @@ def planets_in_graha_yudh(jd,place):
     long_lat_list = [(long,lat) for _,(long,lat,_,_,_,_) in psi.items()]
     _graha_yudh_pairs = compare_planet_coordinates(long_lat_list)
     return _graha_yudh_pairs
+# @parity: ts=@/core/panchanga/drik::solarLongitudeDrik
 solar_longitude = lambda jd: sidereal_longitude(jd, const._SUN)
+# @parity: ts=@/core/panchanga/drik::lunarLongitudeDrik
 lunar_longitude = lambda jd: sidereal_longitude(jd, const._MOON)
+# @parity: ts=@/core/panchanga/drik::sunriseTupleAsync
 def sunrise(jd, place):
     """
         Sunrise when centre of disc is at horizon for given date and place
@@ -425,6 +436,7 @@ def night_length(jd, place):
         @return: night length in float hours. e.g. 12.125
     """
     return (24.0 + sunrise(jd+1, place)[0] - sunset(jd, place)[0])
+# @parity: ts=@/core/panchanga/drik::sunsetTupleAsync
 def sunset(jd, place,gauri_choghadiya_setting=False):
     """
         Sunset when centre of disc is at horizon for given date and place
@@ -447,6 +459,7 @@ def sunset(jd, place,gauri_choghadiya_setting=False):
         tob = tuple(utils.to_dms(set_local_time, as_string=False))
         set_jd = utils.julian_day_number(dob, tob)
     return [set_local_time, utils.to_dms(set_local_time),set_jd]
+# @parity: ts=@/core/panchanga/drik::moonriseTupleAsync
 def moonrise(jd, place):
     """
         Return local moonrise time
@@ -465,6 +478,7 @@ def moonrise(jd, place):
     local_time = (rise - jd_utc) * 24 + tz
     return [local_time,utils.to_dms(local_time),rise]
 
+# @parity: ts=@/core/panchanga/drik::moonsetTupleAsync
 def moonset(jd, place):
     """
         Return local moonset time
@@ -589,6 +603,7 @@ def tithi(jd,place,tithi_index=1,planet1=const._MOON, planet2=const._SUN,cycle=1
         return tithi_using_planet_speed(jd, place, tithi_index, planet1, planet2, cycle)
     else:
         return tithi_using_inverse_lagrange(jd, place, tithi_index, planet1, planet2, cycle)
+# @parity: ts=@/core/panchanga/drik::tithiUsingInverseLagrangeAsync
 def tithi_using_inverse_lagrange(jd,place,tithi_index=1,planet1=const._MOON, planet2=const._SUN,cycle=1):    
     """
         Tithi given jd and place. Also returns tithi's end time.
@@ -1015,7 +1030,9 @@ def lunar_year_index(jd,maasa_index):
     return samvat_index-1
 # epoch-midnight to given midnight
 # Days elapsed since beginning of Kali Yuga
+# @parity: ts=@/core/panchanga/drik::ahargana
 ahargana = lambda jd: jd - const.mahabharatha_tithi_julian_day
+# @parity: ts=@/core/panchanga/drik::kaliAharganaDays
 kali_ahargana_days = lambda jd: int(ahargana(jd))
 # @parity: ts=@/core/panchanga/drik::elapsedYear
 def elapsed_year(jd, maasa_index):
@@ -1260,8 +1277,11 @@ def trikalam(jd, place, option='raahu kaalam'):
     
     return [start_time, end_time] # decimal hours to H:M:S
 
+# @parity: ts=@/core/panchanga/drik::raahuKaalamPy
 raahu_kaalam = lambda jd, place: trikalam(jd, place, 'raahu kaalam')
+# @parity: ts=@/core/panchanga/drik::yamagandaKaalamPy
 yamaganda_kaalam = lambda jd, place: trikalam(jd, place, 'yamagandam')
+# @parity: ts=@/core/panchanga/drik::gulikaiKaalamPy
 gulikai_kaalam = lambda jd, place: trikalam(jd, place, 'gulikai')
 
 # @parity: ts=@/core/panchanga/drik::durmuhurtam
@@ -1567,6 +1587,7 @@ def dasavarga_from_long(longitude, divisional_chart_factor=1):
         long_in_raasi = 0; constellation = (constellation+1)%12
     return constellation,long_in_raasi
 
+# @parity: ts=@/core/panchanga/drik::navamsaFromLong
 navamsa_from_long = lambda longitude: dasavarga_from_long(longitude,9) 
 
 # http://www.oocities.org/talk2astrologer/LearnAstrology/Details/Navamsa.html
@@ -1678,26 +1699,32 @@ def solar_upagraha_longitudes(solar_longitude,upagraha,divisional_chart_factor=1
   Kaala rises at the middle of Sun’s part. In other words, we find the time at the
   middle of Sun’s part and find lagna rising then. That gives Kaala’s longitude.
 """
+# @parity: ts=@/core/panchanga/drik::kaalaLongitudePyAsync
 kaala_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=0,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='middle')
 """ Mrityu rises at the middle of Mars’s part."""
+# @parity: ts=@/core/panchanga/drik::mrityuLongitudePyAsync
 mrityu_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=2,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='middle')
 """ Artha Praharaka rises at the middle of Mercury’s part."""
+# @parity: ts=@/core/panchanga/drik::arthaPraharakaLongitudePyAsync
 artha_praharaka_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=3,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='middle')
 """ Yama Ghantaka rises at the middle of Jupiter’s part. """
+# @parity: ts=@/core/panchanga/drik::yamaGhantakaLongitudePyAsync
 yama_ghantaka_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=4,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='middle')
 """ Gulika rises at the start of Saturn’s part. (Book says middle) """
+# @parity: ts=@/core/panchanga/drik::gulikaLongitudePyAsync
 gulika_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=6,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='begin')
 """ Maandi rises at the middle of Saturn’s part. (Book says start) """
+# @parity: ts=@/core/panchanga/drik::maandiLongitudePyAsync
 maandi_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1: \
     upagraha_longitude(dob,tob,place,planet_index=6,ayanamsa_mode=ayanamsa_mode,
                        divisional_chart_factor=divisional_chart_factor,upagraha_part='middle')
@@ -1707,6 +1734,7 @@ maandi_longitude = lambda dob,tob,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MO
 # take (jd, place, tobHours, planetIndex) — a different positional order — so a single
 # kwarg-keyed fixture cannot bind both. The sync variant also relies on the Sun-as-Lagna
 # proxy (no sync ascendant), which would diverge at degrees scale regardless.
+# @parity: ts=@/core/panchanga/drik::upagrahaLongitudePyAsync
 def upagraha_longitude(dob,tob,place,planet_index,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,
                        divisional_chart_factor=1,upagraha_part='middle'):
     """
@@ -1778,21 +1806,25 @@ def upagraha_longitude(dob,tob,place,planet_index,ayanamsa_mode=const._DEFAULT_A
     constellation,coordinates = dasavarga_from_long(upagraha_long, divisional_chart_factor) #int(upagraha_long / 30)
     return [constellation,coordinates]
 """ NOTE: Bhava Lagna Calculation in Section 5.2 of PVR Book should have mentioned DIVIDE BY 4 in Step (2) """
+# @parity: ts=@/core/panchanga/drik::bhavaLagnaPyAsync
 bhava_lagna = lambda jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1,chart_method=1,\
                                             base_rasi=None,count_from_end_of_sign=None: \
         special_ascendant(jd,place,ayanamsa_mode=ayanamsa_mode,divisional_chart_factor=divisional_chart_factor,\
                           chart_method=chart_method,lagna_rate_factor=0.25,
                           base_rasi=base_rasi,count_from_end_of_sign=count_from_end_of_sign) 
+# @parity: ts=@/core/panchanga/drik::horaLagnaPyAsync
 hora_lagna = lambda jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1,chart_method=1,\
                                             base_rasi=None,count_from_end_of_sign=None: \
         special_ascendant(jd,place,ayanamsa_mode=ayanamsa_mode,divisional_chart_factor=divisional_chart_factor,\
                           chart_method=chart_method,lagna_rate_factor=0.5,
                           base_rasi=base_rasi,count_from_end_of_sign=count_from_end_of_sign) 
+# @parity: ts=@/core/panchanga/drik::ghatiLagnaPyAsync
 ghati_lagna = lambda jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1,chart_method=1,\
                                             base_rasi=None,count_from_end_of_sign=None: \
         special_ascendant(jd,place,ayanamsa_mode=ayanamsa_mode,divisional_chart_factor=divisional_chart_factor,\
                           chart_method=chart_method,lagna_rate_factor=1.25,
                           base_rasi=base_rasi,count_from_end_of_sign=count_from_end_of_sign) 
+# @parity: ts=@/core/panchanga/drik::vighatiLagnaPyAsync
 vighati_lagna = lambda jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisional_chart_factor=1,chart_method=1,\
                                             base_rasi=None,count_from_end_of_sign=None: \
         special_ascendant(jd,place,ayanamsa_mode=ayanamsa_mode,divisional_chart_factor=divisional_chart_factor,\
@@ -1842,15 +1874,19 @@ def special_ascendant(jd,place,ayanamsa_mode=const._DEFAULT_AYANAMSA_MODE,divisi
     spl_long = (sun_long + (time_diff_mins * lagna_rate_factor) ) % 360
     da = dasavarga_from_long(spl_long, divisional_chart_factor)
     return da
+# @parity: ts=@/core/panchanga/drik::bhavaLagnaMixedChart
 bhava_lagna_mixed_chart = lambda jd,place,varga_factor_1=1,chart_method_1=1,varga_factor_2=1,chart_method_2=1: \
         special_ascendant_mixed_chart(jd,place,varga_factor_1=varga_factor_1,chart_method_1=chart_method_1,
                           varga_factor_2=varga_factor_2,chart_method_2=chart_method_2,lagna_rate_factor=0.25) 
+# @parity: ts=@/core/panchanga/drik::horaLagnaMixedChart
 hora_lagna_mixed_chart = lambda jd,place,varga_factor_1=1,chart_method_1=1,varga_factor_2=1,chart_method_2=1: \
         special_ascendant_mixed_chart(jd,place,varga_factor_1=varga_factor_1,chart_method_1=chart_method_1,
                           varga_factor_2=varga_factor_2,chart_method_2=chart_method_2,lagna_rate_factor=0.5) 
+# @parity: ts=@/core/panchanga/drik::ghatiLagnaMixedChart
 ghati_lagna_mixed_chart = lambda jd,place,varga_factor_1=1,chart_method_1=1,varga_factor_2=1,chart_method_2=1: \
         special_ascendant_mixed_chart(jd,place,varga_factor_1=varga_factor_1,chart_method_1=chart_method_1,
                           varga_factor_2=varga_factor_2,chart_method_2=chart_method_2,lagna_rate_factor=1.25) 
+# @parity: ts=@/core/panchanga/drik::vighatiLagnaMixedChart
 vighati_lagna_mixed_chart = lambda jd,place,varga_factor_1=1,chart_method_1=1,varga_factor_2=1,chart_method_2=1: \
         special_ascendant_mixed_chart(jd,place,varga_factor_1=varga_factor_1,chart_method_1=chart_method_1,
                           varga_factor_2=varga_factor_2,chart_method_2=chart_method_2,lagna_rate_factor=15.0) 
@@ -2692,8 +2728,9 @@ def previous_planet_entry_date(planet,jd,place,increment_days=0.01,precision=0.1
 # no @parity: previous_ascendant_entry_date is broken in Python (it forwards
 # increment_days to next_ascendant_entry_date, which has no such kwarg -> always
 # TypeError), so it cannot be exercised by the parity harness.
+# @parity: ts=@/core/panchanga/drik::previousAscendantEntryDateAsync
 def previous_ascendant_entry_date(jd,place,increment_days=0.01,precision=0.1,raasi=None,divisional_chart_factor=1):
-    return next_ascendant_entry_date(jd, place, direction=-1, increment_days=increment_days, precision=precision, raasi=raasi,divisional_chart_factor=divisional_chart_factor)
+    return next_ascendant_entry_date(jd, place, direction=-1, precision=precision, raasi=raasi,divisional_chart_factor=divisional_chart_factor)
 # @parity: ts=@/core/panchanga/drik::nextAscendantEntryDateAsync
 def next_ascendant_entry_date(jd,place,direction=1,precision=1.0,raasi=None,divisional_chart_factor=1):
     """
@@ -3481,6 +3518,7 @@ def previous_lunar_year(jd,place,lunar_month_type=0):
             return Date(lmy,lmm,lmd),lmh
         jd -= 14
     if _DEBUG_: print('next/prev lunar_year could not be found')
+# @parity: ts=@/core/panchanga/drik::specialTithis
 special_tithis = lambda jd,place: [[tithi(jd, place, tithi_index=t,cycle=c) for t in range(1,13)] for c in range(1,4)]
 if __name__ == "__main__":
     utils.set_language('ta')

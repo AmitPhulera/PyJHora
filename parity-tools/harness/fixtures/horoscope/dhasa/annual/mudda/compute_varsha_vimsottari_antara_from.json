@@ -1,0 +1,33 @@
+{
+  "python_target": "jhora.horoscope.dhasa.annual.mudda.compute_varsha_vimsottari_antara_from",
+  "typescript_target": "@/core/dhasa/annual/mudda::computeVarshaVimsottariAntaraFromPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "mid_second_maha",
+      "inputs": {
+        "jd": 2460716.2775936346,
+        "mahadashas": {
+          "__type": "IntKeyDict",
+          "value": {
+            "5": 2460650.4038953013,
+            "0": 2460711.2775936346,
+            "1": 2460729.5397031344,
+            "2": 2460759.976552301,
+            "7": 2460781.2823467175,
+            "4": 2460836.0686752177,
+            "6": 2460884.767633884,
+            "3": 2460942.597647301,
+            "8": 2460994.3402908845
+          }
+        }
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 1e-06
+  },
+  "tolerance_rationale": "Exact math"
+}

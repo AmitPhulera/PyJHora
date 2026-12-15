@@ -172,3 +172,14 @@ def test_ts_export_exists_true_for_multiline_reexport_block():
     # drik.ts re-exports sunrise/sunset etc. via a multi-line `export { ... }` block
     assert ts_export_exists("@/core/panchanga/drik::sunrise") is True
     assert ts_export_exists("@/core/panchanga/drik::setAyanamsaMode") is True
+
+
+def test_function_level_exclusions_are_filtered(tmp_path):
+    out = tmp_path / "discovery.json"
+    result = run_discovery(output_path=out)
+    targets = {f["python_target"] for f in result["functions"]}
+    # OS/network/disk-DB helpers excluded in parity-tools/exclusions.yaml
+    assert "jhora.utils.get_location" not in targets
+    assert "jhora.utils.set_language" not in targets
+    # Pure utils remain included
+    assert "jhora.utils.kali_yuga_jd" in targets

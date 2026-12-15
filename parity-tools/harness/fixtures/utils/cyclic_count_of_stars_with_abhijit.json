@@ -1,0 +1,14 @@
+{
+  "python_target": "jhora.utils.cyclic_count_of_stars_with_abhijit",
+  "typescript_target": "@/core/utils/parity-utils::cyclicCountOfStarsWithAbhijitPy",
+  "cases": [
+    {
+      "id": "fwd",
+      "inputs": {
+        "from_star": 25,
+        "count": 6,
+        "direction": 1
+      }
+    }
+  ]
+}

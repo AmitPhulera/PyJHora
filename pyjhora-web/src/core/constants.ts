@@ -130,6 +130,13 @@ export const NAKSHATRA_NAMES_EN = [
 /** Nakshatra span in degrees */
 export const NAKSHATRA_SPAN = 360 / 27; // 13.333... degrees
 
+/** 27 Nakshatra lords (Ashwini..Revati), matching const.nakshatra_lords */
+export const NAKSHATRA_LORDS = [
+  8, 5, 0, 1, 2, 7, 4, 6, 3,
+  8, 5, 0, 1, 2, 7, 4, 6, 3,
+  8, 5, 0, 1, 2, 7, 4, 6, 3,
+];
+
 /** Nakshatra lords for Vimsottari dasha */
 export const VIMSOTTARI_LORDS = [KETU, VENUS, SUN, MOON, MARS, RAHU, JUPITER, SATURN, MERCURY];
 

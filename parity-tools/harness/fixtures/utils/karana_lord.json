@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.utils.karana_lord",
+  "typescript_target": "@/core/utils/parity-utils::karanaLord",
+  "cases": [
+    {
+      "id": "k1",
+      "inputs": {
+        "karana_index": 1
+      }
+    },
+    {
+      "id": "k25",
+      "inputs": {
+        "karana_index": 25
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "python_target": "jhora.utils.from_dms_to_str",
+  "typescript_target": "@/core/utils/parity-utils::fromDmsToStr",
+  "cases": [
+    {
+      "id": "basic",
+      "inputs": {
+        "dms_list": [
+          23,
+          30,
+          36
+        ]
+      }
+    }
+  ]
+}

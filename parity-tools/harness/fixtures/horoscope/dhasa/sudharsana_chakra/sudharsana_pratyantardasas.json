@@ -1,0 +1,27 @@
+{
+  "python_target": "jhora.horoscope.dhasa.sudharsana_chakra.sudharsana_pratyantardasas",
+  "typescript_target": "@/core/dhasa/sudharsana-chakra::sudharsanaPratyantardasasPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "seed_0",
+      "inputs": {
+        "antardhasa_start": 2450424.9402777776,
+        "antardhasa_seed_sign": 0
+      }
+    },
+    {
+      "id": "seed_7",
+      "inputs": {
+        "antardhasa_start": 2450424.9402777776,
+        "antardhasa_seed_sign": 7
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.0001
+  },
+  "tolerance_rationale": "Exact JD addition"
+}

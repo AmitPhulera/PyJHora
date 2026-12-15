@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.utils.get_fraction_old",
+  "typescript_target": "@/core/utils/parity-utils::getFractionOld",
+  "cases": [
+    {
+      "id": "pos",
+      "inputs": {
+        "start_time_hrs": 2.0,
+        "end_time_hrs": 26.0,
+        "birth_time_hrs": 10.0
+      }
+    },
+    {
+      "id": "neg",
+      "inputs": {
+        "start_time_hrs": -4.0,
+        "end_time_hrs": 20.0,
+        "birth_time_hrs": 8.0
+      }
+    }
+  ]
+}

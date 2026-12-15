@@ -1,0 +1,24 @@
+{
+  "python_target": "jhora.panchanga.drik.ephemeris_planet_index",
+  "typescript_target": "@/core/panchanga/drik::ephemerisPlanetIndexPy",
+  "cases": [
+    {
+      "id": "sun",
+      "inputs": {
+        "planet": 0
+      }
+    },
+    {
+      "id": "mars",
+      "inputs": {
+        "planet": 4
+      }
+    },
+    {
+      "id": "saturn",
+      "inputs": {
+        "planet": 6
+      }
+    }
+  ]
+}

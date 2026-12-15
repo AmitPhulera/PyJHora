@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.utils.nakshathra_lord",
+  "typescript_target": "@/core/utils/parity-utils::nakshathraLord",
+  "cases": [
+    {
+      "id": "n1",
+      "inputs": {
+        "nak_no": 1
+      }
+    },
+    {
+      "id": "n14",
+      "inputs": {
+        "nak_no": 14
+      }
+    }
+  ]
+}

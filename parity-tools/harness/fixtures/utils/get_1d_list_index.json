@@ -1,0 +1,28 @@
+{
+  "python_target": "jhora.utils.get_1d_list_index",
+  "typescript_target": "@/core/utils/parity-utils::get1dListIndex",
+  "cases": [
+    {
+      "id": "exact",
+      "inputs": {
+        "matrix": [
+          "a",
+          "b",
+          "c"
+        ],
+        "search_string": "b"
+      }
+    },
+    {
+      "id": "miss",
+      "inputs": {
+        "matrix": [
+          "a",
+          "b",
+          "c"
+        ],
+        "search_string": "z"
+      }
+    }
+  ]
+}

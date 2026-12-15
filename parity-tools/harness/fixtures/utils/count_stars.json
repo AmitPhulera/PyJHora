@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.utils.count_stars",
+  "typescript_target": "@/core/utils/parity-utils::countStars",
+  "cases": [
+    {
+      "id": "fwd",
+      "inputs": {
+        "from_star": 20,
+        "to_star": 5,
+        "dir": 1
+      }
+    },
+    {
+      "id": "rev",
+      "inputs": {
+        "from_star": 20,
+        "to_star": 5,
+        "dir": -1
+      }
+    }
+  ]
+}

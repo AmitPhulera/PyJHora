@@ -1,0 +1,17 @@
+{
+  "python_target": "jhora.utils.unwrap_angles",
+  "typescript_target": "@/core/utils/interpolation::unwrapAngles",
+  "cases": [
+    {
+      "id": "wrap",
+      "inputs": {
+        "angles": [
+          350.0,
+          358.0,
+          5.0,
+          15.0
+        ]
+      }
+    }
+  ]
+}

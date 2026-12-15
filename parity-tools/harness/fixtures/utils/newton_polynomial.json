@@ -1,0 +1,26 @@
+{
+  "python_target": "jhora.utils.newton_polynomial",
+  "typescript_target": "@/core/utils/interpolation::newtonPolynomial",
+  "cases": [
+    {
+      "id": "quad",
+      "inputs": {
+        "x": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "y": [
+          1.0,
+          4.0,
+          9.0
+        ],
+        "xi": 1.5
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 1e-06
+  },
+  "tolerance_rationale": "Exact polynomial interpolation"
+}

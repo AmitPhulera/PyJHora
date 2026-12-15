@@ -1,0 +1,10 @@
+{
+  "python_target": "jhora.utils.get_nakshathra_list_with_abhijith",
+  "typescript_target": "@/core/utils/parity-utils::getNakshathraListWithAbhijith",
+  "cases": [
+    {
+      "id": "default",
+      "inputs": {}
+    }
+  ]
+}

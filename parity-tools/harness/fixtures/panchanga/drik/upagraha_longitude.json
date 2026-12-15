@@ -1,0 +1,69 @@
+{
+  "python_target": "jhora.panchanga.drik.upagraha_longitude",
+  "typescript_target": "@/core/panchanga/drik::upagrahaLongitudePyAsync",
+  "cases": [
+    {
+      "id": "saturn_middle_day",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        },
+        "tob": [
+          10,
+          34,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "planet_index": 6
+      }
+    },
+    {
+      "id": "saturn_begin_night",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 1,
+            "day": 1
+          }
+        },
+        "tob": [
+          22,
+          15,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "planet_index": 6,
+        "ayanamsa_mode": "LAHIRI",
+        "divisional_chart_factor": 1,
+        "upagraha_part": "begin"
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.01
+  },
+  "tolerance_rationale": "Upagraha ascendant at day/night slice boundary (<=1s sunrise/sunset diff -> <=0.004 deg). Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+}

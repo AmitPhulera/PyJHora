@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.panchanga.drik.navamsa_from_long",
+  "typescript_target": "@/core/panchanga/drik::navamsaFromLong",
+  "cases": [
+    {
+      "id": "deg_15",
+      "inputs": {
+        "longitude": 15.5
+      }
+    },
+    {
+      "id": "deg_235",
+      "inputs": {
+        "longitude": 235.25
+      }
+    }
+  ]
+}

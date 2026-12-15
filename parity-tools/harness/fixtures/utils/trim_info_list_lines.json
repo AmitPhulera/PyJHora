@@ -1,0 +1,29 @@
+{
+  "python_target": "jhora.utils.trim_info_list_lines",
+  "typescript_target": "@/core/utils/parity-utils::trimInfoListLines",
+  "cases": [
+    {
+      "id": "skip_2",
+      "inputs": {
+        "info_lines": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "Show more"
+        ],
+        "skip_lines": 2
+      }
+    },
+    {
+      "id": "skip_0",
+      "inputs": {
+        "info_lines": [
+          "a",
+          "b"
+        ],
+        "skip_lines": 0
+      }
+    }
+  ]
+}

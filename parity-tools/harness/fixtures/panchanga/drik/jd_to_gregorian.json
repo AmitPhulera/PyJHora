@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.panchanga.drik.jd_to_gregorian",
+  "typescript_target": "@/core/panchanga/drik::jdToGregorianTuple",
+  "cases": [
+    {
+      "id": "ref_1996",
+      "inputs": {
+        "jd": 2450424.9402777776
+      }
+    },
+    {
+      "id": "ref_2024",
+      "inputs": {
+        "jd": 2460310.75
+      }
+    }
+  ]
+}

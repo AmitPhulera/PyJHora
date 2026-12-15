@@ -1,0 +1,10 @@
+{
+  "python_target": "jhora.utils.get_varga_option_dict",
+  "typescript_target": "@/core/utils/parity-utils::getVargaOptionDict",
+  "cases": [
+    {
+      "id": "default",
+      "inputs": {}
+    }
+  ]
+}

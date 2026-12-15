@@ -1,0 +1,20 @@
+{
+  "python_target": "jhora.utils.vaakya_tamil_month",
+  "typescript_target": "@/core/utils/parity-utils::vaakyaTamilMonth",
+  "cases": [
+    {
+      "id": "m1_2024",
+      "inputs": {
+        "year": 2024,
+        "month_number": 1
+      }
+    },
+    {
+      "id": "m12_2024",
+      "inputs": {
+        "year": 2024,
+        "month_number": 12
+      }
+    }
+  ]
+}

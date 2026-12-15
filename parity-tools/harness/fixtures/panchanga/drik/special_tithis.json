@@ -1,0 +1,25 @@
+{
+  "python_target": "jhora.panchanga.drik.special_tithis",
+  "typescript_target": "@/core/panchanga/drik::specialTithis",
+  "cases": [
+    {
+      "id": "chennai_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai, India",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.15
+  },
+  "tolerance_rationale": "Special tithis scale (Moon-Sun) phase by tithi_index (1..12) and sum consecutive end times via speed scaling; JPL (Python) vs Moshier (WASM) drift reaches ~0.07h while all 36 tithi numbers match identically."
+}

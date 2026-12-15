@@ -1,0 +1,19 @@
+{
+  "python_target": "jhora.utils.gregorian_to_jd",
+  "typescript_target": "@/core/utils/parity-utils::gregorianToJdPy",
+  "cases": [
+    {
+      "id": "ref_1996",
+      "inputs": {
+        "date": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        }
+      }
+    }
+  ]
+}

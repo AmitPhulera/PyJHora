@@ -1,0 +1,17 @@
+{
+  "python_target": "jhora.utils.unwrap_angles_old",
+  "typescript_target": "@/core/utils/parity-utils::unwrapAnglesOld",
+  "cases": [
+    {
+      "id": "wrap",
+      "inputs": {
+        "angles": [
+          350.0,
+          358.0,
+          5.0,
+          15.0
+        ]
+      }
+    }
+  ]
+}

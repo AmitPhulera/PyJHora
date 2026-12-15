@@ -1263,8 +1263,8 @@ export function sreeLagnaFromLongitudes(
  */
 export function getSreeLagna(jd: number, place: Place): [number, number] {
   const moonLong = getPlanetLongitude(jd, place, MOON);
-  // Use Sun as ascendant proxy until sync ascendant calculation is implemented
-  const ascLong = getPlanetLongitude(jd, place, SUN);
+  const asc = ascendant(jd, place);
+  const ascLong = asc[0] * 30 + asc[1];
   return sreeLagnaFromLongitudes(moonLong, ascLong);
 }
 
@@ -1314,6 +1314,7 @@ export function getHoraLagna(jd: number, place: Place): [number, number] {
  * @param jd - Julian day number
  * @returns Number of days since epoch
  */
+// @parity: py=ahargana
 export function ahargana(jd: number): number {
   return jd - MAHABHARATHA_TITHI_JULIAN_DAY;
 }
@@ -1324,6 +1325,7 @@ export function ahargana(jd: number): number {
  * @param jd - Julian day number
  * @returns Integer days
  */
+// @parity: py=kali_ahargana_days
 export function kaliAharganaDays(jd: number): number {
   return Math.floor(ahargana(jd));
 }
@@ -1746,9 +1748,15 @@ export async function specialAscendantAsync(
   const jdAtSunrise = srise.jd + place.timezone / 24;
   let sunLong: number;
   if (divisionalChartFactor > 1) {
-    const pp = getDivisionalChart(jdAtSunrise, place, divisionalChartFactor, chartMethod);
-    const sunPos = pp[1]!; // Sun: [planet, [rasi, long_within_sign]]
-    sunLong = sunPos[1][0] * 30 + sunPos[1][1];
+    const ascSunrise = await ascendantFullAsync(jdAtSunrise, place);
+    const ppRaw = planetaryPositions(jdAtSunrise, place);
+    const d1Pos: PlanetPosition[] = [
+      { planet: -1, rasi: ascSunrise[0], longitude: ascSunrise[1] },
+      ...ppRaw.map(([pid, lon, rasi]) => ({ planet: pid, rasi, longitude: lon })),
+    ];
+    const pp = getDivisionalChart(d1Pos, divisionalChartFactor, chartMethod);
+    const sunPos = pp[1]!;
+    sunLong = sunPos.rasi * 30 + sunPos.longitude;
   } else {
     const jdUtcSunrise = jdAtSunrise - place.timezone / 24;
     sunLong = await siderealLongitudeAsync(jdUtcSunrise, 0);
@@ -2004,7 +2012,7 @@ export function dasavargaFromLong(
   const signsElapsed = longitude / oneSign;
   const fractionLeft = signsElapsed % 1;
   let constellation = Math.floor(fractionLeft * 12);
-  let longInRaasi = (longitude - constellation * 30) % 30;
+  let longInRaasi = ((longitude - constellation * 30) % 30 + 30) % 30;
 
   // Handle boundary: if long_in_raasi ≈ 30, wrap to 0 and advance constellation
   const oneSecondInDeg = 1.0 / 3600;
@@ -2323,6 +2331,7 @@ export const planetSpeedInfoAsync = _planetSpeedInfoAsync;
  * Daily Moon speed.
  * Python: daily_moon_speed(jd, place)
  */
+// @parity: py=daily_moon_speed
 export function dailyMoonSpeed(jd: number, place: Place): number {
   // Python _planet_speed_info rounds longitude_speed to 3 decimals
   return _pyRound(_planetSpeedInfo(jd, place, MOON).longitudeSpeed, 3);
@@ -2338,6 +2347,7 @@ function _pyRound(x: number, n: number): number {
  * Daily Sun speed.
  * Python: daily_sun_speed(jd, place)
  */
+// @parity: py=daily_sun_speed
 export function dailySunSpeed(jd: number, place: Place): number {
   return _pyRound(_planetSpeedInfo(jd, place, SUN).longitudeSpeed, 3);
 }
@@ -2346,6 +2356,12 @@ export function dailySunSpeed(jd: number, place: Place): number {
  * Daily speed of any planet.
  * Python: daily_planet_speed(jd, place, planet)
  */
+// @parity: py=daily_planet_speed
+export function dailyPlanetSpeedPy(jd: number, place: Place, swePlanet: number): number {
+  const pyIdx = _EPHEMERIS_PLANET_LIST.indexOf(swePlanet);
+  return dailyPlanetSpeed(jd, place, pyIdx >= 0 ? pyIdx : swePlanet);
+}
+
 export function dailyPlanetSpeed(jd: number, place: Place, planet: number): number {
   return _pyRound(_planetSpeedInfo(jd, place, planet).longitudeSpeed, 3);
 }
@@ -2619,10 +2635,9 @@ export function upagrahaLongitude(
     );
   }
 
-  // For upagraha, we need the lagna (ascendant) at the specific time.
-  // Sync version uses Sun as a rough proxy since we don't have sync ascendant.
-  const jdUtc = jdKaala - place.timezone / 24;
-  const upagrahaLong = solarLongitude(jdUtc);
+  // Use real sync ascendant (WASM swe_houses_ex when loaded, analytical fallback otherwise)
+  const asc = ascendant(jdKaala, place);
+  const upagrahaLong = asc[0] * 30 + asc[1];
   return dasavargaFromLong(normalizeDegrees(upagrahaLong), 1);
 }
 
@@ -3418,15 +3433,13 @@ export async function nextPanchakaDaysAsync(
  * Special tithis (12 tithis x 3 cycles).
  * Python: special_tithis = lambda jd,place: ...
  */
+// @parity: py=special_tithis
 export function specialTithis(jd: number, place: Place): number[][][] {
   const result: number[][][] = [];
   for (let c = 1; c <= 3; c++) {
     const cycleResult: number[][] = [];
     for (let t = 1; t <= 12; t++) {
-      // Would need full tithi() with tithi_index and cycle params
-      // Simplified: return tithi number for the default
-      const tit = calculateTithi(jd, place);
-      cycleResult.push([tit.number, tit.startTime, tit.endTime]);
+      cycleResult.push(tithiUsingPlanetSpeed(jd, place, t, MOON, SUN, c));
     }
     result.push(cycleResult);
   }
@@ -4226,13 +4239,14 @@ export async function nextAscendantEntryDateAsync(
  * Previous ascendant entry date.
  * Python: previous_ascendant_entry_date(jd, place, ...)
  */
-// no @parity: Python previous_ascendant_entry_date always raises TypeError
-// (forwards increment_days to next_ascendant_entry_date which lacks that kwarg).
+// @parity: py=previous_ascendant_entry_date
 export async function previousAscendantEntryDateAsync(
-  jd: number, place: Place, precision: number = 1.0,
-  raasi?: number, divisionalChartFactor: number = 1
+  jd: number, place: Place, _incrementDays: number = 0.01, precision: number = 0.1,
+  raasi?: number | null, divisionalChartFactor: number = 1
 ): Promise<[number, number]> {
-  return nextAscendantEntryDateAsync(jd, place, -1, precision, raasi, divisionalChartFactor);
+  return nextAscendantEntryDateAsync(
+    jd, place, -1, precision, raasi === null ? undefined : raasi, divisionalChartFactor
+  );
 }
 
 // ============================================================================
@@ -4372,11 +4386,28 @@ export function ascendant(jd: number, place: Place): [number, number, number, nu
   // Accurate sync ascendant via cached WASM (swe_houses_ex), matching Python.
   const full = ascendantFullSync(jd, place);
   if (full) return full;
-  // Fallback before WASM init: approximate using Sun longitude (known limitation)
+  // Exact spherical-trigonometry analytical fallback when WASM is not yet initialized (~4 arcsec).
   const jdUtc = jd - place.timezone / 24;
-  const long = solarLongitude(jdUtc);
+  const T = (jdUtc - 2451545.0) / 36525.0;
+  const gmstDeg =
+    ((280.46061837 + 360.98564736629 * (jdUtc - 2451545.0) + 0.000387933 * T * T - (T * T * T) / 38710000.0) % 360 +
+      360) %
+    360;
+  const ramcRad = ((gmstDeg + place.longitude) * Math.PI) / 180;
+  const epsRad = ((23.4392911 - 0.013004167 * T) * Math.PI) / 180;
+  const latRad = (place.latitude * Math.PI) / 180;
+  const tropAsc =
+    ((Math.atan2(
+      Math.cos(ramcRad),
+      -(Math.sin(ramcRad) * Math.cos(epsRad) + Math.tan(latRad) * Math.sin(epsRad))
+    ) *
+      180) /
+      Math.PI +
+      360) %
+    360;
+  const long = normalizeDegrees(tropAsc - getAyanamsaValue(jdUtc));
   const constellation = Math.floor(long / 30);
-  const longInSign = long % 30;
+  const longInSign = long - constellation * 30;
   const [nak, pada] = nakshatraPada(long);
   return [constellation, longInSign, nak, pada];
 }
@@ -4641,6 +4672,7 @@ export const moonsetAsync = _moonsetAsync;
 export const jdToGregorian = julianDayToGregorian;
 
 /** Reset ayanamsa mode to default (Lahiri) */
+// @parity: py=reset_ayanamsa_mode
 export function resetAyanamsaMode(): void {
   setAyanamsaMode('LAHIRI');
 }
@@ -4667,6 +4699,7 @@ export async function bhaavaMadhya(
 // ============================================================================
 
 /** navamsa_from_long = dasavarga_from_long(longitude, 9) */
+// @parity: py=navamsa_from_long
 export function navamsaFromLong(longitude: number): [number, number] {
   return dasavargaFromLong(longitude, 9);
 }
@@ -4742,8 +4775,8 @@ export function nextSankrantiDate(
   const [tMonth] = tamilSolarMonthAndDate(jd - 1, place);
   const multiple = ((tMonth + 1) % 12) * 30;
 
-  // Python: sl = solar_longitude(sunset_jd) — sunset jd is local-encoded, no tz shift
-  let sunsetJd = sunset(jd - 1, place).jd;
+  // Python: sunset_jd = sunset(jd, place)[2] (UT JD)
+  let sunsetJd = sunset(jd - 1, place).jdUt;
   let sl = solarLongitude(sunsetJd);
 
   // Walk forward to find sankranti
@@ -4871,6 +4904,7 @@ export function specialAscendantMixedChart(
 }
 
 /** Bhava lagna for mixed chart */
+// @parity: py=bhava_lagna_mixed_chart
 export function bhavaLagnaMixedChart(
   jd: number, place: Place,
   vf1: number = 1, cm1: number = 1, vf2: number = 1, cm2: number = 1
@@ -4879,6 +4913,7 @@ export function bhavaLagnaMixedChart(
 }
 
 /** Hora lagna for mixed chart */
+// @parity: py=hora_lagna_mixed_chart
 export function horaLagnaMixedChart(
   jd: number, place: Place,
   vf1: number = 1, cm1: number = 1, vf2: number = 1, cm2: number = 1
@@ -4887,6 +4922,7 @@ export function horaLagnaMixedChart(
 }
 
 /** Ghati lagna for mixed chart */
+// @parity: py=ghati_lagna_mixed_chart
 export function ghatiLagnaMixedChart(
   jd: number, place: Place,
   vf1: number = 1, cm1: number = 1, vf2: number = 1, cm2: number = 1
@@ -4895,6 +4931,7 @@ export function ghatiLagnaMixedChart(
 }
 
 /** Vighati lagna for mixed chart */
+// @parity: py=vighati_lagna_mixed_chart
 export function vighatiLagnaMixedChart(
   jd: number, place: Place,
   vf1: number = 1, cm1: number = 1, vf2: number = 1, cm2: number = 1
@@ -5483,14 +5520,14 @@ export function tamilSolarMonthAndDateNew(
   const jd = dateOrJdToJd(jdOrDate, 10);
   let jdBase: number;
   if (baseTime === 0) {
-    jdBase = sunset(jd, place).jd;
+    jdBase = sunset(jd, place).jdUt;
   } else if (baseTime === 1) {
     jdBase = sunrise(jd, place).jd;
   } else {
     // midday
     const sr = sunrise(jd, place);
     const ss = sunset(jd, place);
-    jdBase = (sr.jd + ss.jd) / 2;
+    jdBase = (sr.jd + ss.jdUt) / 2;
   }
   let jdUtc = useUtc ? jdBase - place.timezone / 24 : jdBase;
   let sr = solarLongitude(jdUtc);
@@ -5502,13 +5539,13 @@ export function tamilSolarMonthAndDateNew(
     if (rem < 1 && rem > 0) break;
     searchJd -= 1;
     if (baseTime === 0) {
-      jdBase = sunset(searchJd, place).jd;
+      jdBase = sunset(searchJd, place).jdUt;
     } else if (baseTime === 1) {
       jdBase = sunrise(searchJd, place).jd;
     } else {
       const srr = sunrise(searchJd, place);
       const sss = sunset(searchJd, place);
-      jdBase = (srr.jd + sss.jd) / 2;
+      jdBase = (srr.jd + sss.jdUt) / 2;
     }
     jdUtc = useUtc ? jdBase - place.timezone / 24 : jdBase;
     sr = solarLongitude(jdUtc);
@@ -5826,4 +5863,254 @@ export function nakshatraNew(jd: number, place: Place): number[] {
 
   return [nakNo, padamNo, nakStart, endTime];
 }
+
+// ============================================================================
+// PYTHON 1:1 DRIK PARITY ADAPTERS & MISSING FUNCTIONS
+// ============================================================================
+
+import {
+  moonriseAsync as _sweMoonriseAsync,
+  moonsetAsync as _sweMoonsetAsync,
+  setAyanamsaMode as _sweSetAyanamsaMode,
+} from '../ephemeris/swe-adapter';
+import { julianDayNumber as _julianDayNumber, type DateLike, type TimeLike } from '../utils/julian';
+
+const _EPHEMERIS_PLANET_LIST = [0, 1, 4, 2, 5, 3, 6, 11, 11];
+
+// @parity: py=ephemeris_planet_index
+export function ephemerisPlanetIndexPy(planet: number): number {
+  return _EPHEMERIS_PLANET_LIST.indexOf(planet);
+}
+
+// @parity: py=ketu
+export function ketuFromRahu(rahuLong: number): number {
+  return ((rahuLong + 180) % 360 + 360) % 360;
+}
+
+// @parity: py=rahu
+export function rahuFromKetu(ketuLong: number): number {
+  return ((ketuLong + 180) % 360 + 360) % 360;
+}
+
+// @parity: py=jd_to_gregorian
+export function jdToGregorianTuple(jd: number): [number, number, number, number] {
+  const { date } = julianDayToGregorian(jd);
+  return [date.year, date.month, date.day, localHoursFromJd(jd)];
+}
+
+// @parity: py=solar_longitude
+export function solarLongitudeDrik(jd: number): number {
+  return siderealLongitude(jd, SUN);
+}
+
+// @parity: py=lunar_longitude
+export function lunarLongitudeDrik(jd: number): number {
+  return siderealLongitude(jd, MOON);
+}
+
+function formatHoursTo24Hms(hours: number): string {
+  const sign = hours < 0 ? '-' : '';
+  const absH = Math.abs(hours);
+  let hh = Math.floor(absH);
+  const remMin = (absH - hh) * 60;
+  let mm = Math.floor(remMin);
+  let ss = Math.round((remMin - mm) * 60);
+  if (ss >= 60) { ss -= 60; mm += 1; }
+  if (mm >= 60) { mm -= 60; hh += 1; }
+  return `${sign}${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
+// @parity: py=sunrise
+export async function sunriseTupleAsync(
+  jd: number, place: Place
+): Promise<[number, string, number]> {
+  const r = await sunriseAsync(jd, place);
+  return [r.localTime, formatHoursTo24Hms(r.localTime), r.jd];
+}
+
+// @parity: py=sunset
+export async function sunsetTupleAsync(
+  jd: number, place: Place, gauriChoghadiyaSetting = false
+): Promise<[number, string, number]> {
+  const r = await sunsetAsync(jd, place, gauriChoghadiyaSetting);
+  return [r.localTime, formatHoursTo24Hms(r.localTime), gauriChoghadiyaSetting ? r.jd : r.jdUt];
+}
+
+// @parity: py=moonrise
+export async function moonriseTupleAsync(
+  jd: number, place: Place
+): Promise<[number, string, number]> {
+  const r = await _sweMoonriseAsync(jd, place);
+  return [r.localTime, formatHoursTo24Hms(r.localTime), r.jdUt];
+}
+
+// @parity: py=moonset
+export async function moonsetTupleAsync(
+  jd: number, place: Place
+): Promise<[number, string, number]> {
+  const r = await _sweMoonsetAsync(jd, place);
+  return [r.localTime, formatHoursTo24Hms(r.localTime), r.jdUt];
+}
+
+// @parity: py=raahu_kaalam
+export function raahuKaalamPy(jd: number, place: Place): [string, string] {
+  return trikalam(jd, place, 'raahu kaalam');
+}
+
+// @parity: py=yamaganda_kaalam
+export function yamagandaKaalamPy(jd: number, place: Place): [string, string] {
+  return trikalam(jd, place, 'yamagandam');
+}
+
+// @parity: py=gulikai_kaalam
+export function gulikaiKaalamPy(jd: number, place: Place): [string, string] {
+  return trikalam(jd, place, 'gulikai');
+}
+
+// @parity: py=bhava_lagna
+export async function bhavaLagnaPyAsync(
+  jd: number, place: Place, _ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1, chartMethod = 1
+): Promise<[number, number]> {
+  return bhavaLagnaAsync(jd, place, divisionalChartFactor, chartMethod);
+}
+
+// @parity: py=hora_lagna
+export async function horaLagnaPyAsync(
+  jd: number, place: Place, _ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1, chartMethod = 1
+): Promise<[number, number]> {
+  return horaLagnaAsync(jd, place, divisionalChartFactor, chartMethod);
+}
+
+// @parity: py=ghati_lagna
+export async function ghatiLagnaPyAsync(
+  jd: number, place: Place, _ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1, chartMethod = 1
+): Promise<[number, number]> {
+  return ghatiLagnaAsync(jd, place, divisionalChartFactor, chartMethod);
+}
+
+// @parity: py=vighati_lagna
+export async function vighatiLagnaPyAsync(
+  jd: number, place: Place, _ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1, chartMethod = 1
+): Promise<[number, number]> {
+  return vighatiLagnaAsync(jd, place, divisionalChartFactor, chartMethod);
+}
+
+function parseDmsTimeStringToHours(s: string): number {
+  const clean = s.replace(/ AM| PM/g, '').trim();
+  const [h, m, sec] = clean.split(':').map((x) => parseInt(x, 10));
+  return (h ?? 0) + (m ?? 0) / 60 + (sec ?? 0) / 3600;
+}
+
+function normalizeDobInput(dob: DateLike): { year: number; month: number; day: number } {
+  if (Array.isArray(dob)) return { year: dob[0], month: dob[1], day: dob[2] };
+  return { year: dob.year, month: dob.month, day: dob.day };
+}
+
+function normalizeTobHours(tob: TimeLike): number {
+  if (Array.isArray(tob)) return (tob[0] ?? 0) + (tob[1] ?? 0) / 60 + (tob[2] ?? 0) / 3600;
+  return tob.hour + tob.minute / 60 + tob.second / 3600;
+}
+
+// @parity: py=upagraha_longitude
+export async function upagrahaLongitudePyAsync(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  planetIndex: number,
+  ayanamsaMode = 'LAHIRI',
+  divisionalChartFactor = 1,
+  upagrahaPart = 'middle'
+): Promise<[number, number]> {
+  _sweSetAyanamsaMode(ayanamsaMode);
+  const d = normalizeDobInput(dob);
+  const jdUtc = gregorianToJulianDay(d, { hour: 0, minute: 0, second: 0 });
+  const dayNumber = vaara(jdUtc);
+  let srise = parseDmsTimeStringToHours(formatHoursTo24Hms((await sunriseAsync(jdUtc, place)).localTime));
+  let sset = parseDmsTimeStringToHours(formatHoursTo24Hms((await sunsetAsync(jdUtc, place)).localTime));
+  let planetPart = DAY_RULERS[dayNumber]!.indexOf(planetIndex);
+  const tobHrs = normalizeTobHours(tob);
+  if (tobHrs < srise) {
+    sset = parseDmsTimeStringToHours(formatHoursTo24Hms((await sunsetAsync(jdUtc - 1, place)).localTime));
+    planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
+  }
+  if (tobHrs > sset) {
+    srise = parseDmsTimeStringToHours(formatHoursTo24Hms((await sunriseAsync(jdUtc + 1, place)).localTime));
+    planetPart = NIGHT_RULERS[dayNumber]!.indexOf(planetIndex);
+  }
+  const dayDur = Math.abs(sset - srise);
+  const onePart = dayDur / 8.0;
+  const planetStartTime = srise + planetPart * onePart;
+  const targetHrs = upagrahaPart.toLowerCase() === 'middle'
+    ? 0.5 * (planetStartTime + srise + (planetPart + 1) * onePart)
+    : planetStartTime;
+  const jdKaala = _julianDayNumber(d, {
+    hour: Math.floor(targetHrs),
+    minute: Math.floor((targetHrs % 1) * 60),
+    second: ((targetHrs * 3600) % 60),
+  });
+  const clong = await ascendantFullAsync(jdKaala, place);
+  const upagrahaLong = clong[0] * 30 + clong[1];
+  return dasavargaFromLong(upagrahaLong, divisionalChartFactor);
+}
+
+// @parity: py=kaala_longitude
+export async function kaalaLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 0, ayanamsaMode, divisionalChartFactor, 'middle');
+}
+
+// @parity: py=mrityu_longitude
+export async function mrityuLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 2, ayanamsaMode, divisionalChartFactor, 'middle');
+}
+
+// @parity: py=artha_praharaka_longitude
+export async function arthaPraharakaLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 3, ayanamsaMode, divisionalChartFactor, 'middle');
+}
+
+// @parity: py=yama_ghantaka_longitude
+export async function yamaGhantakaLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 4, ayanamsaMode, divisionalChartFactor, 'middle');
+}
+
+// @parity: py=gulika_longitude
+export async function gulikaLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 6, ayanamsaMode, divisionalChartFactor, 'begin');
+}
+
+// @parity: py=maandi_longitude
+export async function maandiLongitudePyAsync(
+  dob: DateLike, tob: TimeLike, place: Place,
+  ayanamsaMode = 'LAHIRI', divisionalChartFactor = 1
+): Promise<[number, number]> {
+  return upagrahaLongitudePyAsync(dob, tob, place, 6, ayanamsaMode, divisionalChartFactor, 'middle');
+}
+
+// @parity: py=tithi_using_inverse_lagrange
+export async function tithiUsingInverseLagrangeAsync(
+  jd: number, place: Place, tithiIndex = 1,
+  planet1: number = MOON, planet2: number = SUN, cycle = 1
+): Promise<number[]> {
+  return calculateTithiAsync(jd, place, tithiIndex, planet1, planet2, cycle);
+}
+
 
