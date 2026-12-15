@@ -344,25 +344,27 @@ describe('Pitru Dosha', () => {
   });
 
   it('should return false when no conditions are met', () => {
-    // Create positions where no pitru dosha conditions are satisfied
+    // Create positions where no pitru dosha conditions (including mutual drishti/associations) are satisfied.
+    // Mars(2=Gemini) and Saturn(11=Pisces) are in dual signs with no graha/raasi drishti or parivartana
+    // with Sun(3=Cancer), Moon(4=Leo), Rahu(6=Libra), or Ketu(0=Aries).
     const positions: PlanetPosition[] = [
       { planet: -1, rasi: 0, longitude: 15 }, // Lagna in Aries
       { planet: SUN, rasi: 3, longitude: 10 },     // Sun in Cancer (4th, not 9th)
       { planet: MOON, rasi: 4, longitude: 10 },    // Moon in Leo (5th, not 9th)
-      { planet: MARS, rasi: 1, longitude: 10 },    // Mars in Taurus
-      { planet: MERCURY, rasi: 2, longitude: 10 }, // Mercury in Gemini
+      { planet: MARS, rasi: 2, longitude: 10 },    // Mars in Gemini (dual sign)
+      { planet: MERCURY, rasi: 1, longitude: 10 }, // Mercury in Taurus
       { planet: JUPITER, rasi: 3, longitude: 20 }, // Jupiter in Cancer
       { planet: VENUS, rasi: 0, longitude: 10 },   // Venus in Aries
-      { planet: SATURN, rasi: 5, longitude: 10 },  // Saturn in Virgo (6th)
+      { planet: SATURN, rasi: 11, longitude: 10 }, // Saturn in Pisces (dual sign)
       { planet: RAHU, rasi: 6, longitude: 10 },    // Rahu in Libra (7th)
       { planet: KETU, rasi: 0, longitude: 10 },    // Ketu in Aries (1st)
     ];
     const [hasPitru] = pitruDosha(positions);
-    // Condition 3: Mars(1) or Saturn(5) same house as Sun(3)/Moon(4)/Rahu(6)/Ketu(0)? No.
+    // Condition 3: Mars(2) or Saturn(11) associated with Sun(3)/Moon(4)/Rahu(6)/Ketu(0)? No.
     // Condition 5: Sun(3) or Moon(4) conjunct Rahu(6) or Ketu(0)? No.
     // Condition 1: Sun(3)/Moon(4)/Rahu(6) in 9th (rasi 8)? No.
     // Condition 2: Ketu(0) in 4th (rasi 3)? No.
-    // Condition 4: 2+ of Mercury(2)/Venus(0)/Rahu(6) in same house among houses 2,5,9,12 from Lagna? No.
+    // Condition 4: 2+ of Mercury(1)/Venus(0)/Rahu(6) in same house among houses 2,5,9,12 from Lagna? No.
     expect(hasPitru).toBe(false);
   });
 

@@ -32,6 +32,9 @@ jobs:
       - name: Run pytest (mirrored core parity + harness tests)
         run: pytest tests/test_core_parity.py parity-tools/harness/tests/ -v
 
+      - name: Run test_yogas.py
+        run: python src/jhora/tests/test_yogas.py
+
       - name: Run PVR book unit tests (all_unit_tests)
         run: |
           python -c "
@@ -132,11 +135,19 @@ jobs:
                   elif st == "error":
                       errors.append((d["python_target"], c["id"]))
 
-          print(f"Parity cases: ok={ok_cases}, diverges={len(diverging)}, error={len(errors)}")
+          missing_rationale = []
+          for fp in sorted(pathlib.Path("parity-tools/harness/fixtures").rglob("*.json")):
+              fx = json.loads(fp.read_text())
+              if fx.get("tolerance") and not fx.get("tolerance_rationale"):
+                  missing_rationale.append(str(fp))
+
+          print(f"Parity cases: ok={ok_cases}, diverges={len(diverging)}, error={len(errors)}, missing_rationale={len(missing_rationale)}")
           if diverging:
               failures.append(f"diverges={len(diverging)}: {diverging[:10]}")
           if errors:
               failures.append(f"errors={len(errors)}: {errors[:10]}")
+          if missing_rationale:
+              failures.append(f"missing_rationale={len(missing_rationale)}: {missing_rationale[:10]}")
 
           if failures:
               print("PARITY GATE FAILED:", "; ".join(failures), file=sys.stderr)

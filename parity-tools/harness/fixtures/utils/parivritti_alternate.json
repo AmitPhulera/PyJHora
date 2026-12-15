@@ -11,6 +11,13 @@
       "inputs": {
         "dcf": 1
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "dcf": 9
+      }
     }
   ]
 }

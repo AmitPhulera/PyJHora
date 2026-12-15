@@ -437,7 +437,6 @@ export { lookupFestivals, searchFestivals, getFestivalName, FESTIVAL_DATA } from
  *
  * @param festivalNameContains - Optional substring filter on English festival name
  */
-// @parity: py=get_festivals_of_the_day
 export function getFestivalsOfTheDay(
   jd: number,
   place: Place,
@@ -645,7 +644,8 @@ export function getFestivalPy(
   return out;
 }
 
-async function getFestivalsOfTheDayCsvPy(
+// @parity: py=get_festivals_of_the_day
+export async function getFestivalsOfTheDayCsvPy(
   jd: number,
   place: Place,
   festivalNameContains: string | null = null,

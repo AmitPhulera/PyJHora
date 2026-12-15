@@ -13,6 +13,15 @@
         "end_time_hrs": 20.5,
         "birth_time_hrs": 10.566666666666666
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "start_time_hrs": 6.0,
+        "end_time_hrs": 18.0,
+        "birth_time_hrs": 15.0
+      }
     }
   ]
 }

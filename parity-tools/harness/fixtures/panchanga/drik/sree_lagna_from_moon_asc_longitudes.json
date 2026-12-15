@@ -12,6 +12,14 @@
         "moon_longitude": 123.456,
         "ascendant_longitude": 290.0
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "moon_longitude": 135.956,
+        "ascendant_longitude": 290.0
+      }
     }
   ]
 }

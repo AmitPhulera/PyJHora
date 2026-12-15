@@ -504,7 +504,8 @@ export async function kalatramooladdhanaYogaFromJdPlace(jd: number, place: Place
 // @parity: py=kalpadruma_yoga_from_jd_place
 export async function kalpadrumaYogaFromJdPlace(jd: number, place: Place, divisionalChartFactor = 1): Promise<boolean> {
   const pp = await getPlanetPositions(jd, place, divisionalChartFactor);
-  return kalpadrumaYogaFromPlanetPositions(pp);
+  const ppNav = await getPlanetPositions(jd, place, 9);
+  return kalpadrumaYogaFromPlanetPositions(pp, ppNav);
 }
 
 // @parity: py=karma_malika_yoga_from_jd_place

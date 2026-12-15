@@ -11,6 +11,13 @@
       "inputs": {
         "lord": 0
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64 / alternate valid inputs)",
+      "inputs": {
+        "lord": 5
+      }
     }
   ]
 }

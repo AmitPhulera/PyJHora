@@ -26,6 +26,28 @@
         "planet1": 0,
         "planet2": 1
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "house_planet_dict": [
+          "2/3/5/6",
+          "",
+          "",
+          "",
+          "8",
+          "L",
+          "4",
+          "",
+          "",
+          "",
+          "1/7",
+          "0"
+        ],
+        "planet1": 2,
+        "planet2": 4
+      }
     }
   ]
 }

@@ -12,10 +12,18 @@
         "jd_utc": 2450424.9402777776,
         "planet": 0
       }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam_moon",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam, Moon ID=1)",
+      "inputs": {
+        "jd_utc": 2440681.013888889,
+        "planet": 1
+      }
     }
   ],
   "tolerance": {
-    "float_abs": 0.0001
+    "float_abs": 0.0005
   },
-  "tolerance_rationale": "Planet sidereal longitude. Sub-arcsecond ephemeris drift: Python uses FLG_SWIEPH (JPL files), TS WASM uses FLG_MOSEPH (Moshier theory). Discrete indices match exactly."
+  "tolerance_rationale": "Planet sidereal longitude: 1970 Moon drift between FLG_SWIEPH (JPL, Python) and FLG_MOSEPH (Moshier, WASM) is ~0.0003 deg (~1.1 arcsec)."
 }

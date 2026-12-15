@@ -1,6 +1,6 @@
 {
   "python_target": "jhora.panchanga.vratha.get_festivals_of_the_day",
-  "typescript_target": "@/core/panchanga/vratha::getFestivalsOfTheDay",
+  "typescript_target": "@/core/panchanga/vratha::getFestivalsOfTheDayCsvPy",
   "setup": {
     "ayanamsa": "LAHIRI"
   },
@@ -16,6 +16,22 @@
             "name": "Chennai",
             "latitude": 13.0878,
             "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "ref_chart_1970_machilipatnam",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "jd": 2440681.2430555555,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.25,
+            "longitude": 81.2,
             "timezone": 5.5
           }
         }

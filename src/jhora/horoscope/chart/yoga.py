@@ -3642,7 +3642,7 @@ def _makuta_yoga_calculation(chart_1d=None, planet_positions=None, natural_benef
     
     # Handle Benefics via template
     if natural_benefics is None:
-        _nb = const.natural_benefics
+        _nb = list(const.natural_benefics)
         if _is_mercury_benefic(chart_1d): _nb.append(const.MERCURY_ID)
     else:
         _nb = list(natural_benefics)
@@ -4788,7 +4788,7 @@ def _kalanidhi_yoga_calculation(chart_1d=None, planet_positions=None):
     # 3. Resolve Influence: Mercury (3) and Venus (5)
     # Check for Conjunction (Joined)
     is_mercury_joined = (planet_to_house_map.get(const.MERCURY_ID) == jupiter_house)
-    is_venus_joined = (planet_to_house_map.get(const.JUPITER_ID) == jupiter_house)
+    is_venus_joined = (planet_to_house_map.get(const.VENUS_ID) == jupiter_house)
     
     # Check for Aspect (Aspected by)
     # Using house.aspected_planets_of_the_planet for Graha Drishti
@@ -4804,7 +4804,7 @@ def _kalanidhi_yoga_calculation(chart_1d=None, planet_positions=None):
 
     # 4. Swakshetra Check: Jupiter in sign of Mercury (2,5) or Venus (1,6)
     jupiter_sign_owner = int(house.house_owner(chart_1d, jupiter_house))
-    is_in_mercury_or_venus_sign = jupiter_sign_owner in [const.MERCURY_ID, const.JUPITER_ID]
+    is_in_mercury_or_venus_sign = jupiter_sign_owner in [const.MERCURY_ID, const.VENUS_ID]
 
     # BVR nuance: If Jupiter is conjoined with both Mercury and Venus in 2nd/5th, 
     # it satisfies the core strength of Kalanidhi even if the Rasi owner is different.
@@ -6766,8 +6766,8 @@ def asatyavadi_yoga_from_jd_place(jd, place):
     """
     from jhora.horoscope.chart import charts
     planet_positions = charts.divisional_chart(jd, place, divisional_chart_factor=1)
-    _nb = charts.benefics(jd, place)
-    return asatyavadi_yoga_from_planet_positions(planet_positions, natural_malefics=_nb)
+    _nm = charts.malefics(jd, place)
+    return asatyavadi_yoga_from_planet_positions(planet_positions, natural_malefics=_nm)
 def _jada_yoga_calculation(chart_1d=None, planet_positions=None, natural_malefics=None, mandi_house=None):
     # Determine p_to_h and lord using the required template
     if planet_positions is not None:

@@ -1785,7 +1785,12 @@ export const mahabhagyaYogaFromPlanetPositions = (
 ): boolean =>
   mahabhagyaYoga(planetPositionsToChart(positions), gender, isDayBirth);
 
-/** Kahala Yoga from planet positions */
+/** Kaahala Yoga from planet positions (4th lord & Jupiter in mutual quadrants, L1 strong) */
+// @parity: py=kaahala_yoga_from_planet_positions
+export const kaahalaYogaFromPlanetPositions = (positions: PlanetPosition[]): boolean =>
+  kaahalaYoga(planetPositionsToChart(positions), positions);
+
+/** Kahala Yoga from planet positions (4th & 9th lords in mutual quadrants, L1 in kendra/trine) */
 // @parity: py=kahala_yoga_from_planet_positions
 export const kahalaYogaFromPlanetPositions = (positions: PlanetPosition[]): boolean =>
   kahalaYoga(planetPositionsToChart(positions), positions);
@@ -1935,10 +1940,10 @@ export const vasumathiYoga = (chart: HouseChart): boolean => {
 // ============================================================================
 
 /**
- * Kahala Yoga: 4th lord and Jupiter in mutual quadrants, Lagna lord strong
+ * Kaahala Yoga: 4th lord and Jupiter in mutual quadrants, Lagna lord strong
  */
 // @parity: py=kaahala_yoga
-export const kahalaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boolean => {
+export const kaahalaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boolean => {
   // Kaahala Yoga (Python yoga.py):
   // (1) 4th lord and Jupiter in mutual quadrants (Python checks str(l4) in [chart_1d[a] for a in quadrants(jup)])
   // (2) Lagna lord is strong in asc_house (include_neutral_samam=True)
@@ -1959,6 +1964,36 @@ export const kahalaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boo
 
   const ky2 = isPlanetStrong(lagnaLord, ascHouse, true);
   return ky1 && ky2;
+};
+
+/**
+ * Kahala Yoga: 4th lord and 9th lord in mutual quadrants, and Lagna lord in Kendra or Trine.
+ * Mirrors Python yoga._kahala_yoga_calculation.
+ */
+// @parity: py=kahala_yoga
+export const kahalaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boolean => {
+  const pToH = getPlanetToHouseDict(chart);
+  const ascHouse = h(pToH, ASCENDANT_SYMBOL);
+
+  const l1 = positions
+    ? getHouseOwnerFromPlanetPositions(positions, ascHouse)
+    : getHouseOwnerFromChart(chart, ascHouse);
+  const h4 = (ascHouse + HOUSE_4) % 12;
+  const l4 = positions
+    ? getHouseOwnerFromPlanetPositions(positions, h4)
+    : getHouseOwnerFromChart(chart, h4);
+  const h9 = (ascHouse + HOUSE_9) % 12;
+  const l9 = positions
+    ? getHouseOwnerFromPlanetPositions(positions, h9)
+    : getHouseOwnerFromChart(chart, h9);
+
+  // L1 must be in Kendra or Trine from Lagna
+  const strongHouses = [...getQuadrants(ascHouse), ...getTrines(ascHouse)];
+  if (!strongHouses.includes(h(pToH, l1))) return false;
+
+  // L4 and L9 in mutual Kendras (0, 3, 6, 9 signs apart)
+  const relPos = ((h(pToH, l9) - h(pToH, l4)) % 12 + 12) % 12;
+  return relPos === HOUSE_1 || relPos === HOUSE_4 || relPos === HOUSE_7 || relPos === HOUSE_10;
 };
 
 // ============================================================================
@@ -2218,15 +2253,20 @@ export const chaamaraYogaFromPlanetPositions = (positions: PlanetPosition[]): bo
  * Path 2: Lagna lord & 10th lord together in a movable sign AND 9th lord strong.
  */
 // @parity: py=sankha_yoga
-export const sankhaYoga = (chart: HouseChart): boolean => {
+export const sankhaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boolean => {
   const pToH = getPlanetToHouseDict(chart);
   const ascHouse = h(pToH, ASCENDANT_SYMBOL);
 
-  const lagnaLord = getLordOfSign(ascHouse);
-  const fifthLord = getLordOfSign((ascHouse + HOUSE_5) % 12);
-  const sixthLord = getLordOfSign((ascHouse + HOUSE_6) % 12);
-  const ninthLord = getLordOfSign((ascHouse + HOUSE_9) % 12);
-  const tenthLord = getLordOfSign((ascHouse + HOUSE_10) % 12);
+  const owner = (houseIdx: number): number =>
+    positions
+      ? getHouseOwnerFromPlanetPositions(positions, houseIdx)
+      : getHouseOwnerFromChart(chart, houseIdx);
+
+  const lagnaLord = owner(ascHouse);
+  const fifthLord = owner((ascHouse + HOUSE_5) % 12);
+  const sixthLord = owner((ascHouse + HOUSE_6) % 12);
+  const ninthLord = owner((ascHouse + HOUSE_9) % 12);
+  const tenthLord = owner((ascHouse + HOUSE_10) % 12);
 
   // Path 1
   const lagnaLordHouse = h(pToH, lagnaLord);
@@ -2252,7 +2292,7 @@ export const sankhaYoga = (chart: HouseChart): boolean => {
 
 // @parity: py=sankha_yoga_from_planet_positions
 export const sankhaYogaFromPlanetPositions = (positions: PlanetPosition[]): boolean =>
-  sankhaYoga(planetPositionsToChart(positions));
+  sankhaYoga(planetPositionsToChart(positions), positions);
 
 /**
  * Khadga Yoga: 2nd lord in 9th house, 9th lord in 2nd house (mutual exchange),
@@ -2462,7 +2502,7 @@ export const bheriYogaFromPlanetPositions = (positions: PlanetPosition[]): boole
 
 /** Mridanga Yoga: Planets in own/exalted in quadrants AND trines, lagna lord strong */
 // @parity: py=mridanga_yoga
-export const mridangaYoga = (chart: HouseChart): boolean => {
+export const mridangaYoga = (chart: HouseChart, positions?: PlanetPosition[]): boolean => {
   const pToH = getPlanetToHouseDict(chart);
   const ascHouse = h(pToH, ASCENDANT_SYMBOL);
   const quads = getQuadrants(ascHouse);
@@ -2477,14 +2517,16 @@ export const mridangaYoga = (chart: HouseChart): boolean => {
     return trns.includes(pHouse) && (HOUSE_STRENGTHS_OF_PLANETS[p]?.[pHouse] ?? 0) > STRENGTH_FRIEND;
   });
 
-  const lagnaLord = getLordOfSign(ascHouse);
+  const lagnaLord = positions
+    ? getHouseOwnerFromPlanetPositions(positions, ascHouse)
+    : getHouseOwnerFromChart(chart, ascHouse);
   const llStrong = (HOUSE_STRENGTHS_OF_PLANETS[lagnaLord]?.[h(pToH, lagnaLord)] ?? 0) > STRENGTH_FRIEND;
 
   return ownExaltedInQuad && ownExaltedInTrine && llStrong;
 };
 // @parity: py=mridanga_yoga_from_planet_positions
 export const mridangaYogaFromPlanetPositions = (positions: PlanetPosition[]): boolean =>
-  mridangaYoga(planetPositionsToChart(positions));
+  mridangaYoga(planetPositionsToChart(positions), positions);
 
 // ============================================================================
 // SREENAATHA YOGA
@@ -3793,29 +3835,66 @@ export const garudaYogaFromPlanetPositions = (
 
 /** Kalpadruma Yoga (simplified): dispositor chain from lagna lord in kendra/trikona or exalted */
 // @parity: py=kalpadruma_yoga
-export const kalpadrumaYoga = (chart: HouseChart): boolean => {
-  const pToH = getPlanetToHouseDict(chart);
-  const ascHouse = h(pToH, ASCENDANT_SYMBOL);
+export const kalpadrumaYoga = (
+  chartRasi: HouseChart,
+  chartNavamsa?: HouseChart,
+  positionsRasi?: PlanetPosition[],
+  positionsNavamsa?: PlanetPosition[]
+): boolean => {
+  const pToHRasi = getPlanetToHouseDict(chartRasi);
+  const ascHouseRasi = h(pToHRasi, ASCENDANT_SYMBOL);
 
-  const lagnaLord = getLordOfSign(ascHouse);
-  const disp1 = getLordOfSign(h(pToH, lagnaLord));
-  const disp2 = getLordOfSign(h(pToH, disp1));
+  const ownerRasi = (houseIdx: number): number =>
+    positionsRasi
+      ? getHouseOwnerFromPlanetPositions(positionsRasi, houseIdx)
+      : getHouseOwnerFromChart(chartRasi, houseIdx);
 
-  const favorable = new Set([...getQuadrants(ascHouse), ...getTrines(ascHouse)]);
+  const lagnaLord = ownerRasi(ascHouseRasi);
+  const disp1 = ownerRasi(h(pToHRasi, lagnaLord));
+  const disp2 = ownerRasi(h(pToHRasi, disp1));
 
-  const isWellPlaced = (p: number): boolean => {
-    const pHouse = h(pToH, p);
+  const favorableRasi = new Set([...getQuadrants(ascHouseRasi), ...getTrines(ascHouseRasi)]);
+
+  const isWellPlaced = (
+    p: number,
+    pToHMap: Record<number | string, number>,
+    favorable: Set<number>
+  ): boolean => {
+    const pHouse = h(pToHMap, p);
     return (
       favorable.has(pHouse) ||
       (HOUSE_STRENGTHS_OF_PLANETS[p]?.[pHouse] ?? 0) >= STRENGTH_EXALTED
     );
   };
 
-  return [lagnaLord, disp1, disp2].every(isWellPlaced);
+  if (!chartNavamsa) {
+    return [lagnaLord, disp1, disp2].every((p) => isWellPlaced(p, pToHRasi, favorableRasi));
+  }
+
+  const pToHNav = getPlanetToHouseDict(chartNavamsa);
+  const ascHouseNav = h(pToHNav, ASCENDANT_SYMBOL);
+  const disp3 = positionsNavamsa
+    ? getHouseOwnerFromPlanetPositions(positionsNavamsa, h(pToHNav, disp1))
+    : getHouseOwnerFromChart(chartNavamsa, h(pToHNav, disp1));
+
+  const allFour = [lagnaLord, disp1, disp2, disp3];
+  const favorableNav = new Set([...getQuadrants(ascHouseNav), ...getTrines(ascHouseNav)]);
+
+  const condRasi = allFour.every((p) => isWellPlaced(p, pToHRasi, favorableRasi));
+  const condNav = allFour.every((p) => isWellPlaced(p, pToHNav, favorableNav));
+  return condRasi && condNav;
 };
 // @parity: py=kalpadruma_yoga_from_planet_positions
-export const kalpadrumaYogaFromPlanetPositions = (positions: PlanetPosition[]): boolean =>
-  kalpadrumaYoga(planetPositionsToChart(positions));
+export const kalpadrumaYogaFromPlanetPositions = (
+  positionsRasi: PlanetPosition[],
+  positionsNavamsa?: PlanetPosition[]
+): boolean =>
+  kalpadrumaYoga(
+    planetPositionsToChart(positionsRasi),
+    positionsNavamsa ? planetPositionsToChart(positionsNavamsa) : undefined,
+    positionsRasi,
+    positionsNavamsa
+  );
 
 // ============================================================================
 // BHAARATHI YOGA (requires navamsa - simplified single-chart stub)
@@ -5133,9 +5212,6 @@ export const sreenathaYogaFromPlanetPositions = sreenataYogaFromPlanetPositions;
 export const vanchanaChoraBheethiYoga = vanchanaChoraYoga;
 // @parity: py=vanchana_chora_bheethi_yoga_from_planet_positions
 export const vanchanaChoraBheethiYogaFromPlanetPositions = vanchanaChoraYogaFromPlanetPositions;
-// @parity: py=kaahala_yoga
-export const kaahalaYoga = kahalaYoga;
-export const kaahalaYogaFromPlanetPositions = kahalaYogaFromPlanetPositions;
 
 // ============================================================================
 // YOGA FUNCTION REGISTRY (maps Python snake_case names to TS functions)

@@ -263,7 +263,7 @@ def get_raja_yoga_pairs(house_to_planet_list):
     lq = set(lords_of_quadrants(house_to_planet_list,asc_house))
     lt = set(lords_of_trines(house_to_planet_list,asc_house))
     possible_pairs =  [(q,l) for i,q in enumerate(lq) for j,l in enumerate(lt) if q !=l and (q,l)!=(l,q)]
-    possible_pairs = list(set(tuple(sorted(x)) for x in possible_pairs))
+    possible_pairs = sorted(set(tuple(sorted(x)) for x in possible_pairs))
     #print('possible_pairs',possible_pairs)
     raja_yoga_pairs = []
     for p1,p2 in possible_pairs:
@@ -288,7 +288,7 @@ def get_raja_yoga_pairs_from_planet_positions(planet_positions):
     lq = set(lords_of_quadrants_from_planet_positions(planet_positions,asc_house))
     lt = set(lords_of_trines_from_planet_positions(planet_positions,asc_house))
     possible_pairs =  [(q,l) for i,q in enumerate(lq) for j,l in enumerate(lt) if q !=l and (q,l)!=(l,q)]
-    possible_pairs = list(set(tuple(sorted(x)) for x in possible_pairs))
+    possible_pairs = sorted(set(tuple(sorted(x)) for x in possible_pairs))
     #print('possible_pairs',possible_pairs)
     raja_yoga_pairs = []
     for p1,p2 in possible_pairs:

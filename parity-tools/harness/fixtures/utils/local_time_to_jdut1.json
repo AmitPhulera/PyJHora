@@ -13,6 +13,19 @@
         "seconds": 0,
         "timezone": 5.5
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "year": 1970,
+        "month": 4,
+        "day": 4,
+        "hour": 17,
+        "minutes": 50,
+        "seconds": 0,
+        "timezone": 5.5
+      }
     }
   ],
   "tolerance": {

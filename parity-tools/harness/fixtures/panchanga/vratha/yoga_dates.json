@@ -38,6 +38,41 @@
         ],
         "tag_y": "srartha"
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64: 1970-04-04 17:50 Machilipatnam / alternate inputs)",
+      "inputs": {
+        "panchanga_place": {
+          "__type": "Place",
+          "value": {
+            "name": "New Delhi",
+            "latitude": 28.6139,
+            "longitude": 77.209,
+            "timezone": 5.5
+          }
+        },
+        "panchanga_start_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 6,
+            "day": 1
+          }
+        },
+        "panchanga_end_date": {
+          "__type": "Date",
+          "value": {
+            "year": 2024,
+            "month": 6,
+            "day": 30
+          }
+        },
+        "yoga_index_list": [
+          17
+        ],
+        "tag_y": "srartha"
+      }
     }
   ],
   "tolerance": {

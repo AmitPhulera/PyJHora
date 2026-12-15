@@ -1099,7 +1099,10 @@ export function planetsInRetrograde(jd: number, place: Place): number[] {
     const serrPtr = SweModule._malloc(256);
 
     try {
-      for (let p = 2; p <= 6; p++) { // Mars through Saturn
+      // Mars through Saturn, plus outer planets Uranus(9), Neptune(10), Pluto(11)
+      // matching Python drik._sideral_planet_list (with _INCLUDE_URANUS_TO_PLUTO = True)
+      const checkPlanets = [2, 3, 4, 5, 6, 9, 10, 11];
+      for (const p of checkPlanets) {
         const sweIndex = PYJHORA_TO_SWE[p]!;
         SweModule.ccall(
           'swe_calc_ut', 'number',

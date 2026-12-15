@@ -24,6 +24,26 @@
           "6/8"
         ]
       }
+    },
+    {
+      "id": "case_2_alt",
+      "description": "Second distinct parity case (Chart 64 / alternate valid inputs)",
+      "inputs": {
+        "chart": [
+          "2/3/5/6",
+          "",
+          "",
+          "",
+          "8",
+          "L",
+          "4",
+          "",
+          "",
+          "",
+          "1/7",
+          "0"
+        ]
+      }
     }
   ]
 }
