@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.tithi_ashtottari.ashtottari_next_adhipati",
+  "typescript_target": "@/core/dhasa/graha/tithi-ashtottari::ashtottariNextAdhipatiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "sun_fwd",
+      "inputs": {
+        "lord": 0,
+        "dirn": 1
+      }
+    },
+    {
+      "id": "venus_fwd_wrap",
+      "inputs": {
+        "lord": 5,
+        "dirn": 1
+      }
+    },
+    {
+      "id": "sun_bwd_wrap",
+      "inputs": {
+        "lord": 0,
+        "dirn": -1
+      }
+    }
+  ]
+}

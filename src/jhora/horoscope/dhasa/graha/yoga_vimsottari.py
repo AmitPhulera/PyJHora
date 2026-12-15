@@ -29,16 +29,19 @@ vimsottari_dict = { 8:[(3,12,21), 7], 5: [(4,13,22),20], 0:[(5,14,23), 6], 1:[(6
                    7:[(8,17,26), 18], 4:[(9,18,27), 16], 6:[(1,10,19), 19], 3:[(2,11,20), 17] }
 human_life_span_for_vimsottari_dhasa = const.human_life_span_for_vimsottari_dhasa
 ### --- Vimoshatari functions
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::vimsottariAdhipathiPy
 def vimsottari_adhipathi(yoga_index):
     for key,(yoga_list,durn) in vimsottari_dict.items():
         if yoga_index in yoga_list:
             return key,durn 
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::vimsottariNextAdhipatiPy
 def vimsottari_next_adhipati(lord,dirn=1):
     """Returns next guy after `lord` in the adhipati_list"""
     current = const.vimsottari_adhipati_list.index(lord)
     next_index = (current + dirn) % len(const.vimsottari_adhipati_list)
     return const.vimsottari_adhipati_list[next_index]
 
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::vimsottariDashaStartDatePy
 def vimsottari_dasha_start_date(jd,place):
     """Returns the start date of the mahadasa which occured on or before `jd`"""
     _,_,_,birth_time_hrs = utils.jd_to_gregorian(jd)
@@ -51,6 +54,7 @@ def vimsottari_dasha_start_date(jd,place):
     #print('lord,res,period_elapsed,start_date',lord,res,period_elapsed,utils.jd_to_gregorian(start_date))
     return [lord, start_jd]
 
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::vimsottariMahadasaPy
 def vimsottari_mahadasa(jdut1,place):
     """List all mahadashas and their start dates"""
     lord, start_date = vimsottari_dasha_start_date(jdut1,place)
@@ -90,8 +94,8 @@ def _vimsottari_antara(maha_lord, bhukti_lord, start_date):
     retval = Dict()
     for _ in range(9):
         retval[lord] = start_date
-        factor = vimsottari_dict[lord] * (vimsottari_dict[maha_lord] / human_life_span_for_vimsottari_dhasa)
-        factor *= (vimsottari_dict[bhukti_lord] / human_life_span_for_vimsottari_dhasa)
+        factor = vimsottari_dict[lord][1] * (vimsottari_dict[maha_lord][1] / human_life_span_for_vimsottari_dhasa)
+        factor *= (vimsottari_dict[bhukti_lord][1] / human_life_span_for_vimsottari_dhasa)
         start_date += factor * sidereal_year
         lord = vimsottari_next_adhipati(lord)
 
@@ -106,7 +110,7 @@ def _where_occurs(jd, some_dict):
         if some_dict[key] < jd: return key
 
 
-# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::computeVimsottariAntaraFrom
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::computeVimsottariAntaraFromPy
 def compute_vimsottari_antara_from(jd, mahadashas):
     """Returns antaradasha within which given `jd` falls"""
     # Find mahadasa where this JD falls
@@ -120,6 +124,7 @@ def compute_vimsottari_antara_from(jd, mahadashas):
     antara = _vimsottari_antara(i, j, bhuktis[j])
     return (i, j, antara)
 
+# @parity: ts=@/core/dhasa/graha/yoga-vimsottari::getDhasaBhukthiPy
 def get_dhasa_bhukthi(jd,place,use_tribhagi_variation=False,antardhasa_option=1):
     """
         provides Yoga Vimsottari dhasa bhukthi for a given date in julian day (includes birth time)

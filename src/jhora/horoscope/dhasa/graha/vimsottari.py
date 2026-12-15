@@ -26,6 +26,7 @@ from collections import OrderedDict as Dict
 from jhora import const,utils
 from jhora.panchanga import drik
 year_duration = const.sidereal_year #const.tropical_year #  # some say 360 days, others 365.25 or 365.2563 etc
+# @parity: ts=@/core/dhasa/graha/vimsottari::getVimsottariAdhipati
 vimsottari_adhipati = lambda nak,seed_star=3: const.vimsottari_adhipati_list[(nak-seed_star+3) % (len(const.vimsottari_adhipati_list))]
 vimsottari_dict = const.vimsottari_dict
 human_life_span_for_vimsottari_dhasa = const.human_life_span_for_vimsottari_dhasa
@@ -150,6 +151,7 @@ def _where_occurs(jd, some_dict):
         if some_dict[key] < jd: return key
 
 
+# @parity: ts=@/core/dhasa/graha/vimsottari::computeVimsottariAntaraFromPy
 def compute_vimsottari_antara_from(jd, mahadashas):
     """Returns antaradasha within which given `jd` falls"""
     # Find mahadasa where this JD falls
@@ -163,6 +165,7 @@ def compute_vimsottari_antara_from(jd, mahadashas):
     antara = _vimsottari_antara(i, j, bhuktis[j])
     return (i, j, antara)
 
+# @parity: ts=@/core/dhasa/graha/vimsottari::getVimsottariDhasaBhukthiPy
 def get_vimsottari_dhasa_bhukthi(jd,place,star_position_from_moon=1,use_tribhagi_variation=False,
                                  use_rasi_bhukthi_variation=False, include_antardhasa=True,
                                  divisional_chart_factor=1,chart_method=1,seed_star=3,antardhasa_option=1,

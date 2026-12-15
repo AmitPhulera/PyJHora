@@ -38,6 +38,7 @@ import {
   latthaStarsPlanets,
   solarUpagrahaLongitudes,
   specialPlanetLongitudesAsync,
+  specialPlanetLongitudesMixedChartAsync,
   varnadaLagnaMixedChart,
   varnadaLagnaAsync,
   vimsopakaDhasavargaOfPlanets,
@@ -85,7 +86,18 @@ import {
   bhaavaMadhyaNew,
   ascendant as drikAscendant,
   planetaryPositions as drikPlanetaryPositions,
+  nextSolarDate,
+  horaLagnaMixedChart,
+  bhavaLagnaMixedChart,
+  ghatiLagnaMixedChart,
+  vighatiLagnaMixedChart,
+  sreeLagnaMixedChart,
+  pranapadaLagnaMixedChart,
+  induLagnaMixedChart,
+  bhriguBindhuLagnaMixedChart,
+  kundaLagnaMixedChart,
 } from '../panchanga/drik';
+import * as sahamMod from './saham';
 import {
   julianDayNumber,
 } from '../utils/julian';
@@ -100,6 +112,7 @@ import {
   SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
   PLANET_NAMES_EN,
   RASI_NAMES_EN,
+  NAKSHATRA_NAMES_EN,
   DIVISION_CHART_FACTORS,
   RETROGADE_SYMBOL,
   ASCENDANT_SYMBOL,
@@ -1119,6 +1132,227 @@ export class Horoscope {
 
     return { horoscopeInfo, horoscopeCharts, ascendantHouses };
   }
+
+  /**
+   * Look up 0-based divisional chart index by chart key (e.g. 'D1', 'D9', 'rasi', 'navamsa').
+   * Python: get_horoscope_chart_counter(chart_key)
+   */
+  getHoroscopeChartCounter(chartKey: string): number {
+    const keyUpper = chartKey.toUpperCase();
+    const idx = DIVISION_CHART_FACTORS.findIndex(
+      (f) => `D${f}` === keyUpper || String(f) === keyUpper,
+    );
+    if (idx >= 0) return idx;
+    const lower = chartKey.toLowerCase();
+    const nameMap: Record<string, number> = {
+      rasi: 0, raasi: 0, hora: 1, drekkana: 2, chaturthamsa: 3, panchamsa: 4,
+      shashthamsa: 5, saptamsa: 6, ashtamsa: 7, navamsa: 8, dasamsa: 9,
+      rudramsa: 10, dwadasamsa: 11, shodasamsa: 12, vimsamsa: 13, chaturvimsamsa: 14,
+      nakshatramsa: 15, trimsamsa: 16, khavedamsa: 17, akshavedamsa: 18,
+      shashtyamsa: 19, nava_navamsa: 20, ashtottaramsa: 21, dwadas_dwadasamsa: 22,
+    };
+    return nameMap[lower] ?? 0;
+  }
+
+  /**
+   * Get special planets (upagrahas) for a mixed divisional chart.
+   * Python: get_special_planets_for_mixed_chart(jd, place, vf1, cm1, vf2, cm2)
+   */
+  async getSpecialPlanetsForMixedChart(
+    vargaFactor1: number = 1,
+    chartMethod1: number = 1,
+    vargaFactor2: number = 1,
+    chartMethod2: number = 1,
+  ): Promise<Record<string, string[]>> {
+    const spl = await specialPlanetLongitudesMixedChartAsync(
+      this.date,
+      this.time,
+      this.place,
+      vargaFactor1,
+      chartMethod1,
+      vargaFactor2,
+      chartMethod2,
+    );
+    const chart: string[] = Array(12).fill('');
+    for (const [abbrev, [rasi]] of spl) {
+      if (rasi >= 0 && rasi < 12) {
+        chart[rasi] += abbrev + '\n';
+      }
+    }
+    return { Upagraha: chart };
+  }
+
+  /**
+   * Get special lagnas (HL, BL, GL, VL, SL, PP, IL, BB, KL, VaL) for a mixed divisional chart.
+   * Python: get_special_lagnas_for_mixed_chart(jd, place, vf1, cm1, vf2, cm2)
+   */
+  getSpecialLagnasForMixedChart(
+    vargaFactor1: number = 1,
+    chartMethod1: number = 1,
+    vargaFactor2: number = 1,
+    chartMethod2: number = 1,
+  ): Record<string, string[]> {
+    const chart: string[] = Array(12).fill('');
+    const entries: Array<[string, [number, number]]> = [
+      ['HL', horaLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['BL', bhavaLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['GL', ghatiLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['VL', vighatiLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['SL', sreeLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['PP', pranapadaLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['IL', induLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['BB', bhriguBindhuLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['KL', kundaLagnaMixedChart(this.julianDay, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+      ['VaL', varnadaLagnaMixedChart(this.date, this.time, this.place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2)],
+    ];
+    for (const [label, [rasi]] of entries) {
+      if (rasi >= 0 && rasi < 12) {
+        chart[rasi] += label + '\n';
+      }
+    }
+    return { 'Special Lagnas': chart };
+  }
+
+  /**
+   * Alias matching Python Horoscope.get_sphutas_for_chart.
+   */
+  getSphutasForChart(
+    divisionalChartFactor: number = 1,
+    chartMethod: number = 1,
+  ): Record<string, string[]> {
+    return this.getSphutas(divisionalChartFactor, chartMethod);
+  }
+
+  /**
+   * Alias matching Python Horoscope.get_sphutas_for_mixed_chart.
+   */
+  getSphutasForMixedChart(
+    vargaFactor1: number = 1,
+    chartMethod1: number = 1,
+    vargaFactor2: number = 1,
+    chartMethod2: number = 1,
+  ): Record<string, string[]> {
+    return this.getSphutas_mixed(vargaFactor1, chartMethod1, vargaFactor2, chartMethod2);
+  }
+
+  /**
+   * Get formatted Yogi, Avayogi, and Sahayogi info for a divisional chart.
+   * Python: get_ava_saha_yoga_info_for_chart(...)
+   */
+  getAvaSahaYogaInfoForChart(
+    divisionalChartFactor: number = 1,
+    chartMethod: number = 1,
+  ): Record<string, string> {
+    const positions = this.getDivisionalChartPositions(divisionalChartFactor, chartMethod);
+    const ySph = yogiSphuta(positions);
+    const yNak = nakshatraPada(ySph.rasi * 30 + ySph.longitude);
+    const yLord = findNakshatraLord(yNak[0]);
+    const sahaLord = getLordOfSign(ySph.rasi);
+    const aSph = avayogiSphuta(positions);
+    const aNak = nakshatraPada(aSph.rasi * 30 + aSph.longitude);
+    const aLord = findNakshatraLord(aNak[0]);
+    const text = [
+      `Yogi Sphuta Raasi:${RASI_NAMES_EN[ySph.rasi]} Longitude:${toDmsString(ySph.longitude)}`,
+      `Yogi Sphuta Nakshatra:${NAKSHATRA_NAMES_EN[yNak[0] - 1] ?? ''}`,
+      `Yogi Sphuta Planet:${yLord !== undefined ? (PLANET_NAMES_EN[yLord] ?? '') : ''}`,
+      `Sahayogi Planet:${PLANET_NAMES_EN[sahaLord] ?? ''}`,
+      `Avayogi Sphuta Raasi:${RASI_NAMES_EN[aSph.rasi]} Longitude:${toDmsString(aSph.longitude)}`,
+      `Avayogi Sphuta Nakshatra:${NAKSHATRA_NAMES_EN[aNak[0] - 1] ?? ''}`,
+      `Avayogi Sphuta Planet:${aLord !== undefined ? (PLANET_NAMES_EN[aLord] ?? '') : ''}`,
+    ].join('<br>');
+    return { 'Yogi Sphuta, Avayogi Sphuta, Sahayogi': text };
+  }
+
+  /**
+   * Get formatted Yogi, Avayogi, and Sahayogi info for a mixed divisional chart.
+   * Python: get_ava_saha_yoga_for_mixed_chart(...)
+   */
+  getAvaSahaYogaForMixedChart(
+    vargaFactor1: number = 1,
+    chartMethod1: number = 1,
+    vargaFactor2: number = 1,
+    chartMethod2: number = 1,
+  ): Record<string, string> {
+    const positions = this.getMixedChartPositions(vargaFactor1, chartMethod1, vargaFactor2, chartMethod2);
+    const ySph = yogiSphuta(positions);
+    const yNak = nakshatraPada(ySph.rasi * 30 + ySph.longitude);
+    const yLord = findNakshatraLord(yNak[0]);
+    const sahaLord = getLordOfSign(ySph.rasi);
+    const aSph = avayogiSphuta(positions);
+    const aNak = nakshatraPada(aSph.rasi * 30 + aSph.longitude);
+    const aLord = findNakshatraLord(aNak[0]);
+    const text = [
+      `Yogi Sphuta Raasi:${RASI_NAMES_EN[ySph.rasi]} Longitude:${toDmsString(ySph.longitude)}`,
+      `Yogi Sphuta Nakshatra:${NAKSHATRA_NAMES_EN[yNak[0] - 1] ?? ''}`,
+      `Yogi Sphuta Planet:${yLord !== undefined ? (PLANET_NAMES_EN[yLord] ?? '') : ''}`,
+      `Sahayogi Planet:${PLANET_NAMES_EN[sahaLord] ?? ''}`,
+      `Avayogi Sphuta Raasi:${RASI_NAMES_EN[aSph.rasi]} Longitude:${toDmsString(aSph.longitude)}`,
+      `Avayogi Sphuta Nakshatra:${NAKSHATRA_NAMES_EN[aNak[0] - 1] ?? ''}`,
+      `Avayogi Sphuta Planet:${aLord !== undefined ? (PLANET_NAMES_EN[aLord] ?? '') : ''}`,
+    ].join('<br>');
+    return { 'Yogi Sphuta, Avayogi Sphuta, Sahayogi': text };
+  }
+
+  /**
+   * Compute all 36 Tajaka Sahams for the given or current D1 planet positions.
+   * Python: get_sahams(planet_positions)
+   */
+  getSahams(
+    positions?: PlanetPosition[],
+  ): [Record<string, string[]>, Record<string, string>] {
+    const pos = positions ?? this.getD1Positions();
+    const sahamPp: sahamMod.SahamPlanetPositions = pos.map((p) => [
+      p.planet === -1 ? ASCENDANT_SYMBOL : p.planet,
+      [p.rasi, p.longitude],
+    ]);
+    const sahamList: Array<[string, string, (pp: sahamMod.SahamPlanetPositions) => number]> = [
+      ['Punya', 'Pn', sahamMod.punyaSaham],
+      ['Vidya', 'Vd', sahamMod.vidyaSaham],
+      ['Yasas', 'Ys', sahamMod.yasasSaham],
+      ['Mitra', 'Mt', sahamMod.mitraSaham],
+      ['Mahatmya', 'Mh', sahamMod.mahatmyaSaham],
+      ['Asha', 'As', sahamMod.ashaSaham],
+      ['Samartha', 'Sm', sahamMod.samarthaSaham],
+      ['Bhratri', 'Bh', sahamMod.bhratriSaham],
+      ['Gaurava', 'Gr', sahamMod.gauravaSaham],
+      ['Pithri', 'Pt', sahamMod.pithriSaham],
+      ['Rajya', 'Rj', sahamMod.rajyaSaham],
+      ['Maathri', 'Ma', sahamMod.maathriSaham],
+      ['Puthra', 'Pu', sahamMod.puthraSaham],
+      ['Jeeva', 'Jv', sahamMod.jeevaSaham],
+      ['Karma', 'Km', sahamMod.karmaSaham],
+      ['Roga', 'Rg', sahamMod.rogaSaham],
+      ['Kali', 'Kl', sahamMod.kaliSaham],
+      ['Sastra', 'Ss', sahamMod.sastraSaham],
+      ['Bandhu', 'Bn', sahamMod.bandhuSaham],
+      ['Mrithyu', 'Mr', sahamMod.mrithyuSaham],
+      ['Paradesa', 'Pd', sahamMod.paradesaSaham],
+      ['Artha', 'Ar', sahamMod.arthaSaham],
+      ['Paradara', 'Pr', sahamMod.paradaraSaham],
+      ['Vanika', 'Vn', sahamMod.vanikaSaham],
+      ['Karyasiddhi', 'Ks', sahamMod.karyasiddhiSaham],
+      ['Vivaha', 'Vv', sahamMod.vivahaSaham],
+      ['Santapa', 'Sn', sahamMod.santapaSaham],
+      ['Sraddha', 'Sr', sahamMod.sraddhaSaham],
+      ['Preethi', 'Pe', sahamMod.preethiSaham],
+      ['Jadya', 'Jd', sahamMod.jadyaSaham],
+      ['Vyaapaara', 'Vy', sahamMod.vyaapaaraSaham],
+      ['Sathru', 'St', sahamMod.sathruSaham],
+      ['Jalapatna', 'Jp', sahamMod.jalapatnaSaham],
+      ['Bandhana', 'Bd', sahamMod.bandhanaSaham],
+      ['Apamrithyu', 'Am', sahamMod.apamrithyuSaham],
+      ['Laabha', 'Lb', sahamMod.laabhaSaham],
+    ];
+    const chart: string[] = Array(12).fill('');
+    const info: Record<string, string> = {};
+    for (const [name, shortName, fn] of sahamList) {
+      const lon = fn(sahamPp);
+      const [rasi, deg] = dasavargaFromLong(lon);
+      chart[rasi] += shortName + '\n';
+      info[`${name} Saham`] = `${RASI_NAMES_EN[rasi]} ${toDmsString(deg)}`;
+    }
+    return [{ Saham: chart }, info];
+  }
 }
 
 // ============================================================================
@@ -1129,14 +1363,26 @@ export class Horoscope {
  * Get chara karakas from JD and place.
  * Module-level function matching Python's get_chara_karakas().
  *
- * Python: get_chara_karakas(jd, place, ayanamsa_mode, ...)
+ * Python: get_chara_karakas(jd, place, ayanamsa_mode, years, months, sixty_hours, ...)
  */
+// @parity: py=get_chara_karakas
 export function getCharaKarakasFromJd(
-  jd: number, place: Place,
-  ayanamsaMode: string = 'TRUE_CITRA'
+  jd: number,
+  place: Place,
+  ayanamsaMode: string = 'TRUE_CITRA',
+  years: number = 1,
+  months: number = 1,
+  sixtyHours: number = 1,
 ): number[] {
-  const d1 = buildD1Positions(jd, place);
-  return getCharaKarakas(d1.filter(p => p.planet >= 0));
+  if (ayanamsaMode) {
+    setAyanamsaMode(ayanamsaMode);
+  }
+  const y = years ?? 1;
+  const m = months ?? 1;
+  const s = sixtyHours ?? 1;
+  const targetJd = y > 1 || m > 1 || s > 1 ? nextSolarDate(jd, place, y, m, s) : jd;
+  const d1 = buildD1Positions(targetJd, place);
+  return getCharaKarakas(d1);
 }
 
 // ============================================================================

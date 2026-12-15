@@ -1,0 +1,28 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.ashtottari.ashtottari_mahadasa",
+  "typescript_target": "@/core/dhasa/graha/ashtottari::ashtottariMahadasaPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_1996",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.05
+  },
+  "tolerance_rationale": "Same ephemeris lunar longitude drift as ashtottari_dasha_start_date (~0.03 days)."
+}

@@ -30,6 +30,7 @@ dhasa_adhipathi_list = {1:1,0:2,4:3,2:4,3:5,6:6,5:7,7:8} # Total 36 years
 dhasa_adhipathi_dict = {0:[(1,9,16,24),2],1:[(2,10,17,25),1],2:[(3,11,18,26),4],3:[(4,12,19,27),5],
                              6:[(7,15,22),6],4:[(5,13,20,28),3],7:[(8,23,30),8],5:[(6,14,21,29),7]}
 count_direction = 1 # 1> base star to birth star zodiac -1> base star to birth star antizodiac
+# @parity: ts=@/core/dhasa/graha/parity-graha::tithiYoginiAdhipathiPy
 def yogini_adhipathi(tithi_index):
     for key,(tithi_list,durn) in dhasa_adhipathi_dict.items():
         if tithi_index in tithi_list:
@@ -74,6 +75,7 @@ def _dhasa_start(jd,place,tithi_index=1):
     period_elapsed = (1-t_frac)*res*year_duration
     start_jd = jd - period_elapsed      # so many days before current day
     return [lord, start_jd,res]
+# @parity: ts=@/core/dhasa/graha/parity-graha::tithiYoginiGetDhasaBhukthiPy
 def get_dhasa_bhukthi(dob,tob,place,include_antardhasa=True,use_tribhagi_variation=False,tithi_index=1,
                       antardhasa_option=1):
     """

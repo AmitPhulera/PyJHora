@@ -1,0 +1,27 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.yoga_vimsottari.vimsottari_adhipathi",
+  "typescript_target": "@/core/dhasa/graha/yoga-vimsottari::vimsottariAdhipathiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "yoga_1",
+      "inputs": {
+        "yoga_index": 1
+      }
+    },
+    {
+      "id": "yoga_9",
+      "inputs": {
+        "yoga_index": 9
+      }
+    },
+    {
+      "id": "yoga_27",
+      "inputs": {
+        "yoga_index": 27
+      }
+    }
+  ]
+}

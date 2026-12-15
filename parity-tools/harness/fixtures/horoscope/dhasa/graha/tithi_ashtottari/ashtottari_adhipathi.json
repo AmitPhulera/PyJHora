@@ -1,0 +1,27 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.tithi_ashtottari.ashtottari_adhipathi",
+  "typescript_target": "@/core/dhasa/graha/tithi-ashtottari::ashtottariAdhipathiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "tithi_1",
+      "inputs": {
+        "tithi_index": 1
+      }
+    },
+    {
+      "id": "tithi_15",
+      "inputs": {
+        "tithi_index": 15
+      }
+    },
+    {
+      "id": "tithi_30",
+      "inputs": {
+        "tithi_index": 30
+      }
+    }
+  ]
+}

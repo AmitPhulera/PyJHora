@@ -98,13 +98,12 @@ export function julianDayToGregorian(jd: number): { date: JhoraDate; time: Jhora
     year -= 1;
   }
 
-  // Extract time with proper rounding
-  const totalHours = F * 24;
-  const hour = Math.floor(totalHours);
-  const remainingMinutes = (totalHours - hour) * 60;
-  const minute = Math.floor(remainingMinutes + 0.5 / 60); // Add small amount for rounding
-  const remainingSeconds = (remainingMinutes - Math.floor(remainingMinutes)) * 60;
-  const second = Math.round(remainingSeconds);
+  // Extract time cleanly with integer-second rounding (avoids minute+1 with second=60 bug)
+  const totalSeconds = Math.round(F * 86400);
+  const clampedSeconds = totalSeconds >= 86400 ? 86399 : totalSeconds;
+  const hour = Math.floor(clampedSeconds / 3600);
+  const minute = Math.floor((clampedSeconds % 3600) / 60);
+  const second = clampedSeconds % 60;
 
   return {
     date: { year, month, day },

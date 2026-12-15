@@ -7,11 +7,11 @@
  */
 
 import { EVEN_FOOTED_SIGNS, HOUSE_STRENGTHS_OF_PLANETS, KETU, RASI_NAMES_EN, SATURN, SIDEREAL_YEAR, STRENGTH_DEBILITATED, STRENGTH_EXALTED } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions, getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAsc } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -53,22 +53,7 @@ const KENDRAS = [1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12];
 // ============================================================================
 
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {

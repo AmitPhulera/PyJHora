@@ -1,0 +1,25 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.tithi_ashtottari.ashtottari_bhukthi",
+  "typescript_target": "@/core/dhasa/graha/tithi-ashtottari::ashtottariBhukthiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "sun_opt3",
+      "inputs": {
+        "dhasa_lord": 0,
+        "start_date": 2450424.9402777776,
+        "antardhasa_option": 3
+      }
+    },
+    {
+      "id": "rahu_opt1",
+      "inputs": {
+        "dhasa_lord": 7,
+        "start_date": 2450424.9402777776,
+        "antardhasa_option": 1
+      }
+    }
+  ]
+}

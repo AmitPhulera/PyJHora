@@ -14,10 +14,12 @@ import {
   VIMSOTTARI_LORDS,
   VIMSOTTARI_YEARS
 } from '../../constants';
-import { lunarLongitude, solarLongitude } from '../../ephemeris/swe-adapter';
+import { lunarLongitude, siderealLongitude, solarLongitude } from '../../ephemeris/swe-adapter';
+import { dailyMoonSpeed, dailySunSpeed } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { normalizeDegrees } from '../../utils/angle';
 import { julianDayToGregorian, toUtc } from '../../utils/julian';
+import { pyFormatJd, pyRound } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -425,4 +427,153 @@ export function getYogaVimsottariDashaBhukti(
     mahadashas,
     bhuktis: includeBhuktis ? bhuktis : undefined
   };
+}
+
+// ============================================================================
+// PYTHON PARITY ADAPTERS
+// ============================================================================
+
+function getFractionPy(startTimeHrs: number, endTimeHrs: number, birthTimeHrs: number): number {
+  let tl = endTimeHrs - startTimeHrs;
+  if (startTimeHrs < 0) {
+    tl = Math.trunc(Math.abs(startTimeHrs) / 24 + 1) * 24 + endTimeHrs - Math.abs(startTimeHrs);
+  }
+  return Math.min((endTimeHrs - birthTimeHrs) / tl, 1.0);
+}
+
+function gregorianDayNumber(y: number, m: number, d: number): number {
+  const a = Math.floor((14 - m) / 12);
+  const y1 = y + 4800 - a;
+  const m1 = m + 12 * a - 3;
+  return (
+    d +
+    Math.floor((153 * m1 + 2) / 5) +
+    365 * y1 +
+    Math.floor(y1 / 4) -
+    Math.floor(y1 / 100) +
+    Math.floor(y1 / 400) -
+    32045
+  );
+}
+
+function panchangaDateDiffPy(jd1: number, jd2: number): [number, number, number] {
+  const d1 = julianDayToGregorian(jd1).date;
+  const d2 = julianDayToGregorian(jd2).date;
+  let daysDiff = gregorianDayNumber(d2.year, d2.month, d2.day) - gregorianDayNumber(d1.year, d1.month, d1.day);
+  const yearsDiff = Math.floor(daysDiff / YEAR_DURATION);
+  daysDiff -= yearsDiff * YEAR_DURATION;
+  const monthLen = YEAR_DURATION / 12;
+  const monthsDiff = Math.floor(daysDiff / monthLen);
+  daysDiff -= monthsDiff * monthLen;
+  return [yearsDiff, monthsDiff, Math.trunc(pyRound(daysDiff, 0))];
+}
+
+// @parity: py=vimsottari_adhipathi
+export function vimsottariAdhipathiPy(yogaIndex: number): [number, number] | undefined {
+  return YOGA_TO_LORD[yogaIndex];
+}
+
+// @parity: py=vimsottari_next_adhipati
+export function vimsottariNextAdhipatiPy(lord: number, dirn = 1): number {
+  const current = VIMSOTTARI_LORDS.indexOf(lord);
+  const nextIndex = (((current + dirn) % VIMSOTTARI_LORDS.length) + VIMSOTTARI_LORDS.length) % VIMSOTTARI_LORDS.length;
+  return VIMSOTTARI_LORDS[nextIndex]!;
+}
+
+function yogamUsingPlanetSpeedPy(jd: number, place: Place): [number, number, number, number] {
+  const frac = (jd + 0.5) - Math.floor(jd + 0.5);
+  const jdHours = frac * 24;
+  const jdUtc = jd - place.timezone / 24;
+  const p1Long = siderealLongitude(jdUtc, 1);
+  const p2Long = siderealLongitude(jdUtc, 0);
+  const total = (((p1Long + p2Long) % 360) + 360) % 360;
+  const oneYoga = 360 / 27;
+  const yog = Math.ceil(total / oneYoga) || 27;
+  const degreesLeft = yog * oneYoga - total;
+  const mSpeed = dailyMoonSpeed(jd, place);
+  const sSpeed = dailySunSpeed(jd, place);
+  const endTime = jdHours + (degreesLeft / (mSpeed + sSpeed)) * 24;
+  const fracLeft = degreesLeft / oneYoga;
+  const startTime = endTime - (endTime - jdHours) / fracLeft;
+  return [yog, startTime, endTime, fracLeft];
+}
+
+// @parity: py=vimsottari_dasha_start_date
+export function vimsottariDashaStartDatePy(
+  jd: number,
+  place: Place,
+): [number, number] {
+  const frac = (jd + 0.5) - Math.floor(jd + 0.5);
+  const birthTimeHrs = frac * 24;
+  const yoga = yogamUsingPlanetSpeedPy(jd, place);
+  const yFrac = getFractionPy(yoga[1], yoga[2], birthTimeHrs);
+  const [lord, res] = vimsottariAdhipathiPy(yoga[0])!;
+  const periodElapsed = (1 - yFrac) * res * YEAR_DURATION;
+  const startJd = jd - periodElapsed;
+  return [lord, startJd];
+}
+
+// @parity: py=vimsottari_mahadasa
+export function vimsottariMahadasaPy(
+  jdut1: number,
+  place: Place,
+): Map<number, number> {
+  let [lord, startDate] = vimsottariDashaStartDatePy(jdut1, place);
+  const retval = new Map<number, number>();
+  for (let i = 0; i < 9; i++) {
+    retval.set(lord, startDate);
+    startDate += VIMSOTTARI_YEARS[lord]! * YEAR_DURATION;
+    lord = vimsottariNextAdhipatiPy(lord);
+  }
+  return retval;
+}
+
+// @parity: py=compute_vimsottari_antara_from
+export function computeVimsottariAntaraFromPy(
+  jd: number,
+  mahadashas: Map<number, number> | Record<string, number>,
+): [number, number, Map<number, number>] {
+  const mahaMap = mahadashas instanceof Map
+    ? mahadashas
+    : new Map<number, number>(
+        Object.entries(mahadashas)
+          .map(([k, v]): [number, number] => [Number(k), v])
+          .sort((a, b) => a[1] - b[1]),
+      );
+  const res = computeVimsottariAntaraFrom(jd, mahaMap)!;
+  return [res.mahaLord, res.bhuktiLord, res.antaras];
+}
+
+// @parity: py=get_dhasa_bhukthi
+export function getDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  useTribhagiVariation = false,
+  antardhasaOption = 1,
+): [[number, number, number], Array<[number, number, string]>] {
+  const dashas = vimsottariMahadasaPy(jd, place);
+  const dl = Array.from(dashas.values());
+  const vimBal = panchangaDateDiffPy(jd, dl[1]!);
+  const dhasaCycles = useTribhagiVariation ? 3 : 1;
+  const dhasaBukthi: Array<[number, number, string]> = [];
+  for (let c = 0; c < dhasaCycles; c++) {
+    for (const [dhasaLord, dStart] of dashas.entries()) {
+      let bLord = dhasaLord;
+      if (antardhasaOption === 3 || antardhasaOption === 4) {
+        bLord = vimsottariNextAdhipatiPy(bLord, 1);
+      } else if (antardhasaOption === 5 || antardhasaOption === 6) {
+        bLord = vimsottariNextAdhipatiPy(bLord, -1);
+      }
+      const dirn = (antardhasaOption === 1 || antardhasaOption === 3 || antardhasaOption === 5) ? 1 : -1;
+      const dhasaLordDuration = VIMSOTTARI_YEARS[dhasaLord]!;
+      let bStart = dStart;
+      for (let j = 0; j < 9; j++) {
+        dhasaBukthi.push([dhasaLord, bLord, pyFormatJd(bStart, true)]);
+        const factor = (VIMSOTTARI_YEARS[bLord]! * dhasaLordDuration) / VIMSOTTARI_TOTAL_YEARS;
+        bStart += factor * YEAR_DURATION;
+        bLord = vimsottariNextAdhipatiPy(bLord, dirn);
+      }
+    }
+  }
+  return [vimBal, dhasaBukthi];
 }

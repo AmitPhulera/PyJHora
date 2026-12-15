@@ -1,0 +1,49 @@
+{
+  "python_target": "jhora.horoscope.dhasa.graha.vimsottari.compute_vimsottari_antara_from",
+  "typescript_target": "@/core/dhasa/graha/vimsottari::computeVimsottariAntaraFromPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "mid_rahu",
+      "inputs": {
+        "jd": 2450424.94,
+        "mahadashas": {
+          "__type": "IntKeyDict",
+          "value": {
+            "7": 2448000.0,
+            "4": 2454574.614,
+            "6": 2460418.716,
+            "3": 2467358.587,
+            "8": 2473567.945,
+            "5": 2476124.739,
+            "0": 2483429.866,
+            "1": 2485621.404,
+            "2": 2489273.967
+          }
+        }
+      }
+    },
+    {
+      "id": "mid_jupiter",
+      "inputs": {
+        "jd": 2456000.0,
+        "mahadashas": {
+          "__type": "IntKeyDict",
+          "value": {
+            "7": 2448000.0,
+            "4": 2454574.614,
+            "6": 2460418.716,
+            "3": 2467358.587,
+            "8": 2473567.945,
+            "5": 2476124.739,
+            "0": 2483429.866,
+            "1": 2485621.404,
+            "2": 2489273.967
+          }
+        }
+      }
+    }
+  ]
+}

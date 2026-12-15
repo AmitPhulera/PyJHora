@@ -14,11 +14,12 @@ import {
   STRENGTH_DEBILITATED,
   STRENGTH_EXALTED
 } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions, getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude, nextSolarDate } from '../../panchanga/drik';
+import { nextSolarDate } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -102,22 +103,7 @@ export const NARAYANA_DHASA_KETU_EXCEPTION_PROGRESSION = [
 // ============================================================================
 
 export function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {
@@ -386,7 +372,7 @@ export function getNarayanaDashaBhukti(
     dhasaSeedSign = seedSignOverride;
   } else {
     // Standard D-1 logic
-    const ascHouse = planetPositions[0]?.rasi ?? 0;
+    const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
     const seventhHouse = (ascHouse + 6) % 12;
     dhasaSeedSign = getStrongerRasi(planetPositions, ascHouse, seventhHouse);
   }
@@ -436,8 +422,8 @@ export function getVarshaNarayanaDashaBhukti(
   const vargaPositions = getPlanetPositionsArray(jdAtYears, place, divisionalChartFactor);
   const pToHVarga = getPlanetToHouseMap(vargaPositions);
 
-  // Natal lagna (Sun as proxy in rasi chart)
-  const natalLagna = rasiPositions[0]?.rasi ?? 0;
+  // Natal lagna (real ascendant at index 0)
+  const natalLagna = rasiPositions.find(p => p.planet === -1)?.rasi ?? rasiPositions[0]?.rasi ?? 0;
 
   // Annual house: (natal_lagna + years - 1 + divisionalChartFactor - 1) % 12
   const annualHouse = (natalLagna + (years - 1) + (divisionalChartFactor - 1)) % 12;
@@ -449,4 +435,179 @@ export function getVarshaNarayanaDashaBhukti(
   const dhasaSeedSign = pToHVarga.get(annualHouseOwner) ?? 0;
 
   return narayanaDhasaCalculation(vargaPositions, dhasaSeedSign, jd, includeBhuktis, true);
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTERS FOR narayana
+// ============================================================================
+
+/** Python _narayana_antardhasa uses (dhasa_rasi + 7) % 12 (see narayana.py line 148). */
+function narayanaAntardhasaPy(planetPositions: PlanetPosition[], dhasaRasi: number): number[] {
+  const lordOfDhasaRasi = getHouseOwnerFromPlanetPositions(planetPositions, dhasaRasi, true);
+  const houseOfDhasaRasiLord = planetPositions.find(p => p.planet === lordOfDhasaRasi)?.rasi ?? 0;
+
+  const lordOf7th = getHouseOwnerFromPlanetPositions(planetPositions, (dhasaRasi + 7) % 12, true);
+  const houseOf7thLord = planetPositions.find(p => p.planet === lordOf7th)?.rasi ?? 0;
+
+  const antardhasaSeedRasi = getStrongerRasi(planetPositions, houseOfDhasaRasiLord, houseOf7thLord);
+  const pToH = getPlanetToHouseMap(planetPositions);
+  let direction = -1;
+  if (pToH.get(SATURN) === antardhasaSeedRasi || ODD_SIGNS.includes(antardhasaSeedRasi)) {
+    direction = 1;
+  }
+  if (pToH.get(KETU) === antardhasaSeedRasi) {
+    direction *= -1;
+  }
+  return Array.from({ length: 12 }, (_, i) =>
+    ((antardhasaSeedRasi + direction * i) % 12 + 12) % 12
+  );
+}
+
+export type NarayanaPyRow = [number, number, string, number] | [number, string, number];
+
+/** 1:1 port of Python narayana._narayana_dhasa_calculation (shared by lagnamsaka & padhanadhamsa). */
+export function narayanaDhasaCalculationPy(
+  planetPositions: PlanetPosition[],
+  dhasaSeedSign: number,
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+  varshaNarayana = false,
+): NarayanaPyRow[] {
+  const pToH = getPlanetToHouseMap(planetPositions);
+  const dhasaFactor = varshaNarayana ? YEAR_DURATION / 360 : YEAR_DURATION;
+  let dhasaProgression = NARAYANA_DHASA_NORMAL_PROGRESSION[dhasaSeedSign]!;
+  if (pToH.get(KETU) === dhasaSeedSign) {
+    dhasaProgression = NARAYANA_DHASA_KETU_EXCEPTION_PROGRESSION[dhasaSeedSign]!;
+  } else if (pToH.get(SATURN) === dhasaSeedSign) {
+    dhasaProgression = NARAYANA_DHASA_SATURN_EXCEPTION_PROGRESSION[dhasaSeedSign]!;
+  }
+
+  const dhasaPeriods: NarayanaPyRow[] = [];
+  const jdAtDob = dobTobToJd(dob, tob);
+  let dhasaStartJd = nextSolarDate(jdAtDob, place, years, months, sixtyHours);
+
+  for (const dhasaLord of dhasaProgression) {
+    let dhasaDuration = getNarayanaDashaDuration(planetPositions, dhasaLord, varshaNarayana);
+    const bhukthis = narayanaAntardhasaPy(planetPositions, dhasaLord);
+    if (includeAntardhasa) {
+      dhasaDuration /= 12;
+      for (const bhukthiLord of bhukthis) {
+        dhasaPeriods.push([dhasaLord, bhukthiLord, pyFormatJd(dhasaStartJd), dhasaDuration]);
+        dhasaStartJd += dhasaDuration * dhasaFactor;
+      }
+    } else {
+      dhasaPeriods.push([dhasaLord, pyFormatJd(dhasaStartJd), dhasaDuration]);
+      dhasaStartJd += dhasaDuration * dhasaFactor;
+    }
+  }
+
+  // Second cycle (mirrors Python narayana.py lines 81-106 verbatim)
+  let totalDhasaDuration = dhasaPeriods.reduce((acc, row) => acc + (row[row.length - 1] as number), 0);
+  for (let c = 0; c < dhasaProgression.length; c++) {
+    const dhasaLord = dhasaProgression[c]!;
+    const prevRow = dhasaPeriods[c]!;
+    let dhasaDuration = 12 - (prevRow[prevRow.length - 1] as number);
+    totalDhasaDuration += dhasaDuration;
+    if (dhasaDuration <= 0) continue;
+    const bhukthis = narayanaAntardhasaPy(planetPositions, dhasaLord);
+    if (includeAntardhasa) {
+      dhasaDuration /= 12;
+      for (const bhukthiLord of bhukthis) {
+        dhasaPeriods.push([dhasaLord, bhukthiLord, pyFormatJd(dhasaStartJd), dhasaDuration]);
+        dhasaStartJd += dhasaDuration * dhasaFactor;
+      }
+    } else {
+      dhasaPeriods.push([dhasaLord, pyFormatJd(dhasaStartJd), dhasaDuration]);
+      dhasaStartJd += dhasaDuration * dhasaFactor;
+    }
+    if (varshaNarayana) {
+      if (totalDhasaDuration >= HUMAN_LIFE_SPAN_NARAYANA * 3) break;
+    } else {
+      if (totalDhasaDuration >= HUMAN_LIFE_SPAN_NARAYANA) break;
+    }
+  }
+  return dhasaPeriods;
+}
+
+// @parity: py=narayana_dhasa_for_rasi_chart
+export function narayanaDhasaForRasiChartPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+): NarayanaPyRow[] {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const planetPositions = getDivisionalPositionsWithAsc(jdAtDob, place, 1);
+  const ascHouse = planetPositions[0]!.rasi;
+  const seventhHouse = (ascHouse + 6) % 12;
+  const dhasaSeedSign = getStrongerRasi(planetPositions, ascHouse, seventhHouse);
+  return narayanaDhasaCalculationPy(
+    planetPositions, dhasaSeedSign, dob, tob, place,
+    years, months, sixtyHours, includeAntardhasa, false,
+  );
+}
+
+// @parity: py=narayana_dhasa_for_divisional_chart
+export function narayanaDhasaForDivisionalChartPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  divisionalChartFactor = 1,
+  includeAntardhasa = true,
+): NarayanaPyRow[] {
+  if (divisionalChartFactor === 1) {
+    return narayanaDhasaForRasiChartPy(dob, tob, place, years, months, sixtyHours, includeAntardhasa);
+  }
+  const jdAtDob = dobTobToJd(dob, tob);
+  const rasiPositions = getDivisionalPositionsWithAsc(jdAtDob, place, 1);
+  const ascHouse = rasiPositions[0]!.rasi;
+  const seedHouse = (ascHouse + divisionalChartFactor - 1) % 12;
+  const lordOfSeedHouse = getHouseOwnerFromPlanetPositions(rasiPositions, seedHouse, true);
+
+  const vargaPositions = getDivisionalPositionsWithAsc(jdAtDob, place, divisionalChartFactor);
+  const pToHVarga = getPlanetToHouseMap(vargaPositions);
+  const lordSign = pToHVarga.get(lordOfSeedHouse) ?? 0;
+  const seventhHouse = (lordSign + 6) % 12;
+  const dhasaSeedSign = getStrongerRasi(vargaPositions, lordSign, seventhHouse);
+  return narayanaDhasaCalculationPy(
+    vargaPositions, dhasaSeedSign, dob, tob, place,
+    years, months, sixtyHours, includeAntardhasa, false,
+  );
+}
+
+// @parity: py=varsha_narayana_dhasa_bhukthi
+export function varshaNarayanaDhasaBhukthiPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  divisionalChartFactor = 1,
+  includeAntardhasa = true,
+): NarayanaPyRow[] {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const jdAtYears = nextSolarDate(jdAtDob, place, years);
+  const rasiPositions = getDivisionalPositionsWithAsc(jdAtYears, place, 1);
+  const vargaPositions = getDivisionalPositionsWithAsc(jdAtYears, place, divisionalChartFactor);
+  const pToHVarga = getPlanetToHouseMap(vargaPositions);
+  const natalLagna = rasiPositions[0]!.rasi;
+  const annualHouse = (((natalLagna + (years - 1) + divisionalChartFactor - 1) % 12) + 12) % 12;
+  const annualHouseOwner = getHouseOwnerFromPlanetPositions(vargaPositions, annualHouse, true);
+  const dhasaSeedSign = pToHVarga.get(annualHouseOwner) ?? 0;
+  return narayanaDhasaCalculationPy(
+    vargaPositions, dhasaSeedSign, dob, tob, place,
+    years, months, sixtyHours, includeAntardhasa, true,
+  );
 }

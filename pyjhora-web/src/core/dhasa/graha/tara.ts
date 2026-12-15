@@ -30,6 +30,7 @@ import { getStrongerPlanetFromPositions } from '../../horoscope/house';
 import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAsc } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -198,30 +199,19 @@ function calcDhasaStart(
 }
 
 /**
- * Build planet positions array for planets Sun(0) through Ketu(8).
- * Uses Sun's rasi as ascendant proxy (known systemic limitation).
+ * Build planet positions array including real ascendant at index 0 (planet = -1)
+ * followed by planets Sun(0) through Ketu(8).
  */
-function buildPlanetPositions(
+function buildPlanetPositionsWithAsc(
   jd: number,
   place: Place,
   divisionalChartFactor = 1
-): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-
-  // Build D-1 positions for all 9 planets (Sun=0 through Ketu=8)
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  return d1Positions;
+): { ascHouse: number; planetPositions: PlanetPosition[] } {
+  const all = getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
+  return {
+    ascHouse: all[0]!.rasi,
+    planetPositions: all.slice(1, 10)
+  };
 }
 
 /**
@@ -269,11 +259,11 @@ function findKendraDhasaLord(
 
   if (ds.length === 0) return undefined;
 
-  // Find strongest planet among kendra planets
+  // Find strongest planet among kendra planets (pass allPositions with Lagna at index 0)
   if (ds.length >= 2) {
     let sp = parseInt(ds[0]!, 10);
     for (let p = 1; p < ds.length; p++) {
-      sp = getStrongerPlanetFromPositions(planetPositions, parseInt(ds[p]!, 10), sp);
+      sp = getStrongerPlanetFromPositions(allPositions, parseInt(ds[p]!, 10), sp);
     }
     return sp;
   }
@@ -313,11 +303,8 @@ export function getTaraDashaBhuktiTuples(
 
   const dhasaDict = getDhasaDict(dhasaMethod);
 
-  // Get planet positions (Sun=0 through Ketu=8)
-  const planetPositions = buildPlanetPositions(jd, place, divisionalChartFactor);
-
-  // Use Sun's rasi as ascendant house (known systemic limitation: no sync ascendant in TS)
-  const ascHouse = planetPositions[0]!.rasi;
+  // Get real divisional chart positions + real ascendant house
+  const { ascHouse, planetPositions } = buildPlanetPositionsWithAsc(jd, place, divisionalChartFactor);
 
   // Find the starting dhasa lord from kendra planets
   const dhasaLord = findKendraDhasaLord(planetPositions, ascHouse);
@@ -382,9 +369,8 @@ export function getTaraDashaBhukti(
 
   const dhasaDict = getDhasaDict(dhasaMethod);
 
-  // Get planet positions
-  const planetPositions = buildPlanetPositions(jd, place, divisionalChartFactor);
-  const ascHouse = planetPositions[0]!.rasi;
+  // Get planet positions with real ascendant
+  const { ascHouse, planetPositions } = buildPlanetPositionsWithAsc(jd, place, divisionalChartFactor);
 
   // Find starting lord
   const startingLord = findKendraDhasaLord(planetPositions, ascHouse);

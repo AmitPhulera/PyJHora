@@ -15,6 +15,7 @@ import {
 } from '../../constants';
 import type { Place } from '../../types';
 import { daysToYMD, julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAscAsync, pyFormatJd, pyRound } from '../parity-helpers';
 import {
   resolveStartingPlanetLongitude,
   resolveStartingPlanetLongitudeSync
@@ -98,6 +99,7 @@ const DASHA_YEARS = VIMSOTTARI_YEARS;
  * @param seedStar - Seed star index (default 3 = Krittika)
  * @returns Planet index of the lord
  */
+// @parity: py=vimsottari_adhipati
 export function getVimsottariAdhipati(nakshatra: number, seedStar = 3): number {
   const index = ((nakshatra - seedStar + 3) % 9 + 9) % 9;
   return ADHIPATI_LIST[index]!;
@@ -765,4 +767,152 @@ export function findDashaPeriodForDate(jd: number, mahadashas: DashaPeriod[]): D
     }
   }
   return undefined;
+}
+
+// ============================================================================
+// PYTHON PARITY ADAPTERS
+// ============================================================================
+
+function gregorianDayNumber(y: number, m: number, d: number): number {
+  const a = Math.floor((14 - m) / 12);
+  const y1 = y + 4800 - a;
+  const m1 = m + 12 * a - 3;
+  return (
+    d +
+    Math.floor((153 * m1 + 2) / 5) +
+    365 * y1 +
+    Math.floor(y1 / 4) -
+    Math.floor(y1 / 100) +
+    Math.floor(y1 / 400) -
+    32045
+  );
+}
+
+function panchangaDateDiffPy(jd1: number, jd2: number): [number, number, number] {
+  const d1 = julianDayToGregorian(jd1).date;
+  const d2 = julianDayToGregorian(jd2).date;
+  let daysDiff = gregorianDayNumber(d2.year, d2.month, d2.day) - gregorianDayNumber(d1.year, d1.month, d1.day);
+  const yearsDiff = Math.floor(daysDiff / YEAR_DURATION);
+  daysDiff -= yearsDiff * YEAR_DURATION;
+  const monthLen = YEAR_DURATION / 12;
+  const monthsDiff = Math.floor(daysDiff / monthLen);
+  daysDiff -= monthsDiff * monthLen;
+  return [yearsDiff, monthsDiff, Math.trunc(pyRound(daysDiff, 0))];
+}
+
+function whereOccursPy(jd: number, dict: Map<number, number>): number | undefined {
+  const keys = Array.from(dict.keys());
+  for (let i = keys.length - 1; i >= 0; i--) {
+    const key = keys[i]!;
+    if (dict.get(key)! < jd) return key;
+  }
+  return undefined;
+}
+
+// @parity: py=compute_vimsottari_antara_from
+export function computeVimsottariAntaraFromPy(
+  jd: number,
+  mahadashas: Map<number, number> | Record<string, number>,
+): [number, number, Map<number, number>] {
+  const mahaMap = mahadashas instanceof Map
+    ? mahadashas
+    : new Map<number, number>(
+        Object.entries(mahadashas)
+          .map(([k, v]): [number, number] => [Number(k), v])
+          .sort((a, b) => a[1] - b[1]),
+      );
+  const i = whereOccursPy(jd, mahaMap)!;
+  const bhuktis = vimsottariBhukti(i, mahaMap.get(i)!);
+  const j = whereOccursPy(jd, bhuktis)!;
+  const antara = vimsottariAntardasha(i, j, bhuktis.get(j)!);
+  return [i, j, antara];
+}
+
+// @parity: py=get_vimsottari_dhasa_bhukthi
+export async function getVimsottariDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  starPositionFromMoon = 1,
+  useTribhagiVariation = false,
+  useRasiBhukthiVariation = false,
+  includeAntardhasa = true,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  seedStar = 3,
+  antardhasaOption = 1,
+  dhasaStartingPlanet: number | string = 1,
+): Promise<[[number, number, number], Array<[number, number, string] | [number, string]>]> {
+  const dict: Record<number, number> = { ...DASHA_YEARS };
+  let lifeSpan = VIMSOTTARI_TOTAL_YEARS;
+  let dhasaCycles = 1;
+  if (useTribhagiVariation) {
+    const tf = 1 / 3;
+    dhasaCycles = Math.trunc(dhasaCycles / tf);
+    lifeSpan *= tf;
+    for (const k of Object.keys(dict)) {
+      const kn = Number(k);
+      dict[kn] = pyRound(dict[kn]! * tf, 2);
+    }
+  }
+  const oneStar = 360 / 27;
+  let planetLong = await resolveStartingPlanetLongitude(
+    dhasaStartingPlanet, jd, place, divisionalChartFactor, chartMethod, 1,
+  );
+  if (dhasaStartingPlanet === 1) {
+    planetLong += (starPositionFromMoon - 1) * oneStar;
+  }
+  const nak = Math.floor(planetLong / oneStar);
+  const rem = planetLong - nak * oneStar;
+  let lord = getVimsottariAdhipati(nak, seedStar);
+  const period = dict[lord]!;
+  let startDate = jd - (rem / oneStar) * period * YEAR_DURATION;
+
+  const dashas = new Map<number, number>();
+  for (let i = 0; i < 9; i++) {
+    dashas.set(lord, startDate);
+    startDate += dict[lord]! * YEAR_DURATION;
+    lord = getNextAdhipati(lord);
+  }
+  const dl = Array.from(dashas.values());
+  const vimBal = panchangaDateDiffPy(jd, dl[1]!);
+
+  const d1Positions = useRasiBhukthiVariation && includeAntardhasa
+    ? await getDivisionalPositionsWithAscAsync(jd, place, 1, 1)
+    : null;
+
+  const dhasaBukthi: Array<[number, number, string] | [number, string]> = [];
+  for (let c = 0; c < dhasaCycles; c++) {
+    for (const [dhasaLord, dStart] of dashas.entries()) {
+      if (includeAntardhasa) {
+        if (useRasiBhukthiVariation) {
+          const mahaLordRasi = d1Positions![dhasaLord + 1]!.rasi;
+          const bhukthiDuration = dict[dhasaLord]! / 12;
+          let bStart = dStart;
+          for (let h = 0; h < 12; h++) {
+            const bRasi = (mahaLordRasi + h) % 12;
+            dhasaBukthi.push([dhasaLord, bRasi, pyFormatJd(bStart, true)]);
+            bStart += bhukthiDuration * YEAR_DURATION;
+          }
+        } else {
+          let bLord = dhasaLord;
+          if (antardhasaOption === 3 || antardhasaOption === 4) {
+            bLord = getNextAdhipati(bLord, 1);
+          } else if (antardhasaOption === 5 || antardhasaOption === 6) {
+            bLord = getNextAdhipati(bLord, -1);
+          }
+          const dir = (antardhasaOption === 1 || antardhasaOption === 3 || antardhasaOption === 5) ? 1 : -1;
+          let bStart = dStart;
+          for (let j = 0; j < 9; j++) {
+            dhasaBukthi.push([dhasaLord, bLord, pyFormatJd(bStart, true)]);
+            const factor = (dict[bLord]! * dict[dhasaLord]!) / lifeSpan;
+            bStart += factor * YEAR_DURATION;
+            bLord = getNextAdhipati(bLord, dir);
+          }
+        }
+      } else {
+        dhasaBukthi.push([dhasaLord, pyFormatJd(dStart, true)]);
+      }
+    }
+  }
+  return [vimBal, dhasaBukthi];
 }

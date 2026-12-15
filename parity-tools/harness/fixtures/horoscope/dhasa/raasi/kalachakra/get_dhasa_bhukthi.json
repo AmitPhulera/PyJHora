@@ -1,0 +1,74 @@
+{
+  "python_target": "jhora.horoscope.dhasa.raasi.kalachakra.get_dhasa_bhukthi",
+  "typescript_target": "@/core/dhasa/raasi/parity-raasi::kalachakraGetDhasaBhukthiPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_mahadasa",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        },
+        "tob": [
+          10,
+          34,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "dhasa_starting_planet": 1,
+        "include_antardhasa": false
+      }
+    },
+    {
+      "id": "pvr_antardhasa",
+      "inputs": {
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1970,
+            "month": 4,
+            "day": 4
+          }
+        },
+        "tob": [
+          17,
+          50,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Machilipatnam",
+            "latitude": 16.1667,
+            "longitude": 81.1333,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "dhasa_starting_planet": 1,
+        "include_antardhasa": true
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.015,
+    "time_tolerance_seconds": 259200
+  },
+  "tolerance_rationale": "JPL vs Moshier lunar longitude drift (~0.0003 deg in 1970) over a 3.333-deg Kalachakra paadha spanning 86y shifts balance by up to 0.008y (~2.8 days) and crosses 0.01 rounding boundary."
+}

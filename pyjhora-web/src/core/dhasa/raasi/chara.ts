@@ -28,10 +28,10 @@ import {
     getPlanetToHouseDict
 } from '../../horoscope/house';
 
-import { getDivisionalChart, PlanetPosition } from '../../horoscope/charts';
-import { getPlanetLongitude } from '../../panchanga/drik';
+import { PlanetPosition } from '../../horoscope/charts';
 import { type Place } from '../../types';
 import { julianDayToGregorian } from '../../utils/julian';
+import { getDivisionalPositionsWithAsc } from '../parity-helpers';
 
 // ============================================================================
 // CONSTANTS
@@ -193,9 +193,8 @@ export const getCharaDhasaProgression = (ascendantRasi: number): number[] => {
 function getPvnRaoProgression(
     planetPositions: Array<{ planet: number; rasi: number; longitude: number }>
 ): number[] {
-    // Sun=0, Moon=1 in planet indices; Asc uses planetPositions[0] (Sun as proxy)
     const sunHouse = planetPositions.find(p => p.planet === 0)?.rasi ?? 0;
-    const ascHouse = sunHouse; // Using Sun as Lagna proxy
+    const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
     const moonHouse = planetPositions.find(p => p.planet === 1)?.rasi ?? 0;
 
     const sunHouseLord = getHouseOwnerFromPlanetPositions(planetPositions, sunHouse, false);
@@ -234,13 +233,7 @@ export function getCharaAntardhasa(dhasaProgression: number[]): number[] {
 // ============================================================================
 
 function getPositions(jd: number, place: Place, divFactor: number = 1): PlanetPosition[] {
-    const d1: PlanetPosition[] = [];
-    for (let i = 0; i <= 8; i++) {
-        const l = getPlanetLongitude(jd, place, i);
-        d1.push({ planet: i, rasi: Math.floor(l / 30), longitude: l % 30 });
-    }
-    if (divFactor > 1) return getDivisionalChart(d1, divFactor);
-    return d1;
+    return getDivisionalPositionsWithAsc(jd, place, divFactor);
 }
 
 function formatJdAsDate(jd: number): string {

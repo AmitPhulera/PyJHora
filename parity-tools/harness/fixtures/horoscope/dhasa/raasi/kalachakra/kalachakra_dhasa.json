@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.horoscope.dhasa.raasi.kalachakra.kalachakra_dhasa",
+  "typescript_target": "@/core/dhasa/raasi/parity-raasi::kalachakraDhasaPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_moon",
+      "inputs": {
+        "planet_longitude": 186.9595,
+        "jd": 2450424.9402777776,
+        "include_antardhasa": false
+      }
+    },
+    {
+      "id": "pvr_moon_antar",
+      "inputs": {
+        "planet_longitude": 325.4,
+        "jd": 2440681.2430555555,
+        "include_antardhasa": true
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.0001,
+    "time_tolerance_seconds": 120
+  },
+  "tolerance_rationale": "Floating-point date accumulation and minor JPL vs Moshier drift (<2 min)"
+}

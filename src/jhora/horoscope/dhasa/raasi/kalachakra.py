@@ -70,6 +70,7 @@ def _get_dhasa_progression(planet_longitude):
         if len(ad)==0: ad=[dhasa_progression,[const.kalachakra_dhasa_duration[r] for r in dhasa_progression]]
         dhasa_periods.append([dp,ad,dhasa_duration[i]])
     return dhasa_periods
+# @parity: ts=@/core/dhasa/raasi/parity-raasi::kalachakraAntardhasaPy
 def antardhasa(dhasa_index_at_birth,dp_index,paramayush,kc_index,paadham):
     dp_begin = kc_index*9*4+paadham*9+dhasa_index_at_birth+dp_index
     antardhasa_progression=const.kalachakra_rasis_list[dp_begin:dp_begin+9]
@@ -81,6 +82,7 @@ def antardhasa(dhasa_index_at_birth,dp_index,paramayush,kc_index,paadham):
     antardhasa_fraction = dhasa_duration/sum(antardhasa_duration)
     antardhasa_duration = [(ad * antardhasa_fraction) for ad in antardhasa_duration]
     return [antardhasa_progression,antardhasa_duration]
+# @parity: ts=@/core/dhasa/raasi/parity-raasi::kalachakraDhasaPy
 def kalachakra_dhasa(planet_longitude,jd,include_antardhasa=True):
     """
         Kalachara Dhasa calculation
@@ -112,6 +114,7 @@ def kalachakra_dhasa(planet_longitude,jd,include_antardhasa=True):
         dhasa_start_jd += dhasa_duration_in_days
     dhasa_periods = dp_new[:]
     return dhasa_periods
+# @parity: ts=@/core/dhasa/raasi/parity-raasi::kalachakraGetDhasaBhukthiPy
 def get_dhasa_bhukthi(dob,tob,place,divisional_chart_factor=1,dhasa_starting_planet=1,
                       include_antardhasa=True,star_position_from_moon=1):
     """

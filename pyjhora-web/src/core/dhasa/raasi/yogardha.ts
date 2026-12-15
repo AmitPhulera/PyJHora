@@ -8,11 +8,12 @@
  */
 
 import { EVEN_FOOTED_SIGNS, HOUSE_STRENGTHS_OF_PLANETS, RASI_NAMES_EN, SIDEREAL_YEAR, STRENGTH_DEBILITATED, STRENGTH_EXALTED } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getHouseOwnerFromPlanetPositions, getStrongerRasi } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
+import { nextSolarDate } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 import { getCharaAntardhasa } from './chara';
 
 // ============================================================================
@@ -55,22 +56,7 @@ const FIXED_SIGNS = [1, 4, 7, 10];
 // ============================================================================
 
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-  
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-  
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-  
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {
@@ -156,7 +142,7 @@ export function getYogardhaDashaBhukti(
   
   const planetPositions = getPlanetPositionsArray(jd, place, divisionalChartFactor);
   
-  const ascHouse = planetPositions[0]?.rasi ?? 0;
+  const ascHouse = planetPositions.find(p => p.planet === -1)?.rasi ?? planetPositions[0]?.rasi ?? 0;
   const seventhHouse = (ascHouse + 6) % 12;
   
   const dhasaSeed = getStrongerRasi(planetPositions, ascHouse, seventhHouse);
@@ -213,4 +199,49 @@ export function getYogardhaDashaBhukti(
   }
   
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR yogardha
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function yogardhaGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+): Array<[number, number, string, number] | [number, string, number]> {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const jdChart = (years === 1 && months === 1 && sixtyHours === 1)
+    ? jdAtDob
+    : nextSolarDate(jdAtDob, place, years, months, sixtyHours);
+  const planetPositions = getDivisionalPositionsWithAsc(jdChart, place, divisionalChartFactor);
+  const ascHouse = planetPositions[0]!.rasi;
+  const dhasaSeed = getStrongerRasi(planetPositions, ascHouse, (ascHouse + 6) % 12);
+  const dhasaLords = EVEN_SIGNS.includes(dhasaSeed)
+    ? Array.from({ length: 12 }, (_, h) => (dhasaSeed - h + 12) % 12)
+    : Array.from({ length: 12 }, (_, h) => (dhasaSeed + h) % 12);
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  let startJd = jdAtDob;
+  for (const dhasaLord of dhasaLords) {
+    const duration = getYogardhaDuration(planetPositions, dhasaLord);
+    const bhukthis = getCharaAntardhasa(dhasaLords);
+    if (includeAntardhasa) {
+      const dd = duration / 12;
+      for (const bhukthiLord of bhukthis) {
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), dd]);
+        startJd += dd * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), duration]);
+      startJd += duration * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }

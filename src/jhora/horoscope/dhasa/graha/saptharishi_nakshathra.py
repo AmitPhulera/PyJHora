@@ -26,6 +26,7 @@ from jhora.panchanga import drik
 _dhasa_duration = 10; _dhasa_count = 10
 year_duration = const.sidereal_year
 human_life_span_for_dhasa = 100
+# @parity: ts=@/core/dhasa/graha/parity-graha::saptharishiDhasaAdhipathiListPy
 dhasa_adhipathi_list = lambda lord: {(lord-i)%27:_dhasa_duration for i in range(_dhasa_count)}
 def _next_adhipati(lord,dhasa_lords,dirn=1):
     """Returns next lord after `lord` in the adhipati_list"""
@@ -84,6 +85,7 @@ def _dhasa_progression(jd,place,divisional_chart_factor=1,chart_method=1,star_po
     nak = int(planet_long / one_star)
     _dp = [(nak-i)%27 for i in range(_dhasa_count)]
     return _dp
+# @parity: ts=@/core/dhasa/graha/parity-graha::saptharishiGetDhasaBhukthiPy
 def get_dhasa_bhukthi(dob,tob,place,divisional_chart_factor=1,chart_method=1,include_antardhasa=True,
                       star_position_from_moon=1,use_tribhagi_variation=False,
                       dhasa_starting_planet=1,antardhasa_option=1):

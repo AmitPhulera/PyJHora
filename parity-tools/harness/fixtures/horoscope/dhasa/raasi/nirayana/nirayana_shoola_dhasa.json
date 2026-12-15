@@ -1,0 +1,196 @@
+{
+  "python_target": "jhora.horoscope.dhasa.raasi.nirayana.nirayana_shoola_dhasa",
+  "typescript_target": "@/core/dhasa/raasi/parity-raasi::nirayanaShoolaDhasaPy",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "chennai_mahadasa",
+      "inputs": {
+        "planet_positions": [
+          [
+            "L",
+            [
+              9,
+              22.445759
+            ]
+          ],
+          [
+            0,
+            [
+              7,
+              21.565282
+            ]
+          ],
+          [
+            1,
+            [
+              6,
+              6.959489
+            ]
+          ],
+          [
+            2,
+            [
+              4,
+              25.539747
+            ]
+          ],
+          [
+            3,
+            [
+              8,
+              9.936449
+            ]
+          ],
+          [
+            4,
+            [
+              8,
+              25.828052
+            ]
+          ],
+          [
+            5,
+            [
+              6,
+              23.717133
+            ]
+          ],
+          [
+            6,
+            [
+              11,
+              6.807276
+            ]
+          ],
+          [
+            7,
+            [
+              5,
+              10.553787
+            ]
+          ],
+          [
+            8,
+            [
+              11,
+              10.553787
+            ]
+          ]
+        ],
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1996,
+            "month": 12,
+            "day": 7
+          }
+        },
+        "tob": [
+          10,
+          34,
+          0
+        ],
+        "include_antardhasa": false
+      }
+    },
+    {
+      "id": "pvr_antardhasa",
+      "inputs": {
+        "planet_positions": [
+          [
+            "L",
+            [
+              5,
+              14.815605
+            ]
+          ],
+          [
+            0,
+            [
+              11,
+              20.877315
+            ]
+          ],
+          [
+            1,
+            [
+              10,
+              28.584822
+            ]
+          ],
+          [
+            2,
+            [
+              0,
+              26.678146
+            ]
+          ],
+          [
+            3,
+            [
+              0,
+              3.131162
+            ]
+          ],
+          [
+            4,
+            [
+              6,
+              9.763904
+            ]
+          ],
+          [
+            5,
+            [
+              0,
+              7.918489
+            ]
+          ],
+          [
+            6,
+            [
+              0,
+              15.103843
+            ]
+          ],
+          [
+            7,
+            [
+              10,
+              16.892066
+            ]
+          ],
+          [
+            8,
+            [
+              4,
+              16.892066
+            ]
+          ]
+        ],
+        "dob": {
+          "__type": "Date",
+          "value": {
+            "year": 1970,
+            "month": 4,
+            "day": 4
+          }
+        },
+        "tob": [
+          17,
+          50,
+          0
+        ],
+        "include_antardhasa": true
+      }
+    }
+  ],
+  "tolerance": {
+    "float_abs": 0.0001,
+    "time_tolerance_seconds": 120
+  },
+  "tolerance_rationale": "Floating-point date accumulation and minor JPL vs Moshier drift (<2 min)"
+}

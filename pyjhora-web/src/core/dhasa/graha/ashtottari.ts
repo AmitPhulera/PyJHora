@@ -16,10 +16,18 @@ import {
     VENUS
 } from '../../constants';
 import { getDivisionalChart, PlanetPosition } from '../../horoscope/charts';
+import {
+  getHouseOwnerFromPlanetPositions,
+  getQuadrantsOfRaasi,
+  getTrinesOfRaasi,
+  normalizePlanetPositions
+} from '../../horoscope/house';
 import { getPlanetLongitude } from '../../panchanga/drik';
 import type { Place } from '../../types';
 import { normalizeDegrees } from '../../utils/angle';
 import { julianDayToGregorian } from '../../utils/julian';
+import { pyFormatJd } from '../parity-helpers';
+import { resolveStartingPlanetLongitude } from './special-planet-helper';
 
 // ============================================================================
 // TYPES
@@ -399,4 +407,237 @@ export function getAshtottariDashaBhukti(
     mahadashas,
     bhuktis
   };
+}
+
+// ============================================================================
+// PYTHON PARITY ADAPTERS
+// ============================================================================
+
+type AshtottariDictEntry = [[number, number], number];
+
+const ASHTOTTARI_DICT_SEED_ENTRIES: Array<[number, AshtottariDictEntry]> = [
+  [0, [[6, 9], 6]],
+  [1, [[10, 12], 15]],
+  [2, [[13, 16], 8]],
+  [3, [[17, 19], 17]],
+  [6, [[20, 22], 10]],
+  [4, [[23, 25], 19]],
+  [7, [[26, 2], 12]],
+  [5, [[3, 5], 21]],
+];
+
+function getAshtottariDictEntriesPy(seedStar = 6): Map<number, AshtottariDictEntry> {
+  const m = new Map<number, AshtottariDictEntry>();
+  if (seedStar === 6) {
+    for (const [k, [[s, e], d]] of ASHTOTTARI_DICT_SEED_ENTRIES) {
+      m.set(k, [[s, e], d]);
+    }
+    return m;
+  }
+  let nak = seedStar;
+  for (const [p, [[nb, ne], durn]] of ASHTOTTARI_DICT_SEED_ENTRIES) {
+    const nakDiff = ne - nb;
+    const nsb = nak;
+    const nse = (((nsb + nakDiff) % 28) + 28) % 28;
+    m.set(p, [[nsb, nse], durn]);
+    nak = (nse + 1) % 28;
+  }
+  return m;
+}
+
+// @parity: py=applicability_check
+export function applicabilityCheckPy(planetPositionsIn: unknown[]): boolean {
+  const pp = normalizePlanetPositions(planetPositionsIn);
+  const ascHouse = pp[0]!.rasi;
+  const lagnaLord = getHouseOwnerFromPlanetPositions(pp, ascHouse);
+  const houseOfLagnaLord = pp[lagnaLord + 1]!.rasi;
+  const rahuHouse = pp[8]!.rasi;
+  const chk1 = getTrinesOfRaasi(houseOfLagnaLord).includes(rahuHouse) && rahuHouse !== ascHouse;
+  const chk2 = getQuadrantsOfRaasi(houseOfLagnaLord).includes(rahuHouse) && rahuHouse !== ascHouse;
+  return chk1 || chk2;
+}
+
+function ashtottariAdhipathiWithDict(
+  nak: number,
+  dict: Map<number, AshtottariDictEntry>,
+): [number, AshtottariDictEntry] | undefined {
+  for (const [key, value] of dict.entries()) {
+    const startingStar = value[0][0];
+    let endingStar = value[0][1];
+    let nak1 = nak;
+    if (endingStar < startingStar) {
+      endingStar += 27;
+      if (nak1 < startingStar) nak1 += 27;
+    }
+    if (nak1 >= startingStar && nak1 <= endingStar) {
+      return [key, value];
+    }
+  }
+  return undefined;
+}
+
+// @parity: py=ashtottari_adhipathi
+export function ashtottariAdhipathiPy(nak: number): [number, AshtottariDictEntry] | undefined {
+  return ashtottariAdhipathiWithDict(nak, getAshtottariDictEntriesPy(6));
+}
+
+async function ashtottariDashaStartDateWithDict(
+  jd: number,
+  place: Place,
+  divisionalChartFactor: number,
+  chartMethod: number,
+  starPositionFromMoon: number,
+  dhasaStartingPlanet: number | string,
+  dict: Map<number, AshtottariDictEntry>,
+): Promise<[number, number]> {
+  const oneStar = 360 / 27;
+  let planetLong = await resolveStartingPlanetLongitude(
+    dhasaStartingPlanet,
+    jd,
+    place,
+    divisionalChartFactor,
+    chartMethod,
+    1,
+  );
+  if (dhasaStartingPlanet === 1) {
+    planetLong += (starPositionFromMoon - 1) * oneStar;
+  }
+  const nak = Math.floor(planetLong / oneStar);
+  const [lord, res] = ashtottariAdhipathiWithDict(nak + 1, dict)!;
+  const period = res[1];
+  const startNak = res[0][0];
+  const endNak = res[0][1];
+  let periodElapsed = (planetLong - (startNak - 1) * oneStar) / ((endNak - startNak + 1) * oneStar);
+  periodElapsed *= period * YEAR_DURATION;
+  const startDate = jd - periodElapsed;
+  return [lord, startDate];
+}
+
+// @parity: py=ashtottari_dasha_start_date
+export async function ashtottariDashaStartDatePy(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  starPositionFromMoon = 1,
+  dhasaStartingPlanet: number | string = 1,
+): Promise<[number, number]> {
+  return ashtottariDashaStartDateWithDict(
+    jd, place, divisionalChartFactor, chartMethod, starPositionFromMoon, dhasaStartingPlanet,
+    getAshtottariDictEntriesPy(6),
+  );
+}
+
+// @parity: py=ashtottari_mahadasa
+export async function ashtottariMahadasaPy(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  starPositionFromMoon = 1,
+  dhasaStartingPlanet: number | string = 1,
+): Promise<Map<number, number>> {
+  const dict = getAshtottariDictEntriesPy(6);
+  let [lord, startDate] = await ashtottariDashaStartDateWithDict(
+    jd, place, divisionalChartFactor, chartMethod, starPositionFromMoon, dhasaStartingPlanet, dict,
+  );
+  const retval = new Map<number, number>();
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    retval.set(lord, startDate);
+    const lordDuration = dict.get(lord)![1];
+    startDate += lordDuration * YEAR_DURATION;
+    lord = getNextAshtottariAdhipati(lord);
+  }
+  return retval;
+}
+
+// @parity: py=ashtottari_bhukthi
+export function ashtottariBhukthiPy(
+  dhasaLord: number,
+  startDate: number,
+  antardhasaOption = 1,
+): Map<number, number> {
+  return ashtottariBhukti(dhasaLord, startDate, antardhasaOption);
+}
+
+// @parity: py=ashtottari_anthara
+export function ashtottariAntharaPy(
+  dhasaLord: number,
+  bhukthiLord: number,
+  bhukthiLordStartDate: number,
+): Map<number, number> {
+  const dhasaLordDuration = ASHTOTTARI_YEARS[dhasaLord] ?? 0;
+  const retval = new Map<number, number>();
+  let lord = bhukthiLord;
+  let cur = bhukthiLordStartDate;
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    retval.set(lord, cur);
+    const lordDuration = ASHTOTTARI_YEARS[lord] ?? 0;
+    const factor = (lordDuration * dhasaLordDuration) / ASHTOTTARI_TOTAL_YEARS;
+    cur += factor * YEAR_DURATION;
+    lord = getNextAshtottariAdhipati(lord);
+  }
+  return retval;
+}
+
+// @parity: py=get_ashtottari_dhasa_bhukthi
+export async function getAshtottariDhasaBhukthiPy(
+  jd: number,
+  place: Place,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  starPositionFromMoon = 1,
+  useTribhagiVariation = false,
+  includeAntardhasa = true,
+  antardhasaOption = 1,
+  dhasaStartingPlanet: number | string = 1,
+  seedStar = 6,
+): Promise<Array<[number, number, string] | [number, string]>> {
+  const dict = getAshtottariDictEntriesPy(seedStar);
+  let lifeSpan = ASHTOTTARI_TOTAL_YEARS;
+  let dhasaCycles = 1;
+  if (useTribhagiVariation) {
+    const tribhagiFactor = 1 / 3;
+    dhasaCycles = Math.trunc(dhasaCycles / tribhagiFactor);
+    lifeSpan *= tribhagiFactor;
+    for (const [k, [v1, v2]] of dict.entries()) {
+      dict.set(k, [v1, v2 * tribhagiFactor]);
+    }
+  }
+  let [lord, startDate] = await ashtottariDashaStartDateWithDict(
+    jd, place, divisionalChartFactor, 1, starPositionFromMoon, dhasaStartingPlanet, dict,
+  );
+  const dashas = new Map<number, number>();
+  for (let i = 0; i < ASHTOTTARI_LORDS.length; i++) {
+    dashas.set(lord, startDate);
+    const lordDuration = dict.get(lord)![1];
+    startDate += lordDuration * YEAR_DURATION;
+    lord = getNextAshtottariAdhipati(lord);
+  }
+  const dhasaBhukthi: Array<[number, number, string] | [number, string]> = [];
+  for (let c = 0; c < dhasaCycles; c++) {
+    for (const [dhasaLord, dStart] of dashas.entries()) {
+      if (includeAntardhasa) {
+        let bLord = dhasaLord;
+        if (antardhasaOption === 3 || antardhasaOption === 4) {
+          bLord = getNextAshtottariAdhipati(dhasaLord, 1);
+        } else if (antardhasaOption === 5 || antardhasaOption === 6) {
+          bLord = getNextAshtottariAdhipati(dhasaLord, -1);
+        }
+        const dirn = (antardhasaOption === 1 || antardhasaOption === 3 || antardhasaOption === 5) ? 1 : -1;
+        const dhasaLordDuration = dict.get(bLord)![1];
+        let bStart = dStart;
+        for (let k = 0; k < ASHTOTTARI_LORDS.length; k++) {
+          dhasaBhukthi.push([dhasaLord, bLord, pyFormatJd(bStart, true)]);
+          const lordDuration = dict.get(bLord)![1];
+          const factor = (lordDuration * dhasaLordDuration) / lifeSpan;
+          bStart += factor * YEAR_DURATION;
+          bLord = getNextAshtottariAdhipati(bLord, dirn);
+        }
+      } else {
+        dhasaBhukthi.push([dhasaLord, pyFormatJd(dStart, true)]);
+      }
+    }
+  }
+  return dhasaBhukthi;
 }

@@ -10,11 +10,12 @@
  */
 
 import { RASI_NAMES_EN, SIDEREAL_YEAR, MOVABLE_SIGNS, FIXED_SIGNS } from '../../constants';
-import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
+import { PlanetPosition } from '../../horoscope/charts';
 import { getBrahma } from '../../horoscope/house';
-import { getPlanetLongitude } from '../../panchanga/drik';
+import { nextSolarDate } from '../../panchanga/drik';
 import type { Place } from '../../types';
-import { julianDayToGregorian } from '../../utils/julian';
+import { julianDayToGregorian, type DateLike, type TimeLike } from '../../utils/julian';
+import { dobTobToJd, getDivisionalPositionsWithAsc, pyFormatJd } from '../parity-helpers';
 
 // ============================================================================
 // TYPES
@@ -53,22 +54,7 @@ const YEAR_DURATION = SIDEREAL_YEAR;
 // ============================================================================
 
 function getPlanetPositionsArray(jd: number, place: Place, divisionalChartFactor: number): PlanetPosition[] {
-  const d1Positions: PlanetPosition[] = [];
-
-  for (let planet = 0; planet <= 8; planet++) {
-    const longitude = getPlanetLongitude(jd, place, planet);
-    d1Positions.push({
-      planet,
-      rasi: Math.floor(longitude / 30),
-      longitude: longitude % 30
-    });
-  }
-
-  if (divisionalChartFactor > 1) {
-    return getDivisionalChart(d1Positions, divisionalChartFactor);
-  }
-
-  return d1Positions;
+  return getDivisionalPositionsWithAsc(jd, place, divisionalChartFactor);
 }
 
 function formatJdAsDate(jd: number): string {
@@ -173,4 +159,47 @@ export function getSthiraDashaBhukti(
   }
 
   return includeBhuktis ? { mahadashas, bhuktis } : { mahadashas };
+}
+
+// ============================================================================
+// PYTHON 1:1 PARITY ADAPTER FOR sthira
+// ============================================================================
+
+// @parity: py=get_dhasa_antardhasa
+export function sthiraGetDhasaAntardhasaPy(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1,
+  years = 1,
+  months = 1,
+  sixtyHours = 1,
+  includeAntardhasa = true,
+): Array<[number, number, string, number] | [number, string, number]> {
+  const jdAtDob = dobTobToJd(dob, tob);
+  const jdChart = (years === 1 && months === 1 && sixtyHours === 1)
+    ? jdAtDob
+    : nextSolarDate(jdAtDob, place, years, months, sixtyHours);
+  const planetPositions = getDivisionalPositionsWithAsc(jdChart, place, divisionalChartFactor);
+  const brahmaPlanet = getBrahma(planetPositions);
+  const brahmaSign = planetPositions.find(p => p.planet === brahmaPlanet)?.rasi ?? 0;
+  const dhasaLords = Array.from({ length: 12 }, (_, h) => (brahmaSign + h) % 12);
+
+  const dhasaInfo: Array<[number, number, string, number] | [number, string, number]> = [];
+  let startJd = jdAtDob;
+  for (const dhasaLord of dhasaLords) {
+    const duration = getDhasaDuration(dhasaLord);
+    const bhukthis = Array.from({ length: 12 }, (_, h) => (dhasaLord + h) % 12);
+    if (includeAntardhasa) {
+      const dd = duration / 12;
+      for (const bhukthiLord of bhukthis) {
+        dhasaInfo.push([dhasaLord, bhukthiLord, pyFormatJd(startJd), dd]);
+        startJd += dd * YEAR_DURATION;
+      }
+    } else {
+      dhasaInfo.push([dhasaLord, pyFormatJd(startJd), duration]);
+      startJd += duration * YEAR_DURATION;
+    }
+  }
+  return dhasaInfo;
 }
