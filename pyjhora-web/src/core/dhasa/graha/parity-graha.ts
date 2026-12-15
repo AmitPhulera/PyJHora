@@ -1384,7 +1384,7 @@ export async function aayuGetDhasaAntardhasaPy(
         ? chakrapataHarana(planetPositions, subhaGrahas, asubhaGrahas)
         : chakrapataHaranaSanthanam(planetPositions, bhavaNumMap);
     const kh: Record<number | string, number> = { L: 1, 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 };
-    const khReal = isAmsayu ? kh : krurodayaHarana(planetPositions, subhaGrahas, asubhaGrahas, 2);
+    const khReal = isAmsayu ? kh : krurodayaHarana(planetPositions, subhaGrahas, asubhaGrahas);
 
     const out: Record<number | string, number> = {};
     for (const key of Object.keys(baseAayu)) {

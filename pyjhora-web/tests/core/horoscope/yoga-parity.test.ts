@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
   ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO,
-  SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES,
+  SAGITTARIUS, CAPRICORN, PISCES,
   ASCENDANT_SYMBOL,
 } from '@core/constants';
 import {
@@ -31,26 +31,16 @@ import {
 import {
   getPlanetToHouseDict,
   vesiYoga,
-  vosiYoga,
-  ubhayacharaYoga,
   nipunaYoga,
-  budhaAadityaYoga,
-  sunaphaaYoga,
-  anaphaaYoga,
-  duradharaYoga,
-  kemadrumaYoga,
   chandraMangalaYoga,
   adhiYoga,
   ruchakaYoga,
-  bhadraYoga,
   sasaYoga,
   maalavyaYoga,
   hamsaYoga,
   rajjuYoga,
   musalaYoga,
   nalaYoga,
-  maalaaYoga,
-  sarpaYoga,
   gadaaYoga,
   sakataYoga,
   vihangaYoga,
@@ -80,7 +70,6 @@ import {
   golaYoga,
   subhaYoga,
   asubhaYoga,
-  gajaKesariYoga,
   guruMangalaYoga,
   amalaYoga,
   parvataYoga,
@@ -157,7 +146,7 @@ const mkPos = (
 /**
  * Build a HouseChart (string[12]) from ascendant rasi and planet positions.
  */
-function buildChart(ascRasi: number, planets: Record<number, number>): HouseChart {
+function _buildChart(ascRasi: number, planets: Record<number, number>): HouseChart {
   const chart: string[] = Array(12).fill('');
   chart[ascRasi] = chart[ascRasi] ? chart[ascRasi] + '/' + ASCENDANT_SYMBOL : ASCENDANT_SYMBOL;
   for (const [planet, rasi] of Object.entries(planets)) {

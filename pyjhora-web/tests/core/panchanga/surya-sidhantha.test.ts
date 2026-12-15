@@ -24,7 +24,7 @@ import {
   aharganaKhandaKhaadyaka,
 } from '@core/panchanga/surya-sidhantha';
 import { aharganaGrahaLaghavam } from '@core/panchanga/khanda-khaadyaka';
-import { SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU } from '@core/constants';
+import { SUN, MOON, JUPITER, SATURN, RAHU, KETU } from '@core/constants';
 import type { Place } from '@core/types';
 import { gregorianToJulianDay } from '@core/utils/julian';
 

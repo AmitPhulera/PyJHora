@@ -16,7 +16,6 @@ import {
   bhaavaMadhyaSripathi,
   bhaavaMadhyaNew,
   assignPlanetsToHouses,
-  nakshatraPada,
 } from '@core/panchanga/drik';
 import type { Place } from '@core/types';
 import { gregorianToJulianDay } from '@core/utils/julian';

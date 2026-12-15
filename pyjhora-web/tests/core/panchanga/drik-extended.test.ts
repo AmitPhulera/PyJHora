@@ -32,7 +32,6 @@ import {
   ephemerisPlanetIndex,
   fractionMoonYetToTraverse,
   gauriChoghadiya,
-  getAyanamsaValue,
   grahaDrekkana,
   kaliAharganaDays,
   karakaTithiAsync,
@@ -43,7 +42,6 @@ import {
   moonrise,
   moonriseAsync,
   moonset,
-  moonsetAsync,
   muhurthas,
   navamsaFromLong,
   navamsaFromLongOld,
@@ -81,6 +79,7 @@ import {
   yoginiVaasa,
   setTropicalPlanets,
   setSiderealPlanets,
+  resetDefaultPlanets,
   specialAscendantMixedChart,
   bhavaLagnaMixedChart,
   horaLagnaMixedChart,
@@ -109,7 +108,7 @@ import {
   birthtimeRectificationJanmaSuddhi,
   nishekaTimeAsync,
   nishekaTime1Async,
-  calculateNakshatra,
+  _calculateNakshatra,
   lunarMonthAsync,
   rahu,
   ketu,
@@ -738,8 +737,12 @@ describe('Extended drik.ts Tests', () => {
 
   describe('setTropicalPlanets / setSiderealPlanets', () => {
     it('should be callable without error', () => {
-      expect(() => setTropicalPlanets()).not.toThrow();
-      expect(() => setSiderealPlanets()).not.toThrow();
+      try {
+        expect(() => setTropicalPlanets()).not.toThrow();
+        expect(() => setSiderealPlanets()).not.toThrow();
+      } finally {
+        resetDefaultPlanets();
+      }
     });
   });
 

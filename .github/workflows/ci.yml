@@ -1,0 +1,145 @@
+name: CI — Python, Web, and Cross-Language Parity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python Tests (pytest + PVR Book Unit Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyswisseph==2.10.3.2 pyyaml pandas numpy python-dateutil pytz geopy geocoder timezonefinder pillow pytest
+          pip install --no-deps -e .
+
+      - name: Run pytest (mirrored core parity + harness tests)
+        run: pytest tests/test_core_parity.py parity-tools/harness/tests/ -v
+
+      - name: Run PVR book unit tests (all_unit_tests)
+        run: |
+          python -c "
+          from jhora import utils
+          from jhora.tests import pvr_tests
+          utils.set_language('en')
+          pvr_tests._STOP_IF_ANY_TEST_FAILED = True
+          pvr_tests.all_unit_tests()
+          assert pvr_tests._failed_tests == 0, f'PVR tests had {pvr_tests._failed_tests} failures'
+          "
+
+  web-tests:
+    name: TypeScript / Web (Vitest + ESLint + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pyjhora-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pyjhora-web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Typecheck and Build (tsc -b && vite build)
+        run: npm run build
+
+      - name: Run Vitest suite
+        run: npm run test:run
+
+  parity:
+    name: Cross-Language Parity Harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pyjhora-web/package-lock.json
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyswisseph==2.10.3.2 pyyaml pandas numpy python-dateutil pytz geopy geocoder timezonefinder pillow pytest
+          pip install --no-deps -e .
+
+      - name: Install Web dependencies
+        working-directory: pyjhora-web
+        run: npm ci
+
+      - name: Run parity harness unit tests
+        run: make parity-test
+
+      - name: Run full cross-language parity pipeline
+        run: make parity
+
+      - name: Enforce strict 100% parity gate
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+
+          disc = json.loads(pathlib.Path("parity-tools/harness/results/discovery.json").read_text())
+          summary = disc["summary"]
+          print("Discovery summary:", summary)
+
+          failures = []
+          for key in ("missing_ts", "no_fixture", "broken_tag"):
+              if summary.get(key, 0) > 0:
+                  failures.append(f"{key}={summary[key]}")
+
+          diff_root = pathlib.Path("parity-tools/harness/results/diff")
+          diverging = []
+          errors = []
+          ok_cases = 0
+          for p in sorted(diff_root.rglob("*.json")):
+              d = json.loads(p.read_text())
+              for c in d.get("cases", []):
+                  st = c.get("status")
+                  if st == "ok":
+                      ok_cases += 1
+                  elif st == "diverges":
+                      diverging.append((d["python_target"], c["id"]))
+                  elif st == "error":
+                      errors.append((d["python_target"], c["id"]))
+
+          print(f"Parity cases: ok={ok_cases}, diverges={len(diverging)}, error={len(errors)}")
+          if diverging:
+              failures.append(f"diverges={len(diverging)}: {diverging[:10]}")
+          if errors:
+              failures.append(f"errors={len(errors)}: {errors[:10]}")
+
+          if failures:
+              print("PARITY GATE FAILED:", "; ".join(failures), file=sys.stderr)
+              sys.exit(1)
+          print("PARITY GATE PASSED: 100% ready, 0 diverging, 0 runtime errors!")
+          PY

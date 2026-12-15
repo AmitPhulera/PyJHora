@@ -124,7 +124,8 @@ const ASHTOTTARI_NAK_RANGES: Record<number, NakshatraRange> = {
 export function getAshtottariAdhipati(nakshatra: number): [number, NakshatraRange] | undefined {
   for (const [lordStr, range] of Object.entries(ASHTOTTARI_NAK_RANGES)) {
     const lord = parseInt(lordStr, 10);
-    let { start, end } = range;
+    const { start } = range;
+    let { end } = range;
     let nak = nakshatra;
     
     // Handle wraparound (e.g., Rahu: 26-2)
@@ -223,7 +224,8 @@ export function ashtottariDashaStartDate(
   }
   
   const [lord, range] = result;
-  let { start, end, duration } = range;
+  const { start, duration } = range;
+  let { end } = range;
   
   // Handle wraparound
   if (end < start) {
@@ -585,7 +587,7 @@ export async function getAshtottariDhasaBhukthiPy(
   jd: number,
   place: Place,
   divisionalChartFactor = 1,
-  chartMethod = 1,
+  _chartMethod = 1,
   starPositionFromMoon = 1,
   useTribhagiVariation = false,
   includeAntardhasa = true,

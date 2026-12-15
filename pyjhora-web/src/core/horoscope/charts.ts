@@ -77,10 +77,8 @@ import {
   LATTA_STARS_OF_PLANETS,
   ODD_SIGNS,
   EVEN_SIGNS,
-  MOVABLE_SIGNS,
   FIXED_SIGNS,
   DUAL_SIGNS,
-  FIRE_SIGNS,
   EARTH_SIGNS,
   AIR_SIGNS,
   WATER_SIGNS,
@@ -88,7 +86,6 @@ import {
   STRENGTH_OWN_SIGN,
   STRENGTH_FRIEND,
   MOOLA_TRIKONA_OF_PLANETS,
-  DIVISION_CHART_FACTORS,
   DHASAVARGA_AMSA_VIMSOPAKA,
   SHADVARGA_AMSA_VIMSOPAKA,
   SAPTHAVARGA_AMSA_VIMSOPAKA,
@@ -277,7 +274,7 @@ const getVargaSignForMethod = (totalLongitude: number, divisionFactor: number, c
       const sign = Math.floor(((totalLongitude % 360) + 360) % 360 / 30);
       const lonInSign = (((totalLongitude % 360) + 360) % 360) % 30;
       const l = Math.floor(lonInSign / (30.0 / 24));
-      const dLong = (lonInSign * 24) % 30;
+      const _dLong = (lonInSign * 24) % 30;
       const evenDirn = chartMethod === 2 ? -1 : 1;
       const oddBase = 4;
       const evenBase = chartMethod === 3 ? 4 : 3;
@@ -566,7 +563,7 @@ const _planetsInRetrogradeNew = (positions: PlanetPosition[]): number[] => {
     const limits = PLANETS_RETROGRADE_LIMITS_FROM_SUN[p];
     if (!limits) continue;
 
-    let pLongFromSun1 = (sunLong + 360 + limits[0]) % 360;
+    const pLongFromSun1 = (sunLong + 360 + limits[0]) % 360;
     let pLongFromSun2 = (sunLong + 360 + limits[1]) % 360;
     if (pLongFromSun2 < pLongFromSun1) {
       pLongFromSun2 += 360;
@@ -1181,7 +1178,9 @@ const getKPLordsFromPlanetLongitude = (
 
   const [kpNoStr, details] = entries[0];
   const kpNo = Number(kpNoStr);
-  let [, , sd, ed, , starLord, starSubLord] = details;
+  const [, , sdInit, edInit, , starLord, starSubLord] = details;
+  let sd = sdInit;
+  let ed = edInit;
 
   const kpInfo: Record<number, number[]> = {};
   kpInfo[planet] = [kpNo, starLord, starSubLord];
@@ -1321,8 +1320,8 @@ const pariveshaLongitude = (sunLong: number): number => (vyatipaataLongitude(sun
 const indrachaapaLongitude = (sunLong: number): number => (360.0 - pariveshaLongitude(sunLong)) % 360;
 const upaketuLongitude = (sunLong: number): number => (sunLong - 30.0 + 360) % 360;
 
-const SOLAR_UPAGRAHA_LIST = ['dhuma', 'vyatipaata', 'parivesha', 'indrachaapa', 'upaketu'] as const;
-type SolarUpagraha = typeof SOLAR_UPAGRAHA_LIST[number];
+const _SOLAR_UPAGRAHA_LIST = ['dhuma', 'vyatipaata', 'parivesha', 'indrachaapa', 'upaketu'] as const;
+type SolarUpagraha = typeof _SOLAR_UPAGRAHA_LIST[number];
 
 const SOLAR_UPAGRAHA_FUNCTIONS: Record<SolarUpagraha, (sunLong: number) => number> = {
   dhuma: dhumaLongitude,
@@ -1652,7 +1651,7 @@ async function varnadaLagnaBvRaman(
   dob: JhoraDate, tob: JhoraTime, place: Place,
   houseIndex: number = 1,
   divisionalChartFactor: number = 1, chartMethod: number = 1,
-  baseRasi?: number, countFromEndOfSign?: number
+  _baseRasi?: number, _countFromEndOfSign?: number
 ): Promise<[number, number]> {
   const jd = julianDayNumber(dob, tob);
   const d1Pos = buildD1PositionsFromJd(jd, place);
@@ -1724,7 +1723,7 @@ async function varnadaLagnaSharma(
   dob: JhoraDate, tob: JhoraTime, place: Place,
   houseIndex: number = 1,
   divisionalChartFactor: number = 1, chartMethod: number = 1,
-  baseRasi?: number, countFromEndOfSign?: number
+  _baseRasi?: number, _countFromEndOfSign?: number
 ): Promise<[number, number]> {
   const jd = julianDayNumber(dob, tob);
   const d1Pos = buildD1PositionsFromJd(jd, place);
@@ -1803,7 +1802,7 @@ async function varnadaLagnaSanjayRath(
   dob: JhoraDate, tob: JhoraTime, place: Place,
   houseIndex: number = 1,
   divisionalChartFactor: number = 1, chartMethod: number = 1,
-  baseRasi?: number, countFromEndOfSign?: number
+  _baseRasi?: number, _countFromEndOfSign?: number
 ): Promise<[number, number]> {
   const jd = julianDayNumber(dob, tob);
   const d1Pos = buildD1PositionsFromJd(jd, place);
@@ -1888,7 +1887,7 @@ async function varnadaLagnaJhaPandey(
   dob: JhoraDate, tob: JhoraTime, place: Place,
   houseIndex: number = 1,
   divisionalChartFactor: number = 1, chartMethod: number = 1,
-  baseRasi?: number, countFromEndOfSign?: number
+  _baseRasi?: number, _countFromEndOfSign?: number
 ): Promise<[number, number]> {
   const jd = julianDayNumber(dob, tob);
   const d1Pos = buildD1PositionsFromJd(jd, place);
@@ -2416,7 +2415,7 @@ function buildD1PositionsFromJd(jd: number, place: Place): PlanetPosition[] {
 export function varnadaLagnaMixedChart(
   dob: JhoraDate, tob: JhoraTime, place: Place,
   houseIndex: number = 1,
-  vargaFactor1: number = 1, chartMethod1: number = 1,
+  vargaFactor1: number = 1, _chartMethod1: number = 1,
   vargaFactor2: number = 1, chartMethod2: number = 1,
   varnadaMethod: number = 1
 ): [number, number] {
@@ -2541,17 +2540,15 @@ export async function divisionalChartAsync(
   _sixtyHours = 1,
   _calculationType = 'drik',
   _praveshaType = 0,
-  baseRasi?: number | null,
-  countFromEndOfSign?: number | null
+  _baseRasi?: number | null,
+  _countFromEndOfSign?: number | null
 ): Promise<PyPlanetPositionTuple[]> {
   const rasi = await rasiChartAsync(jdAtDob, place, ayanamsaMode);
   if (divisionalChartFactor === 1) return rasi;
   return getDivisionalChart(
     rasi,
     divisionalChartFactor,
-    chartMethod,
-    baseRasi ?? undefined,
-    countFromEndOfSign ?? undefined
+    chartMethod
   );
 }
 

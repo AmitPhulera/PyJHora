@@ -85,7 +85,7 @@ function calculateKaalaProgression(jd: number, place: Place): {
   const tomorrowSunrise = 24.0 + sunrise(jd + 1, place).localTime;
 
   // Calculate day and night fractions (1/6 of each period)
-  const dayFraction = Math.abs(todaySunset - todaySunrise) / 6.0;
+  const _dayFraction = Math.abs(todaySunset - todaySunrise) / 6.0;
   const nightFraction1 = Math.abs(todaySunrise - previousDaySunset) / 6.0;
   const nightFraction2 = Math.abs(tomorrowSunrise - todaySunset) / 6.0;
 

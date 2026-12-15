@@ -13,9 +13,7 @@
 
 import { useMemo } from 'react';
 import {
-  PLANET_SYMBOLS,
   RASI_SYMBOLS,
-  getPlanetColor,
   layoutPlanetsInCell,
 } from './chart-utils';
 

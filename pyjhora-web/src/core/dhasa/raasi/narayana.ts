@@ -407,8 +407,8 @@ export function getVarshaNarayanaDashaBhukti(
     divisionalChartFactor = 1,
     includeBhuktis = true,
     years = 1,
-    months = 1,
-    sixtyHours = 1
+    months: _months = 1,
+    sixtyHours: _sixtyHours = 1
   } = options;
 
   // Get solar return date
@@ -416,7 +416,7 @@ export function getVarshaNarayanaDashaBhukti(
 
   // Get rasi chart at solar return
   const rasiPositions = getPlanetPositionsArray(jdAtYears, place, 1);
-  const pToHRasi = getPlanetToHouseMap(rasiPositions);
+  const _pToHRasi = getPlanetToHouseMap(rasiPositions);
 
   // Get varga chart at solar return
   const vargaPositions = getPlanetPositionsArray(jdAtYears, place, divisionalChartFactor);

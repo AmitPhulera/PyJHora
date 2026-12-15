@@ -128,7 +128,7 @@ export function WheelChart({
 
   // Build SVG elements
   const houseDividers = useMemo(() => {
-    const lines: JSX.Element[] = [];
+    const lines: React.JSX.Element[] = [];
     for (let i = 0; i < 12; i++) {
       const angle = ascStartAngle + i * 30;
       const inner = polarToXY(cx, cy, r1, angle);
@@ -150,7 +150,7 @@ export function WheelChart({
 
   // Tick marks on the zodiac ring (every 5 degrees)
   const tickMarks = useMemo(() => {
-    const ticks: JSX.Element[] = [];
+    const ticks: React.JSX.Element[] = [];
     for (let i = 0; i < 360; i += 5) {
       const angle = ascStartAngle + i;
       const isMajor = i % 10 === 0;
@@ -192,7 +192,7 @@ export function WheelChart({
 
   // Planet labels placed in the planet ring (between r1 and r3)
   const planetLabels = useMemo(() => {
-    const labels: JSX.Element[] = [];
+    const labels: React.JSX.Element[] = [];
     const planetR = r1 + (r2 - r1) * 0.55; // radial position for planet labels
 
     for (const house of houseAngles) {

@@ -16,8 +16,6 @@ import {
     DAGHDA_YOGA_DICT,
     DAY_RULERS,
     DISHA_SHOOL_MAP,
-    DREKKANA_TABLE,
-    DREKKANA_TABLE_BVRAMAN,
     DUAL_SIGNS,
     FIXED_SIGNS,
     FORCE_KALI_START_YEAR_FOR_YEARS_BEFORE_KALI_YEAR_4009,
@@ -36,7 +34,6 @@ import {
     MOON,
     MRITYU_YOGA_DICT,
     MUHURTHAS_OF_THE_DAY,
-    NAKSHATHRA_LORDS,
     NEPTUNE,
     NIGHT_RULERS,
     PLUTO,
@@ -46,7 +43,6 @@ import {
     SHUBHA_HORA_DAY_TABLE,
     SHUBHA_HORA_NIGHT_TABLE,
     SIDEREAL_YEAR,
-    SPECIAL_THAARA_LORDS_1,
     SPECIAL_THAARA_MAP,
     SUN,
     TAMIL_BASIC_YOGA_LIST,
@@ -68,7 +64,7 @@ import {
     ascendantFullAsync,
     getAyanamsaValue,
     houseCuspsAsync,
-    ketuFromRahu,
+    ketuFromRahu as _ketuFromRahu,
     lunarLongitude,
     lunarLongitudeAsync,
     moonrise as _moonrise,
@@ -223,7 +219,7 @@ function tithiPhase(jd: number): number {
  * @returns Tithi information
  */
 export function calculateTithi(jd: number, place: Place): TithiResult {
-  const jdUtc = toUtc(jd, place.timezone);
+  const _jdUtc = toUtc(jd, place.timezone);
   const sunriseData = sunrise(jd, place);
   const sunriseJd = sunriseData.jd;
   
@@ -290,7 +286,7 @@ export function calculateNakshatra(jd: number, place: Place): NakshatraResult {
   const jdUtc = toUtc(jd, place.timezone);
   const moonLong = lunarLongitude(jdUtc);
   
-  const [nakNumber, pada, remainder] = nakshatraPada(moonLong);
+  const [nakNumber, pada, _remainder] = nakshatraPada(moonLong);
   const name = NAKSHATRA_NAMES[nakNumber - 1] ?? `Nakshatra ${nakNumber}`;
   
   // Calculate approximate end time
@@ -1631,7 +1627,7 @@ export async function nextPlanetEntryDateAsync(
 
   const planetHour = inverseLagrange(offsets, planetLongs, multiple);
   const sankJdUtc = gregorianToJulianDay(sankDate, { hour: 0, minute: 0, second: 0 });
-  let planetHour1 = (rise + planetHour - sankJdUtc) * 24 + place.timezone;
+  const planetHour1 = (rise + planetHour - sankJdUtc) * 24 + place.timezone;
   const finalJdUtc = sankJdUtc + planetHour1 / 24;
   const finalLong = await siderealLongitudeAsync(finalJdUtc - place.timezone / 24, planet);
 
@@ -1665,7 +1661,7 @@ export async function nextPlanetRetrogradeChangeDateAsync(
   };
 
   let jdUtc = jd - place.timezone / 24;
-  let slSign = await getSpeedSign(jd);
+  const slSign = await getSpeedSign(jd);
   let slSignNext = slSign;
 
   // Coarse search: 1-day increments
@@ -2121,7 +2117,7 @@ export async function bhaavaMadhyaSripathi(
   for (let ib = 1; ib < bmf.length; ib++) {
     const bi1 = bmf[ib - 1]! % 12;
     const bi2 = bmf[ib]! % 12;
-    let b1 = bm[bi1]!;
+    const b1 = bm[bi1]!;
     let b2 = bm[bi2]!;
     if (b2 < b1) b2 += 360;
     const bd = Math.abs(b2 - b1) / 3.0;
@@ -2267,7 +2263,7 @@ export async function bhaavaMadhyaNew(
       : await bhaavaMadhyaSwe(jd, place, bhavaMadhyaMethod as string);
     const bmExt = [...bm, bm[0]!];
     for (let h = 0; h < 12; h++) {
-      let bmh = bmExt[h]!;
+      const bmh = bmExt[h]!;
       let bmh1 = bmExt[h + 1]!;
       if (bmh1 < bmh) bmh1 += 360;
       const bhavaStart = bmh;
@@ -2763,9 +2759,9 @@ export async function pranapadaLagnaAsync(
   // Sun longitude at birth time (not sunrise)
   let sunLong: number;
   if (divisionalChartFactor > 1) {
-    const pp = getDivisionalChart(jd, place, divisionalChartFactor, chartMethod);
-    const sunPos = pp[1]!; // Sun: [planet, [rasi, long_within_sign]]
-    sunLong = sunPos[1][0] * 30 + sunPos[1][1];
+    const pp = getDivisionalChart(buildD1Positions(jd, place), divisionalChartFactor, chartMethod);
+    const sunPos = pp[1]!;
+    sunLong = sunPos.rasi * 30 + sunPos.longitude;
   } else {
     const jdUtc = jd - place.timezone / 24;
     sunLong = await solarLongitudeAsync(jdUtc);
@@ -3064,7 +3060,7 @@ export function grahaDrekkana(jd: number, place: Place, useBvRamanTable: boolean
  */
 // @parity: py=brahma_muhurtha
 export async function brahmaMuhurthaAsync(jd: number, place: Place): Promise<[number, number]> {
-  const dl = dayLength(jd, place);
+  const _dl = dayLength(jd, place);
   const nl = nightLength(jd, place);
   const nm = nl / 15;
   const sr = sunrise(jd, place).localTime;
@@ -3618,7 +3614,7 @@ export function anandhaadhiYoga(jd: number, place: Place): [number, number] {
  * @returns [guna index (0=Sathva,1=Rajas,2=Thamas), period_start_key, period_next_key]
  */
 // @parity: py=triguna
-export function triguna(jd: number, place: Place): [number, number, number] {
+export function triguna(jd: number, _place: Place): [number, number, number] {
   const { time } = julianDayToGregorian(jd);
   const fh = time.hour + time.minute / 60 + time.second / 3600;
   const day = vaara(jd);
@@ -3999,9 +3995,10 @@ export async function nextLunarMonthAsync(
   const tithiToCheck = lunarMonthType === 0 ? 30 : 15;
   // Python's tithi() resolves to tithi_using_planet_speed (moment-based phase)
   const ti = tithiUsingPlanetSpeed(jd, place)[0]!;
+  const dir: 1 | -1 = direction >= 0 ? 1 : -1;
   const lmJd = lunarMonthType === 0
-    ? await newMoonAsync(jd, ti, direction)
-    : await fullMoonAsync(jd, ti, direction);
+    ? await newMoonAsync(jd, ti, dir)
+    : await fullMoonAsync(jd, ti, dir);
   // tithi returns [number, startTime, endTime, ...]
   const tit = tithiUsingPlanetSpeed(lmJd, place);
   let lmh = (tit[0] === tithiToCheck ? tit[2] : tit[1])!;
@@ -4058,7 +4055,7 @@ export async function nextLunarYearAsync(
     const lm = await lunarMonthAsync(curJd, place);
     const lunarMonthNumber = lm[0];
     if (lunarMonthNumber === 1) {
-      return [lmDate, lmh];
+      return [{ year: lmDate[0], month: lmDate[1], day: lmDate[2] }, lmh];
     }
     curJd += direction * 14;
   }
@@ -4156,7 +4153,7 @@ export function previousSankrantiDate(
     multiple = tMonth * 30;
   }
 
-  let curJd = jd - 1;
+  const curJd = jd - 1;
   // Python: sl = solar_longitude(sunset_jd) — sunset jd is local-encoded, no tz shift
   const ssJd = sunset(curJd, place).jd;
   let sl = solarLongitude(ssJd);
@@ -4450,7 +4447,7 @@ export async function lunarMonthDateAsync(
 ): Promise<[number, number, number, boolean, boolean]> {
   const srData = await sunriseAsync(jd, place);
   const critical = srData.jd;
-  const ti = (await calculateTithiAsync(critical, place))[0];
+  const ti = tithiUsingPlanetSpeed(critical, place)[0]!;
   const lastNewMoon = await newMoonAsync(critical, ti, -1);
   const nextNewMoon = await newMoonAsync(critical, ti, 1);
   const thisSolarMonth = (await raasiAsync(lastNewMoon, place))[0] - 1;
@@ -4551,18 +4548,18 @@ export async function sreeLagnaAsync(
   let moonLong: number;
   let ascLong: number;
   if (divisionalChartFactor > 1) {
-    const pp = getDivisionalChart(jd, place, divisionalChartFactor, chartMethod);
-    const ascPos = pp[0]!; // Ascendant: [planet, [rasi, long_within_sign]]
-    const moonPos = pp[2]!; // Moon
-    moonLong = moonPos[1][0] * 30 + moonPos[1][1];
-    ascLong = ascPos[1][0] * 30 + ascPos[1][1];
+    const pp = getDivisionalChart(buildD1Positions(jd, place), divisionalChartFactor, chartMethod);
+    const ascPos = pp[0]!;
+    const moonPos = pp[2]!;
+    moonLong = moonPos.rasi * 30 + moonPos.longitude;
+    ascLong = ascPos.rasi * 30 + ascPos.longitude;
   } else {
     const jdUtc = jd - place.timezone / 24;
     moonLong = await lunarLongitudeAsync(jdUtc);
     const asc = await ascendantFullAsync(jd, place);
     ascLong = asc[0] * 30 + asc[1];
   }
-  return sreeLagnaFromLongitudes(moonLong, ascLong, divisionalChartFactor);
+  return sreeLagnaFromLongitudes(moonLong, ascLong);
 }
 
 // ============================================================================
@@ -4582,12 +4579,12 @@ export async function induLagnaAsync(
   let moonLongInSign: number;
   let ascRasi: number;
   if (divisionalChartFactor > 1) {
-    const pp = getDivisionalChart(jd, place, divisionalChartFactor, chartMethod);
-    const moonPos = pp[2]!; // Moon
-    const ascPos = pp[0]!; // Ascendant
-    moonRasi = moonPos[1][0];
-    moonLongInSign = moonPos[1][1];
-    ascRasi = ascPos[1][0];
+    const pp = getDivisionalChart(buildD1Positions(jd, place), divisionalChartFactor, chartMethod);
+    const moonPos = pp[2]!;
+    const ascPos = pp[0]!;
+    moonRasi = moonPos.rasi;
+    moonLongInSign = moonPos.longitude;
+    ascRasi = ascPos.rasi;
   } else {
     const positions = getAllPlanetPositionsSync(jd, place);
     const moonPos = positions[1]!;
@@ -4627,11 +4624,11 @@ export async function bhriguBindhuAsync(
   let moonLong: number;
   let rahuLong: number;
   if (divisionalChartFactor > 1) {
-    const pp = getDivisionalChart(jd, place, divisionalChartFactor, chartMethod);
-    const moonPos = pp[2]!; // Moon
-    const rahuPos = pp[8]!; // Rahu
-    moonLong = moonPos[1][0] * 30 + moonPos[1][1];
-    rahuLong = rahuPos[1][0] * 30 + rahuPos[1][1];
+    const pp = getDivisionalChart(buildD1Positions(jd, place), divisionalChartFactor, chartMethod);
+    const moonPos = pp[2]!;
+    const rahuPos = pp[8]!;
+    moonLong = moonPos.rasi * 30 + moonPos.longitude;
+    rahuLong = rahuPos.rasi * 30 + rahuPos.longitude;
   } else {
     const positions = getAllPlanetPositionsSync(jd, place);
     const moonPos = positions[1]!;
@@ -4741,7 +4738,21 @@ export function ketuLongitude(jd: number): number {
 
 /** Map planet constant to Swiss Ephemeris planet index */
 export function ephemerisPlanetIndex(planet: number): number {
-  return SWE_PLANETS[planet] ?? planet;
+  const map: Record<number, number> = {
+    0: SWE_PLANETS.SUN,
+    1: SWE_PLANETS.MOON,
+    2: SWE_PLANETS.MARS,
+    3: SWE_PLANETS.MERCURY,
+    4: SWE_PLANETS.JUPITER,
+    5: SWE_PLANETS.VENUS,
+    6: SWE_PLANETS.SATURN,
+    7: SWE_PLANETS.MEAN_NODE,
+    8: SWE_PLANETS.MEAN_NODE,
+    9: SWE_PLANETS.URANUS,
+    10: SWE_PLANETS.NEPTUNE,
+    11: SWE_PLANETS.PLUTO,
+  };
+  return map[planet] ?? planet;
 }
 
 /** raahu_kaalam — convenience wrapper for trikalamAsync */
@@ -4793,7 +4804,7 @@ export function nextSankrantiDate(
   const solarLongs = offsets.map(t => solarLongitude(srJd + t) % 360);
   const solarHour = inverseLagrange(offsets, solarLongs, multiple % 360);
   const sankJdUtc = gregorianToJulianDay(sankDate, { hour: 0, minute: 0, second: 0 });
-  let solarHour1 = (srJd + solarHour - sankJdUtc) * 24 + place.timezone;
+  const solarHour1 = (srJd + solarHour - sankJdUtc) * 24 + place.timezone;
 
   const [tamilMonth, tamilDay] = tamilSolarMonthAndDate(sankDate, place);
   const [finalDate, finalHour] = convertToTamilDateAndTime(sankDate, solarHour1, place);
@@ -4812,8 +4823,8 @@ export async function nextSankrantiDateAsync(
   const sunLong = solarLongitude(jdUtc);
   const currentRasi = Math.floor(sunLong / 30);
   const nextRasi = (currentRasi + 1) % 12;
-  const result = await nextPlanetEntryDateAsync(SUN, jd, place, nextRasi);
-  return { jd: result, rasi: nextRasi };
+  const [entryJd] = await nextPlanetEntryDateAsync(SUN, jd, place, 1, nextRasi);
+  return { jd: entryJd, rasi: nextRasi };
 }
 
 /** days_in_tamil_month — count days remaining in current Tamil month */
@@ -5017,12 +5028,12 @@ export function sreeLagnaMixedChart(
   jd: number, place: Place,
   vf1: number = 1, cm1: number = 1, vf2: number = 1, cm2: number = 1
 ): [number, number] {
-  const mixedDvf = vf1 * vf2;
+  const _mixedDvf = vf1 * vf2;
   const d1Pos = buildD1Positions(jd, place);
   const mixedPos = getMixedDivisionalChart(d1Pos, vf1, cm1, vf2, cm2);
   const ascLong = mixedPos[0]!.rasi * 30 + mixedPos[0]!.longitude;
   const moonLong = mixedPos[2]!.rasi * 30 + mixedPos[2]!.longitude;
-  return sreeLagnaFromLongitudes(moonLong, ascLong, mixedDvf);
+  return sreeLagnaFromLongitudes(moonLong, ascLong);
 }
 
 /** Pranapada lagna for mixed chart */
@@ -5116,7 +5127,7 @@ export function tithiUsingPlanetSpeed(
 // @parity: py=yogam_old
 export function yogamOld(
   jd: number, place: Place,
-  planet1: number = MOON, planet2: number = SUN,
+  _planet1: number = MOON, _planet2: number = SUN,
   tithiIndex: number = 1, cycle: number = 1
 ): number[] {
   // Internal _get_yogam equivalent — matches Python _get_yogam(jd, place, planet1, planet2, tithi_index, cycle)
@@ -5464,7 +5475,7 @@ export async function karakaYogamAsync(jd: number, place: Place): Promise<number
  */
 // @parity: py=tamil_solar_month_and_date_V4_3_8
 export function tamilSolarMonthAndDateV438(
-  jd: DateOrJd, place: Place
+  jd: DateOrJd, _place: Place
 ): [number, number] {
   let startJd = dateOrJdToJd(jd, 0); // Python: utils.gregorian_to_jd(panchanga_date)
   let sl = solarLongitude(startJd);
@@ -5672,7 +5683,7 @@ export function birthtimeRectificationNakshatraSuddhi(
 ): number | [number, number, number] | [boolean, number] {
   const stepMinutes = 0.25;
   const loopCount = 120;
-  const nak = calculateNakshatra(jd, place)[0];
+  const nak = calculateNakshatra(jd, place).number;
 
   function getEstimatedNakshatra(jdTest: number): [boolean, number] {
     const ud = udhayadhiNazhikai(jdTest, place);
@@ -5794,12 +5805,13 @@ export function birthtimeRectificationJanmaSuddhi(
 // @parity: py=_nisheka_time
 export async function nishekaTimeAsync(jd: number, place: Place): Promise<number> {
   const pp = await dhasavargaAsync(jd, place, 1);
+  const asc = await ascendantFullAsync(jd, place);
   const { time: { hour, minute, second } } = julianDayToGregorian(jd);
   const tobHours = hour + minute / 60 + second / 3600;
 
-  const satLong = pp[7]![1][0] * 30 + pp[7]![1][1]; // Saturn
-  const moonLong = pp[2]![1][0] * 30 + pp[2]![1][1]; // Moon
-  const lagnaLong = pp[0]![1][0] * 30 + pp[0]![1][1]; // Lagna (Sun proxy)
+  const satLong = pp[6]![1][0] * 30 + pp[6]![1][1]; // Saturn (planet 6)
+  const moonLong = pp[1]![1][0] * 30 + pp[1]![1][1]; // Moon (planet 1)
+  const lagnaLong = asc[0] * 30 + asc[1]; // Real Lagna
   const ninthHouseLong = (240 + lagnaLong + 15) % 360;
 
   const gl = upagrahaLongitude(jd, place, tobHours, 6, false); // Gulika (begin)
@@ -5828,25 +5840,26 @@ export async function nishekaTimeAsync(jd: number, place: Place): Promise<number
 // @parity: py=_nisheka_time_1
 export async function nishekaTime1Async(jd: number, place: Place): Promise<number> {
   const pp = await dhasavargaAsync(jd, place, 1);
+  const asc = await ascendantFullAsync(jd, place);
   const { time: { hour, minute, second } } = julianDayToGregorian(jd);
   const tobHours = hour + minute / 60 + second / 3600;
 
-  const ascHouse = pp[0]![1][0];
-  const lagnaLong = ascHouse * 30 + pp[0]![1][1];
+  const ascHouse = asc[0];
+  const lagnaLong = ascHouse * 30 + asc[1];
 
-  // Determine drishya (visible/invisible)
-  // In Python, lagna lord is computed, but here we simplify:
-  // Use planet 0 (Sun) as lagna lord proxy
-  const lagnaLordLong = pp[1]![1][0] * 30 + pp[1]![1][1]; // Sun's position as proxy
+  // Real Lagna lord (traditional sign ownership)
+  const signLords = [2, 5, 3, 1, 0, 3, 5, 2, 4, 6, 6, 4];
+  const lagnaLord = signLords[ascHouse % 12] ?? 0;
+  const lagnaLordLong = pp[lagnaLord]![1][0] * 30 + pp[lagnaLord]![1][1];
   let drishya = 1.0;
   if (lagnaLordLong < (lagnaLong + 15) || lagnaLordLong > (lagnaLong + 195)) {
     drishya = -1;
   }
 
-  const satLong = pp[7]![1][0] * 30 + pp[7]![1][1]; // Saturn
+  const satLong = pp[6]![1][0] * 30 + pp[6]![1][1]; // Saturn (planet 6)
   const gl = upagrahaLongitude(jd, place, tobHours, 6, false); // Gulika
   const gulikaLong = gl[0] * 30 + gl[1];
-  const moonLong = pp[2]![1][1]; // Moon longitude within sign
+  const moonLong = pp[1]![1][1]; // Moon longitude within sign
 
   const a = Math.abs(satLong - gulikaLong) % 30;
   const c = (a + moonLong) % 30;

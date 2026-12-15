@@ -293,7 +293,7 @@ export function getCharaDashaBhukti(
         includeBhuktis?: boolean;
         charaMethod?: number;
     } = {}
-): { mahadashas: any[]; bhuktis?: any[] } {
+): { mahadashas: Array<Record<string, unknown>>; bhuktis?: Array<Record<string, unknown>> } {
     const {
         divisionalChartFactor = 1,
         includeBhuktis = true,
@@ -307,8 +307,8 @@ export function getCharaDashaBhukti(
 
     const dhasaCycles = charaMethod === 2 ? 1 : 2;
 
-    const mahadashas: any[] = [];
-    const bhuktis: any[] = [];
+    const mahadashas: Array<Record<string, unknown>> = [];
+    const bhuktis: Array<Record<string, unknown>> = [];
     let startJd = jd;
     const firstCycleDurations: number[] = [];
 

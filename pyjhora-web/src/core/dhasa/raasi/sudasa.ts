@@ -17,7 +17,7 @@ import {
   KETU
 } from '../../constants';
 import { PlanetPosition, getDivisionalChart } from '../../horoscope/charts';
-import { getHouseOwnerFromPlanetPositions, getPlanetToHouseDict } from '../../horoscope/house';
+import { getPlanetToHouseDict } from '../../horoscope/house';
 import { getPlanetLongitude, getSreeLagna } from '../../panchanga/drik';
 import { getNarayanaDashaDuration } from './narayana';
 import type { Place } from '../../types';

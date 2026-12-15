@@ -40,8 +40,8 @@ import {
 } from '../../../src/core/horoscope/varga-utils';
 
 describe('Divisional Chart Calculations', () => {
-  const ONE_DEGREE = 1;
-  const HALF_DEGREE = 0.5;
+  const _ONE_DEGREE = 1;
+  const _HALF_DEGREE = 0.5;
 
   describe('D-1 Rasi', () => {
     it('should calculate correct rasi for 0-30 degrees', () => {
@@ -1007,7 +1007,7 @@ describe('beneficsAndMalefics', () => {
 
   it('should classify Mercury based on association', () => {
     // Mercury is in Sagittarius with Jupiter (a benefic) -> should be benefic
-    const [benefics, malefics] = beneficsAndMalefics(standardD1, 10, 2);
+    const [benefics, _malefics] = beneficsAndMalefics(standardD1, 10, 2);
     // Mercury in Sagittarius (8), Jupiter also in Sagittarius (8)
     // Jupiter is benefic, so Mercury should lean toward benefic
     expect(benefics).toContain(MERCURY);

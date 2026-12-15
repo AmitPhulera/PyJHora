@@ -18,7 +18,6 @@ import {
 import {
   buildHouseChart,
   getGrahaDrishtiPlanetsOfPlanet,
-  getPlanetToHouseDict,
 } from '../house';
 
 // ============================================================================

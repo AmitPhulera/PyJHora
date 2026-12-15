@@ -347,7 +347,9 @@ export function getYogaVimsottariDashaBhukti(
   const yogaName = YOGA_NAMES[yogaNumber - 1] ?? `Yoga ${yogaNumber}`;
 
   // Get starting lord and date
-  let { lord, startJd } = getDashaStartDate(jd, place);
+  const dashaStart = getDashaStartDate(jd, place);
+  const { lord } = dashaStart;
+  let { startJd } = dashaStart;
 
   // Calculate dasha balance
   const [, firstLordDuration] = getYogaLord(yogaNumber);

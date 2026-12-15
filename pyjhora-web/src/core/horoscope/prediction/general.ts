@@ -14,8 +14,6 @@ import {
   SUN_TO_KETU,
 } from '../../constants';
 import {
-  buildHouseChart,
-  getHouseOwnerFromPlanetPositions,
   getPlanetToHouseDict,
   getRelativeHouseOfPlanet,
 } from '../house';

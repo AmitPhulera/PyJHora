@@ -41,10 +41,7 @@ jobs:
         run: npm ci
 
       - name: Build
-        # Uses `vite build` (not `npm run build`) because the repo's `tsc -b`
-        # step currently has many pre-existing type errors in tests/components;
-        # the deployed bundle is produced by Vite/esbuild regardless.
-        run: npm run build:pages
+        run: npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

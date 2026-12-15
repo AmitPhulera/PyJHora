@@ -44,13 +44,15 @@ export const venusLongitude = (pp: SahamPlanetPositions): number => sahamLongitu
 // @parity: py=saturn_longitude
 export const saturnLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 7);
 
-/** Convert Python-style positions to object-style for house owner helpers */
+/** Convert Python-style positions to object-style for house owner helpers (preserving Lagna as -1) */
 const toObjectPositions = (
     pp: SahamPlanetPositions
 ): Array<{ planet: number; rasi: number; longitude: number }> =>
-    pp
-        .filter(([p]) => p !== 'L')
-        .map(([p, [rasi, longitude]]) => ({ planet: Number(p), rasi, longitude }));
+    pp.map(([p, [rasi, longitude]]) => ({
+        planet: p === 'L' ? -1 : Number(p),
+        rasi,
+        longitude,
+    }));
 
 /**
  * Check if C's rasi lies zodiacally between B and A.

@@ -163,7 +163,8 @@ export function parseDateString(dateText: string): JhoraDate | null {
   // Fallback: try comma-separated numbers
   const parts = text.split(',').map((s) => parseInt(s.trim(), 10));
   if (parts.length === 3 && parts.every((n) => !isNaN(n))) {
-    let [year, month, day] = parts as [number, number, number];
+    const [yearInit, month, day] = parts as [number, number, number];
+  let year = yearInit;
     if (isBce) year = -year;
     return { year, month, day };
   }

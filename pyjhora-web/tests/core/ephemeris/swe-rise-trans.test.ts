@@ -36,7 +36,7 @@ function jdForDate(year: number, month: number, day: number): number {
 }
 
 // Tolerance: ±0.02 hours (~1.2 minutes) for rise_trans vs Python
-const TIME_TOLERANCE = 0.02;
+const _TIME_TOLERANCE = 0.02;
 
 describe('Sunrise/Sunset via swe_rise_trans', () => {
   beforeAll(async () => {

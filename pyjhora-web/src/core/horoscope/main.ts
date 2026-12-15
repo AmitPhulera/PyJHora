@@ -24,7 +24,6 @@ import {
   getMixedDivisionalChart,
   getHousePlanetListFromPositions,
   getPlanetHouseDict,
-  planetsInRetrograde,
   planetsInCombustion,
   beneficsAndMalefics,
   getPlanetsInMaranaKarakaSthana,
@@ -32,7 +31,6 @@ import {
   get64thNavamsa,
   get22ndDrekkana,
   orderPlanetsFromKendrasOfRaasi,
-  assignPlanetsToHouses,
   getKPLordsFromPlanetPositions,
   getPachakadiSambhandha,
   latthaStarsPlanets,
@@ -52,7 +50,6 @@ import {
 } from './charts';
 import {
   getCharaKarakas,
-  getRelativeHouseOfPlanet,
   getLordOfSign,
 } from './house';
 import {
@@ -78,8 +75,6 @@ import {
 import {
   calculateTithi,
   calculateNakshatra,
-  calculateYoga,
-  calculateKarana,
   calculateVara,
   nakshatraPada,
   dasavargaFromLong,
@@ -109,7 +104,7 @@ import {
   getAyanamsaValue,
 } from '../ephemeris/swe-adapter';
 import {
-  SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU,
+  SUN, RAHU, 
   PLANET_NAMES_EN,
   RASI_NAMES_EN,
   NAKSHATRA_NAMES_EN,
@@ -383,7 +378,7 @@ export class Horoscope {
    */
   getCharaKarakasForChart(
     divisionFactor: number = 1, chartMethod: number = 1,
-    baseRasi?: number, countFromEndOfSign?: boolean
+    _baseRasi?: number, _countFromEndOfSign?: boolean
   ): Record<string, string[]> {
     const chart: string[] = Array(12).fill('');
     const positions = this.getDivisionalChartPositions(divisionFactor, chartMethod);
@@ -502,7 +497,7 @@ export class Horoscope {
     chartMethod: number = 1,
     baseRasi?: number,
     countFromEndOfSign?: boolean,
-    varnadaMethod: number = 1,
+    _varnadaMethod: number = 1,
   ): ChartInfo {
     const horoscopeInfo: Record<string, string> = {};
     const horoscopeChart: string[] = Array(12).fill('');
@@ -764,7 +759,7 @@ export class Horoscope {
    * Python: get_special_lagnas_for_chart(jd, place, dcf, ...)
    */
   getSpecialLagnasForChart(
-    divisionFactor: number = 1, _chartMethod?: number,
+    _divisionFactor: number = 1, _chartMethod?: number,
     _baseRasi?: number, _countFromEndOfSign?: boolean
   ): Record<string, string[]> {
     // For now, return empty - special lagna calculations require async drik functions

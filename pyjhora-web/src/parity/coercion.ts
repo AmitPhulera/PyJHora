@@ -6,7 +6,7 @@
  * Plain primitives, arrays, and untagged objects pass through (with recursion).
  */
 
-type Coercer = (value: any) => any;
+type Coercer = (value: Record<string, unknown>) => unknown;
 
 const coercers: Record<string, Coercer> = {
   Place: (value) => ({
@@ -41,7 +41,7 @@ export function coerce(node: unknown): unknown {
       if (coercer === undefined) {
         throw new Error(`Unknown __type tag: ${typeTag}`);
       }
-      return coercer(obj.value);
+      return coercer(obj.value as Record<string, unknown>);
     }
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(obj)) {

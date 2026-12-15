@@ -31,12 +31,10 @@ import {
   SUN,
   UJJAIN_LAT_LONG,
   VENUS,
-  MOON_APOGEE_MEAN_MOTION,
   JUPITER,
   ASCENDANT_SYMBOL,
 } from '../constants';
 import type { Place } from '../types';
-import { normalizeDegrees } from '../utils/angle';
 import { julianDayToGregorian, gregorianToJulianDay } from '../utils/julian';
 import { sunrise as drikSunrise } from '../ephemeris/swe-adapter';
 import { vaara } from './drik';
@@ -228,9 +226,9 @@ function trueLongitudeAfterSighraCorrection(
     return (PLANET_MEAN_LONGITUDES[SUN] - planetMeanLong + 360) % 360;
   }
 
-  function getSighraCorrection(pml: number): number {
+  function getSighraCorrection(_pml: number): number {
     const m = getSighraAnomaly();
-    const sign = (m > 90 && m < 270) ? -1.0 : 1.0;
+    const _sign = (m > 90 && m < 270) ? -1.0 : 1.0;
 
     const [Po, Pe] = PLANET_SIGHRA_PERIPHERIES[planet];
     const P = Pe - (Pe - Po) * Math.abs(sind(m));
@@ -379,7 +377,7 @@ function ascendantNew(jd: number, place: Place, sunLong: number): [number, numbe
   const jdSunrise = sunRise.jd;
 
   const { date: gregDate } = julianDayToGregorian(jd);
-  const jdUtc = gregorianToJulianDay(gregDate, { hour: 0, minute: 0, second: 0 });
+  const _jdUtc = gregorianToJulianDay(gregDate, { hour: 0, minute: 0, second: 0 });
 
   const timeFromSunriseVinadi = ((jd - jdSunrise) * 24) / 2.5 * 60;
   const sunLongRem = sunLong % 30;

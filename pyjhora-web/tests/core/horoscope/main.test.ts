@@ -5,16 +5,12 @@
 
 import { beforeAll, describe, it, expect } from 'vitest';
 import type { Place } from '../../../src/core/types';
-import type { PlanetPosition } from '../../../src/core/horoscope/charts';
 import {
   Horoscope,
   getCharaKarakasFromJd,
 } from '../../../src/core/horoscope/main';
 import type {
   HoroscopeConfig,
-  ChartInfo,
-  BhavaChartResult,
-  CalendarInfo,
 } from '../../../src/core/horoscope/main';
 import { julianDayNumber } from '../../../src/core/utils/julian';
 import {
@@ -526,7 +522,7 @@ describe('Horoscope Class', () => {
       const lattas = horo.getLattaStars();
 
       expect(lattas.length).toBeGreaterThan(0);
-      for (const [planetStar, lattaStar] of lattas) {
+      for (const [planetStar, _lattaStar] of lattas) {
         expect(planetStar).toBeGreaterThanOrEqual(1);
         expect(planetStar).toBeLessThanOrEqual(28);
       }

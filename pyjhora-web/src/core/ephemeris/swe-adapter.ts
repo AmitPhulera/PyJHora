@@ -114,13 +114,31 @@ export function isInitialized(): boolean {
 // AYANAMSA FUNCTIONS
 // ============================================================================
 
+interface SweWasmModule {
+  _malloc: (size: number) => number;
+  _free: (ptr: number) => void;
+  ccall: (
+    ident: string,
+    returnType: string | null,
+    argTypes: string[],
+    args: unknown[]
+  ) => number;
+  HEAPF64: Float64Array;
+  HEAP32: Int32Array;
+  UTF8ToString?: (ptr: number) => string;
+}
+
+function getSweWasmModule(swe: SwissEph): SweWasmModule {
+  return (swe as unknown as { SweModule: SweWasmModule }).SweModule;
+}
+
 /**
  * Get the cached SweModule for synchronous calls.
  * Returns null if the ephemeris hasn't been initialized yet.
  */
-function getSweModuleSync(): any | null {
+function getSweModuleSync(): SweWasmModule | null {
   if (!_sweInstance || !_isInitialized) return null;
-  return (_sweInstance as any).SweModule ?? null;
+  return getSweWasmModule(_sweInstance) ?? null;
 }
 
 /**
@@ -277,7 +295,7 @@ export async function siderealLongitudeAsync(jdUtc: number, planet: number): Pro
   // nutation), matching Python's FLG_SWIEPH|FLG_SIDEREAL|_rise_flags. Manual
   // "tropical - get_ayanamsa" misses nutation (~14 arcsec error).
   const flags = SWE_FLAGS.FLG_MOSEPH | SWE_FLAGS.FLG_SPEED | SWE_FLAGS.FLG_TRUEPOS | SWE_FLAGS.FLG_SIDEREAL;
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const xxPtr = SweModule._malloc(6 * Float64Array.BYTES_PER_ELEMENT);
   const serrPtr = SweModule._malloc(256);
 
@@ -446,7 +464,7 @@ export async function ascendantAsync(jd: number, place: Place): Promise<number> 
   // The swisseph-wasm houses() and houses_ex() functions don't return cusps properly.
   // We need to call the underlying WASM module directly with swe_houses_ex
   // Using SEFLG_SIDEREAL flag (65536) to get sidereal ascendant directly
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const cuspsPtr = SweModule._malloc(13 * Float64Array.BYTES_PER_ELEMENT);
   const ascmcPtr = SweModule._malloc(10 * Float64Array.BYTES_PER_ELEMENT);
 
@@ -498,7 +516,7 @@ export async function getAllPlanetPositionsAsync(jdUtc: number): Promise<Array<{
   isRetrograde: boolean;
 }>> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
 
   // Set ayanamsa
   const modeId = AYANAMSA_MODES[_ayanamsaMode as keyof typeof AYANAMSA_MODES] ?? 1;
@@ -566,12 +584,12 @@ export async function getAllPlanetPositionsAsync(jdUtc: number): Promise<Array<{
  * so we need to call the underlying WASM module directly.
  * Returns TROPICAL coordinates (for use with sunrise/sunset calculations)
  */
-async function getHouseCusps(jdUtc: number, latitude: number, longitude: number): Promise<{
+async function _getHouseCusps(jdUtc: number, latitude: number, longitude: number): Promise<{
   cusps: number[];
   ascmc: number[];
 }> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const cuspsPtr = SweModule._malloc(13 * Float64Array.BYTES_PER_ELEMENT);
   const ascmcPtr = SweModule._malloc(10 * Float64Array.BYTES_PER_ELEMENT);
 
@@ -644,7 +662,7 @@ async function riseTransHelper(
   riseOrSet: number
 ): Promise<{ localTime: number; timeString: string; jd: number; jdUt: number }> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
 
   // Extract date, create JD at midnight (0:00 UT) — matching Python's gregorian_to_jd(Date(y,m,d))
   const { date } = julianDayToGregorian(jd);
@@ -949,7 +967,7 @@ export async function planetSpeedInfoAsync(jd: number, place: Place, planet: num
   // Use direct ccall to avoid buggy JS wrapper buffer issues.
   // FLG_SIDEREAL: internal ayanamsa incl. nutation — matches Python flags.
   const flags = SWE_FLAGS.FLG_MOSEPH | SWE_FLAGS.FLG_SPEED | SWE_FLAGS.FLG_TRUEPOS | SWE_FLAGS.FLG_SIDEREAL;
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const xxPtr = SweModule._malloc(6 * Float64Array.BYTES_PER_ELEMENT);
   const serrPtr = SweModule._malloc(256);
 
@@ -1125,7 +1143,7 @@ export interface EclipseResult {
  */
 export async function solarEclipseHowAsync(jdUtc: number, place: Place): Promise<{ retflag: number; attr: number[] } | null> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
 
   const flags = SWE_FLAGS.FLG_MOSEPH;
   const geoposPtr = SweModule._malloc(3 * Float64Array.BYTES_PER_ELEMENT);
@@ -1167,7 +1185,7 @@ export async function solarEclipseHowAsync(jdUtc: number, place: Place): Promise
  */
 export async function nextSolarEclipseLocAsync(jdUtc: number, place: Place, backward: number = 0): Promise<EclipseResult> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
 
   const flags = SWE_FLAGS.FLG_MOSEPH;
   const geoposPtr = SweModule._malloc(3 * Float64Array.BYTES_PER_ELEMENT);
@@ -1216,7 +1234,7 @@ export async function nextSolarEclipseLocAsync(jdUtc: number, place: Place, back
  */
 export async function nextLunarEclipseLocAsync(jdUtc: number, place: Place, backward: number = 0): Promise<EclipseResult> {
   const swe = await getSweInstance();
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
 
   const flags = SWE_FLAGS.FLG_MOSEPH;
   const geoposPtr = SweModule._malloc(3 * Float64Array.BYTES_PER_ELEMENT);
@@ -1285,7 +1303,7 @@ export async function houseCuspsAsync(
 
   const flags = SWE_FLAGS.FLG_SIDEREAL;
 
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const cuspsPtr = SweModule._malloc(13 * Float64Array.BYTES_PER_ELEMENT);
   const ascmcPtr = SweModule._malloc(10 * Float64Array.BYTES_PER_ELEMENT);
 
@@ -1331,7 +1349,7 @@ export async function ascendantFullAsync(
 
   const flags = SWE_FLAGS.FLG_SIDEREAL;
 
-  const SweModule = (swe as any).SweModule;
+  const SweModule = getSweWasmModule(swe);
   const cuspsPtr = SweModule._malloc(13 * Float64Array.BYTES_PER_ELEMENT);
   const ascmcPtr = SweModule._malloc(10 * Float64Array.BYTES_PER_ELEMENT);
 

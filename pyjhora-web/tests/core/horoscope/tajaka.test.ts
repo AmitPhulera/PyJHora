@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
     kendras, panaparas, apoklimas, munthaHouse,
     trinalAspectsOfTheRaasi, trinalAspectsOfThePlanet,
-    sextileAspectsOfTheRaasi, sextileAspectsOfThePlanet,
-    squareAspectsOfTheRaasi, squareAspectsOfThePlanet,
-    beneficAspectsOfTheRaasi, beneficAspectsOfThePlanet,
-    semiSextileAspectsOfTheRaasi, semiSextileAspectsOfThePlanet,
-    neutralAspectsOfTheRaasi, neutralAspectsOfThePlanet,
-    oppositionAspectsOfTheRaasi, oppositionAspectsOfThePlanet,
-    conjunctionAspectsOfThePlanet,
-    maleficAspectsOfTheRaasi, maleficAspectsOfThePlanet,
-    planetHasBeneficAspectOnHouse, planetHasMaleficAspectOnHouse,
+    sextileAspectsOfTheRaasi, 
+    squareAspectsOfTheRaasi, 
+    beneficAspectsOfTheRaasi, 
+    semiSextileAspectsOfTheRaasi, 
+    neutralAspectsOfTheRaasi, 
+    oppositionAspectsOfTheRaasi, 
+    maleficAspectsOfTheRaasi, 
+    planetHasBeneficAspectOnHouse, 
     planetsHaveBeneficAspects, planetsHaveMaleficAspects,
     planetsHaveNeutralAspects, planetsHaveAspects,
     planetAspectsFromChart,
@@ -53,7 +52,7 @@ import {
  *
  * Let's use a well-defined test chart.
  */
-const chart1: HousePlanetDict = ['0', '', '3', '7', '', '4', '8', '', '6', '5/L', '', '2/1'];
+const _chart1: HousePlanetDict = ['0', '', '3', '7', '', '4', '8', '', '6', '5/L', '', '2/1'];
 // Sun(0) in Aries(0), Mercury(3) in Gemini(2), Jupiter(7) -> Rahu in Cancer(3),
 // Venus(4) -> actually planet 4=Jupiter in Virgo(5), Saturn(8)->Ketu in Leo(6),
 // ... This chart maps: planet 0->house 0, planet 3->house 2, etc.
@@ -406,7 +405,7 @@ describe('Tajaka Yoga calculations', () => {
         it('should return array of triples', () => {
             const pairs = getIthasalaYogaPlanetPairs(testPositions);
             expect(Array.isArray(pairs)).toBe(true);
-            for (const [p1, p2, iyt] of pairs) {
+            for (const [p1, p2, _iyt] of pairs) {
                 expect(p1).toBeGreaterThanOrEqual(0);
                 expect(p1).toBeLessThan(7);
                 expect(p2).toBeGreaterThan(p1);

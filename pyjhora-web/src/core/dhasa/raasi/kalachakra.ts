@@ -54,7 +54,7 @@ const YEAR_DURATION = SIDEREAL_YEAR;
 const SAVYA_STARS_1 = [0, 2, 6, 8, 12, 14, 18, 20, 24];
 const SAVYA_STARS_2 = [1, 7, 13, 19, 25, 26];
 const APASAVYA_STARS_1 = [3, 9, 15, 21];
-const APASAVYA_STARS_2 = [4, 5, 10, 11, 16, 17, 22, 23];
+const _APASAVYA_STARS_2 = [4, 5, 10, 11, 16, 17, 22, 23];
 
 // Duration in years for each rasi (indexed by rasi 0-11)
 const KALACHAKRA_DHASA_DURATION = [7, 16, 9, 21, 5, 9, 16, 7, 10, 4, 4, 10];

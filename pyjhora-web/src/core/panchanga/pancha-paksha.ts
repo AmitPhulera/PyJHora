@@ -26,18 +26,18 @@ import type { JhoraDate, JhoraTime } from '../types';
 /** Column indices in the DB rows */
 const COL_WEEK_DAY = 0;
 const COL_PAKSHA = 1;
-const COL_DAYNIGHT = 2;
+const _COL_DAYNIGHT = 2;
 const COL_NAK_BIRD = 3;
-const COL_NAK_ACTIVITY = 4;
-const COL_SUB_BIRD = 5;
-const COL_SUB_ACTIVITY = 6;
-const COL_DURATION_FACTOR = 7;
-const COL_RELATION = 8;
-const COL_POWER_FACTOR = 9;
-const COL_EFFECT = 10;
-const COL_RATING = 11;
-const COL_PADU_PAKSHI = 12;
-const COL_BHARANA_PAKSHI = 13;
+const _COL_NAK_ACTIVITY = 4;
+const _COL_SUB_BIRD = 5;
+const _COL_SUB_ACTIVITY = 6;
+const _COL_DURATION_FACTOR = 7;
+const _COL_RELATION = 8;
+const _COL_POWER_FACTOR = 9;
+const _COL_EFFECT = 10;
+const _COL_RATING = 11;
+const _COL_PADU_PAKSHI = 12;
+const _COL_BHARANA_PAKSHI = 13;
 
 /** Bird names (0-indexed) */
 export const PANCHA_PAKSHI_BIRDS = ['vulture', 'owl', 'crow', 'cock', 'peacock'] as const;

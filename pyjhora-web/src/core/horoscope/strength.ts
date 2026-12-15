@@ -31,26 +31,20 @@ import {
   STRENGTH_FRIEND,
   STRENGTH_OWN_SIGN,
   SUN,
-  SUN_TO_SATURN,
   VENUS
 } from '../constants';
 import { getDivisionalChart, beneficsAndMalefics } from './charts';
 import { normalizeDegrees, roundTo } from '../utils/angle';
 import {
   gregorianToJulianDay,
-  isLeapYear,
   julianDayToGregorian
 } from '../utils/julian';
 import {
   sunrise,
   sunset,
-  siderealLongitude,
-  getAllPlanetPositionsAsync
 } from '../ephemeris/swe-adapter';
 import { calculateTithi, calculateVara, dayLength, nightLength, declinationOfPlanets, midnight, bhaavaMadhyaKP } from '../panchanga/drik';
 import {
-  getHouseOwnerFromPlanetPositions,
-  getHouseToPlanetList,
   getPlanetToHouseDict,
   getGrahaDrishtiFromChart,
   getRaasiDrishtiFromChart,
@@ -304,7 +298,7 @@ export const planetLongitudeCorrection = (planetIndex: number, yearsSinceEpoch: 
  * Accept either object-style positions or Python tuple-style positions
  * ([planet|'L', [rasi, longitude]]) and return object-style.
  */
-const normalizePlanetPositions = (positions: any[]): PlanetPosition[] => {
+const normalizePlanetPositions = (positions: unknown[]): PlanetPosition[] => {
   if (positions.length > 0 && Array.isArray(positions[0])) {
     return (positions as Array<[number | string, [number, number]]>).map(
       ([p, [rasi, longitude]]) => ({
@@ -473,8 +467,8 @@ export const calculateUchchaBala = (planetPositions: PlanetPosition[]): number[]
 // @parity: py=_sapthavargaja_bala1
 export const calculateSaptavargajaBala = (
   d1Positions: PlanetPosition[],
-  jd: number,
-  place: Place
+  _jd: number,
+  _place: Place
 ): number[] => {
   const sv = [1, 2, 3, 7, 9, 12, 30];
   const charts: Record<number, PlanetPosition[]> = {};
@@ -799,7 +793,7 @@ export const calculateTribhagaBala = (jd: number, place: Place): number[] => {
  * Calculate Abda Bala (year lord strength)
  */
 // @parity: py=_abdadhipathi
-export const calculateAbdadhipathiBala = (jd: number, place: Place): number[] => {
+export const calculateAbdadhipathiBala = (jd: number, _place: Place): number[] => {
   const abp: number[] = new Array(7).fill(0);
   const abdaWeekdays = [2, 3, 4, 5, 6, 0, 1]; // Starts from Tuesday
 
@@ -810,7 +804,7 @@ export const calculateAbdadhipathiBala = (jd: number, place: Place): number[] =>
   const elapsedDays = Math.floor(jd - jan1Jd + 1);
   const ahargana = daysElapsedSinceBase(year - 1) + elapsedDays;
 
-  const day = (Math.floor(ahargana / 360) * 3 + 1) % 7;
+  const day = (((Math.floor(ahargana / 360) * 3 + 1) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 15;
 
   return abp;
@@ -820,7 +814,7 @@ export const calculateAbdadhipathiBala = (jd: number, place: Place): number[] =>
  * Calculate Masa Bala (month lord strength)
  */
 // @parity: py=_masadhipathi
-export const calculateMasadhipathiBala = (jd: number, place: Place): number[] => {
+export const calculateMasadhipathiBala = (jd: number, _place: Place): number[] => {
   const abp: number[] = new Array(7).fill(0);
   const abdaWeekdays = [2, 3, 4, 5, 6, 0, 1];
 
@@ -831,7 +825,7 @@ export const calculateMasadhipathiBala = (jd: number, place: Place): number[] =>
   const elapsedDays = Math.floor(jd - jan1Jd + 1);
   const ahargana = daysElapsedSinceBase(year - 1) + elapsedDays;
 
-  const day = (Math.floor(ahargana / 30) * 2 + 1) % 7;
+  const day = (((Math.floor(ahargana / 30) * 2 + 1) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 30;
 
   return abp;
@@ -856,7 +850,7 @@ export const calculateVaaradhipathiBala = (jd: number, place: Place): number[] =
   const sunriseData = sunrise(jd, place);
   if (bth < sunriseData.localTime) ahargana -= 1;
 
-  const day = Math.floor(ahargana) % 7;
+  const day = ((Math.floor(ahargana) % 7) + 7) % 7;
   abp[abdaWeekdays[day]] = 45;
 
   return abp;

@@ -14,12 +14,10 @@ import {
   calculateYoga,
   calculateKarana,
   calculateVara,
-  vaara,
   dayLength,
   nightLength,
 } from '../../core/panchanga/drik';
-import { formatDms } from '../../core/panchanga/info';
-import { gregorianToJulianDay, julianDayToGregorian } from '../../core/utils/julian';
+import { gregorianToJulianDay } from '../../core/utils/julian';
 import { sunrise, sunset } from '../../core/ephemeris/swe-adapter';
 import type { Place } from '../../core/types';
 import './VedicCalendar.css';

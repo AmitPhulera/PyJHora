@@ -15,7 +15,6 @@ import {
   GRAHA_DRISHTI,
   HOUSE_STRENGTHS_OF_PLANETS,
   NATURAL_BENEFICS,
-  SIGN_LORDS,
   STRENGTH_DEBILITATED,
   STRENGTH_EXALTED,
   STRENGTH_FRIEND,
@@ -268,7 +267,7 @@ export const getRajaYogaPairs = (chart: HouseChart): [number, number][] => {
  * Accept either object-style positions or Python tuple-style positions
  * ([planet|'L', [rasi, longitude]]) and return object-style.
  */
-const normalizePlanetPositions = (positions: any[]): PlanetPosition[] => {
+const normalizePlanetPositions = (positions: unknown[]): PlanetPosition[] => {
   if (positions.length > 0 && Array.isArray(positions[0])) {
     return (positions as Array<[number | string, [number, number]]>).map(
       ([p, [rasi, longitude]]) => ({
@@ -370,7 +369,7 @@ export const dharmaKarmadhipatiRajaYoga = (
   if (lagnaHouse === undefined) return false;
 
   // Build chart from planetToHouse for house_owner lookup
-  const chart = getChartFromPlanetToHouse(planetToHouse);
+  const _chart = getChartFromPlanetToHouse(planetToHouse);
 
   // 9th house = (lagnaHouse + 8) % 12, 10th house = (lagnaHouse + 9) % 12
   const ninthHouse = (lagnaHouse + 8) % 12;
@@ -534,7 +533,7 @@ export const dharmaKarmadhipatiRajaYogaFromPlanetPositions = (
   const positionsForHouse = positions.map(p => ({
     planet: p.planet,
     rasi: p.rasi,
-    longitude: p.longitudeInSign,
+    longitude: p.longitudeInSign ?? p.longitude,
   }));
 
   // 9th house = (lagnaHouse + 8) % 12, 10th house = (lagnaHouse + 9) % 12
@@ -667,7 +666,7 @@ export const neechaBhangaRajaYogaFromPlanetPositions = (
   const positionsForHouse = positions.map(p => ({
     planet: p.planet,
     rasi: p.rasi,
-    longitude: p.longitudeInSign,
+    longitude: p.longitudeInSign ?? p.longitude,
   }));
 
   const rp1Lord = getHouseOwnerFromPlanetPositions(positionsForHouse, rp1Rasi);
@@ -810,7 +809,7 @@ export const checkOtherRajaYoga1 = (
     positions.filter(p => p.planet >= 0).map(p => ({
       planet: p.planet,
       rasi: p.rasi,
-      longitude: p.longitudeInSign,
+      longitude: p.longitudeInSign ?? p.longitude,
     }))
   );
 
@@ -820,11 +819,11 @@ export const checkOtherRajaYoga1 = (
 
   // Lagna lord and 5th lord
   const lagnaLord = getHouseOwnerFromPlanetPositions(
-    positions.map(p => ({ planet: p.planet, rasi: p.rasi, longitude: p.longitudeInSign })),
+    positions.map(p => ({ planet: p.planet, rasi: p.rasi, longitude: p.longitudeInSign ?? p.longitude })),
     ascHouse
   );
   const fifthLord = getHouseOwnerFromPlanetPositions(
-    positions.map(p => ({ planet: p.planet, rasi: p.rasi, longitude: p.longitudeInSign })),
+    positions.map(p => ({ planet: p.planet, rasi: p.rasi, longitude: p.longitudeInSign ?? p.longitude })),
     (ascHouse + 4) % 12
   );
 
@@ -865,7 +864,7 @@ export const checkOtherRajaYoga2 = (
   const positionsForHouse = positions.map(p => ({
     planet: p.planet,
     rasi: p.rasi,
-    longitude: p.longitudeInSign,
+    longitude: p.longitudeInSign ?? p.longitude,
   }));
 
   // Compute chara karakas
@@ -873,7 +872,7 @@ export const checkOtherRajaYoga2 = (
     positions.filter(p => p.planet >= 0).map(p => ({
       planet: p.planet,
       rasi: p.rasi,
-      longitude: p.longitudeInSign,
+      longitude: p.longitudeInSign ?? p.longitude,
     }))
   );
 
@@ -955,7 +954,7 @@ export const checkOtherRajaYoga3 = (
   const positionsForHouse = positions.map(p => ({
     planet: p.planet,
     rasi: p.rasi,
-    longitude: p.longitudeInSign,
+    longitude: p.longitudeInSign ?? p.longitude,
   }));
 
   // Compute chara karakas
@@ -963,7 +962,7 @@ export const checkOtherRajaYoga3 = (
     positions.filter(p => p.planet >= 0).map(p => ({
       planet: p.planet,
       rasi: p.rasi,
-      longitude: p.longitudeInSign,
+      longitude: p.longitudeInSign ?? p.longitude,
     }))
   );
 
@@ -1192,7 +1191,7 @@ export function getRajaYogaResources(_language = 'en'): Record<string, string[]>
 
 const RAJA_YOGA_REGISTRY: Record<
   string,
-  (positions: PlanetPosition[], p1: number, p2: number) => boolean
+  (positions: PlanetPosition[], p1: number, p2: number) => boolean | [true, string]
 > = {
   dharma_karmadhipati_raja_yoga: dharmaKarmadhipatiRajaYogaFromPlanetPositions,
   vipareetha_raja_yoga: vipareethaRajaYogaFromPlanetPositions,

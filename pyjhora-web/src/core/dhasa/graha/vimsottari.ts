@@ -440,7 +440,7 @@ export function getVimsottariDashaBhukti(
   const dhasaCycles = useTribhagiVariation ? 3 : 1;
 
   // Get initial dasha lord and start date
-  let [initialLord, initialStartJd] = vimsottariDashaStartDate(
+  const [initialLord, initialStartJd] = vimsottariDashaStartDate(
     jd, place, starPositionFromMoon, seedStar, startingPlanet, divisionalChartFactor
   );
 
@@ -487,7 +487,7 @@ export function getVimsottariDashaBhukti(
   }
 
   // Adjusted life span for tribhagi (used in bhukti calculation)
-  const adjustedLifeSpan = VIMSOTTARI_TOTAL_YEARS * tribhagiFactor;
+  const _adjustedLifeSpan = VIMSOTTARI_TOTAL_YEARS * tribhagiFactor;
 
   // Calculate bhuktis and deeper levels
   const bhuktis: BhuktiPeriod[] = [];

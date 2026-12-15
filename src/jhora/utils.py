@@ -819,7 +819,7 @@ def panchanga_time_delta(panchanga_date1, panchanga_date2):#,**kwargs=None):
 def panchanga_date_to_tuple(panchanga_date): #V2.3.0
     return panchanga_date[0],panchanga_date[1],panchanga_date[2]
 # @parity: ts=@/core/utils/parity-utils::dateDiffInYearsMonthsDays
-def date_diff_in_years_months_days(start_date_str,end_date_str,date_format_str='%Y-%m%-d'):
+def date_diff_in_years_months_days(start_date_str,end_date_str,date_format_str='%Y-%m-%d'):
     start_date = datetime.datetime.strptime(start_date_str,date_format_str)
     end_date = datetime.datetime.strptime(end_date_str,date_format_str)
     delta = relativedelta.relativedelta(end_date, start_date)

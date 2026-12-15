@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   normalizeDegrees,
-  normalizeDegreesSymmetric,
   normalizeAngle,
   norm180,
   norm360,

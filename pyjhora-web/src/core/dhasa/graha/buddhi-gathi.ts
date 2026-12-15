@@ -80,7 +80,7 @@ function getPlanetsInHouse(
 /**
  * Calculate house distance from ascendant
  */
-function getHouseDistance(planetRasi: number, ascRasi: number): number {
+function _getHouseDistance(planetRasi: number, ascRasi: number): number {
   return (planetRasi - ascRasi + 12) % 12;
 }
 

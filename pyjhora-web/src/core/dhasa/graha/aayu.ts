@@ -15,7 +15,6 @@ import {
   PLANET_DEEP_EXALTATION_LONGITUDES,
   HOUSE_STRENGTHS_OF_PLANETS,
   STRENGTH_EXALTED,
-  STRENGTH_DEBILITATED,
   STRENGTH_OWN_SIGN,
   SIDEREAL_YEAR,
   PLANET_NAMES_EN,
@@ -34,7 +33,6 @@ import {
   getRelativeHouseOfPlanet,
   getHouseOwnerFromPlanetPositions,
   getPlanetToHouseDict,
-  getHouseToPlanetList,
   getStrongerPlanetFromPositions,
   getStrongerRasi,
   getGrahaDrishtiPlanetsOfPlanet,
@@ -49,9 +47,9 @@ import { normalizeDegrees } from '../../utils/angle';
 
 const STRENGTH_OWNER = STRENGTH_OWN_SIGN; // Python: const._OWNER_RULER = 5
 const STRENGTH_ENEMY = 1;
-const TOTAL_PINDAYU = PINDAYU_FULL_LONGEVITY.reduce((a, b) => a + b, 0);  // 127
-const TOTAL_NISARGAYU = NISARGAYU_FULL_LONGEVITY.reduce((a, b) => a + b, 0); // 120
-const TOTAL_AMSAYU = 120;
+const _TOTAL_PINDAYU = PINDAYU_FULL_LONGEVITY.reduce((a, b) => a + b, 0);  // 127
+const _TOTAL_NISARGAYU = NISARGAYU_FULL_LONGEVITY.reduce((a, b) => a + b, 0); // 120
+const _TOTAL_AMSAYU = 120;
 
 // ============================================================================
 // TYPES

@@ -234,7 +234,7 @@ export function calculateDasha(
     case 'chaturaseethi':  rawResult = getChaturaseethiDashaBhukti(jd, place, options); break;
     case 'naisargika':     rawResult = getNaisargikaDashaBhukti(jd, place, { includeBhuktis: false }); break;
     case 'tara':           rawResult = getTaraDashaBhukti(jd, place, options); break;
-    case 'shattrimsa':     rawResult = getShattrimsaDashaBhukti(jd, place, { ...options, cycles: 3 }); break;
+    case 'shattrimsa':     rawResult = getShattrimsaDashaBhukti(jd, place, options); break;
     case 'saptharishi':    rawResult = getSaptharishiDashaBhukti(jd, place, options); break;
 
     // Graha — Tithi/Karana/Yoga variants
@@ -245,8 +245,8 @@ export function calculateDasha(
 
     // Graha — Special
     case 'kaala':          rawResult = getKaalaDashaBhukti(jd, place, options); break;
-    case 'karaka':         rawResult = getKarakaDashaBhukti(jd, place, options); break;
-    case 'buddhi-gathi':   rawResult = getBuddhiGathiDashaBhukti(jd, place, options); break;
+    case 'karaka':         rawResult = getKarakaDashaBhukti(jd, place, planets ?? [], options); break;
+    case 'buddhi-gathi':   rawResult = getBuddhiGathiDashaBhukti(jd, place, planets ?? [], options); break;
 
     // Raasi dashas
     case 'narayana':       rawResult = getNarayanaDashaBhukti(jd, place, options); break;

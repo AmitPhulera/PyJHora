@@ -4,14 +4,13 @@ import {
   ARIES, TAURUS, GEMINI, CANCER, LEO, VIRGO, LIBRA, SCORPIO,
   SAGITTARIUS, CAPRICORN, AQUARIUS, PISCES,
   HOUSE_STRENGTHS_OF_PLANETS,
-  STRENGTH_EXALTED, STRENGTH_OWN_SIGN, STRENGTH_FRIEND, STRENGTH_NEUTRAL,
-  STRENGTH_ENEMY, STRENGTH_DEBILITATED,
-  COMPOUND_ADHIMITRA, COMPOUND_MITRA, COMPOUND_NEUTRAL, COMPOUND_SATRU, COMPOUND_ADHISATRU,
+  STRENGTH_EXALTED, STRENGTH_OWN_SIGN, STRENGTH_FRIEND, 
+   STRENGTH_DEBILITATED,
 } from '../../../src/core/constants';
 import {
   getArgala, getCharaKarakas, getRaasiDrishtiFromChart,
   getLordOfSign, getRelativeHouseOfPlanet, getStrongerPlanetFromPositions,
-  getStrongerRasi, getTrinesOfRaasi, getQuadrantsOfRaasi, getUpachayasOfRaasi,
+  getStrongerRasi, getTrinesOfRaasi, 
   trikonasOfHouse, trikonas, getDushthanasOfRaasi, dushthanas,
   getChathusrasOfRaasi, chathusras, getKendrasOfRaasi, kendras, quadrants,
   getPanaphrasOfRaasi, getApoklimasOfRaasi,
@@ -22,13 +21,12 @@ import {
   getTemporaryFriendsOfPlanets, getTemporaryEnemiesOfPlanets,
   getCompoundRelationshipsOfPlanets, getCompoundFriendsOfPlanets,
   getCompoundEnemiesOfPlanets, getCompoundNeutralOfPlanets,
-  getGrahaDrishtiFromChart, getGrahaDrishtiRasisOfPlanet,
+   getGrahaDrishtiRasisOfPlanet,
   getGrahaDrishtiPlanetsOfPlanet, getGrahaDrishtiOnPlanet,
   getRaasiDrishtiOfPlanet, getAspectedPlanetsOfRaasi,
   getRudra, getMaheshwara, getTrishoolaRasis,
   getLongevityOfPair, getRasiType, getLongevityPairs,
   getVargaViswaOfPlanets,
-  naturalFriendsOfPlanets, naturalEnemiesOfPlanets, naturalNeutralOfPlanets,
   buildHouseChart,
   getAspectedHousesOfRaasi, getAspectedRasisOfRaasi,
   getMarakas, getPlanetsAspectingPlanet,
@@ -57,7 +55,7 @@ describe('House Calculations', () => {
 
       const ascendantRasi = 0; // Aries
 
-      const { argala, virodhargala } = getArgala(planetToHouse, ascendantRasi);
+      const { argala, virodhargala: _virodhargala } = getArgala(planetToHouse, ascendantRasi);
 
       // argala[0] correponds to 1st House (Aries)
       // Expect Sun, Moon, Mars to cause Argala on 1st House
@@ -114,7 +112,7 @@ describe('House Calculations', () => {
             'L': 0
         };
 
-        const { argala, virodhargala } = getArgala(planetToHouse, 0);
+        const { argala, virodhargala: _virodhargala } = getArgala(planetToHouse, 0);
 
         // Most houses should have empty argala lists
         // Sun in Aries causes argala only on specific houses
@@ -729,7 +727,7 @@ describe('Planet Natural Relationships (Python chapter_3_tests parity)', () => {
   ];
 
   describe('Natural Friends - Python const._friendly_planets', () => {
-    const planetNames = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+    const _planetNames = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
 
     it('Sun friends should be Moon, Mars, Jupiter', () => {
       expect(PYTHON_FRIENDLY_PLANETS[SUN]!.sort()).toEqual([MOON, MARS, JUPITER].sort());

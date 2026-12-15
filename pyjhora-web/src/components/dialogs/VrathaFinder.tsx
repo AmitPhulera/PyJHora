@@ -4,12 +4,11 @@
  * Ported from PyJHora vratha_finder.py
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import {
   NAKSHATRA_NAMES_EN,
   YOGA_NAMES_EN,
   TITHI_NAMES_EN,
-  RASI_NAMES_EN,
 } from '../../core/constants';
 import { SPECIAL_VRATHA_MAP } from '../../core/panchanga/vratha';
 import type { VrathaDate } from '../../core/panchanga/vratha';
