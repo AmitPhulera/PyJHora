@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.horoscope.chart.strength.is_leap_year",
+  "typescript_target": "@/core/horoscope/strength::isLeapYear",
+  "cases": [
+    {
+      "id": "y2000",
+      "inputs": {
+        "year": 2000
+      }
+    },
+    {
+      "id": "y1900",
+      "inputs": {
+        "year": 1900
+      }
+    },
+    {
+      "id": "y2024",
+      "inputs": {
+        "year": 2024
+      }
+    },
+    {
+      "id": "y2023",
+      "inputs": {
+        "year": 2023
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "python_target": "jhora.horoscope.chart.yoga.yukthi_samanwithavagmi_yoga",
-  "typescript_target": "@/core/horoscope/yoga::yukthiSamanwithavagmiYoga",
+  "typescript_target": "@/core/horoscope/yoga-jd-wrappers::yukthiSamanwithavagmiYogaFromJdPlace",
   "setup": {
     "ayanamsa": "LAHIRI"
   },

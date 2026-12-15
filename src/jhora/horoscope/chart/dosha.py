@@ -24,6 +24,7 @@ from jhora import utils, const
 from jhora.panchanga import drik
 _lang_path = const._LANGUAGE_PATH
 
+# @parity: ts=@/core/horoscope/dosha::getDoshaResources
 def get_dosha_resources(language='en'):
     """
         get yoga names from yoga_msgs_<lang>.txt
@@ -348,6 +349,7 @@ def _get_pitru_results(planet_positions,dosha_msgs,key_str):
             ks_results[ks_key] += ks_msgs[m]+next_line
     ks_results[ks_key] += "</html>"
     return ks_results
+# @parity: ts=@/core/horoscope/dosha::getDoshaDetailsFromJd
 def get_dosha_details(jd_at_dob,place_as_tuple,language=const._DEFAULT_LANGUAGE):
     dosha_msgs = get_dosha_resources(language)
     #print(dosha_msgs)

@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka.apoklimas",
+  "typescript_target": "@/core/horoscope/tajaka::apoklimas",
+  "cases": [
+    {
+      "id": "aries",
+      "inputs": {
+        "asc_house": 0
+      }
+    },
+    {
+      "id": "capricorn",
+      "inputs": {
+        "asc_house": 9
+      }
+    }
+  ]
+}

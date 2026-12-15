@@ -1,0 +1,48 @@
+{
+  "python_target": "jhora.horoscope.chart.house.stronger_planet",
+  "typescript_target": "@/core/horoscope/house::strongerPlanetFromChart",
+  "cases": [
+    {
+      "id": "saturn_rahu",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "planet1": 6,
+        "planet2": 7
+      }
+    },
+    {
+      "id": "mars_ketu",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "planet1": 2,
+        "planet2": 8
+      }
+    }
+  ]
+}

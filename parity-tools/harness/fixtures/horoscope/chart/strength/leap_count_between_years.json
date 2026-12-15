@@ -1,0 +1,22 @@
+{
+  "python_target": "jhora.horoscope.chart.strength.leap_count_between_years",
+  "typescript_target": "@/core/horoscope/strength::leapCountBetweenYears",
+  "cases": [
+    {
+      "id": "exclusive",
+      "inputs": {
+        "start": 1996,
+        "end": 2024,
+        "include_both": false
+      }
+    },
+    {
+      "id": "inclusive",
+      "inputs": {
+        "start": 1996,
+        "end": 2024,
+        "include_both": true
+      }
+    }
+  ]
+}

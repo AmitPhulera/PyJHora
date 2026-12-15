@@ -1,0 +1,48 @@
+{
+  "python_target": "jhora.horoscope.chart.house.stronger_rasi",
+  "typescript_target": "@/core/horoscope/house::strongerRasiFromChart",
+  "cases": [
+    {
+      "id": "aries_libra",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "rasi1": 0,
+        "rasi2": 6
+      }
+    },
+    {
+      "id": "capricorn_cancer",
+      "inputs": {
+        "house_to_planet_dict": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ],
+        "rasi1": 9,
+        "rasi2": 3
+      }
+    }
+  ]
+}

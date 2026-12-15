@@ -1,0 +1,40 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka_yoga.ishkavala_yoga",
+  "typescript_target": "@/core/horoscope/tajaka-yoga::ishkavalaYoga",
+  "cases": [
+    {
+      "id": "false_case",
+      "inputs": {
+        "planet_to_house_dict": {
+          "L": 9,
+          "0": 0,
+          "1": 11,
+          "2": 11,
+          "3": 2,
+          "4": 5,
+          "5": 9,
+          "6": 8,
+          "7": 3,
+          "8": 6
+        }
+      }
+    },
+    {
+      "id": "true_case",
+      "inputs": {
+        "planet_to_house_dict": {
+          "L": 9,
+          "0": 9,
+          "1": 10,
+          "2": 7,
+          "3": 0,
+          "4": 1,
+          "5": 3,
+          "6": 7,
+          "7": 4,
+          "8": 6
+        }
+      }
+    }
+  ]
+}

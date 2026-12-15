@@ -103,12 +103,18 @@ import {
 import { PRASNA_KP_249_DICT } from '../kp-data';
 
 import { JhoraDate, JhoraTime, Place } from '../types';
-import { julianDayNumber, asJhoraTime } from '../utils/julian';
+import { julianDayNumber, asJhoraTime, type DateLike, type TimeLike } from '../utils/julian';
+import { inverseLagrange } from '../utils/interpolation';
 import { countRasis } from '../utils/angle';
+import { ascendantAsync, setAyanamsaMode } from '../ephemeris/swe-adapter';
+import amsaRulersEn from '../data/amsa-rulers-en.json';
 import {
   horaLagnaAsync, horaLagnaMixedChart,
   dasavargaFromLong as drikDasavargaFromLong,
   ascendant as drikAscendant, planetaryPositions as drikPlanetaryPositions,
+  getPlanetLongitude as drikGetPlanetLongitude,
+  bhaavaMadhyaNew as drikBhaavaMadhyaNew,
+  planetsSpeedInfo as drikPlanetsSpeedInfo,
   kaalaLongitudeAsync, mrityuLongitudeAsync, arthaPraharakaLongitudeAsync,
   yamaGhantakaLongitudeAsync, gulikaLongitudeAsync, maandiLongitudeAsync,
   solarUpagrahaLongitudes as drikSolarUpagrahaLongitudes
@@ -266,7 +272,21 @@ const getVargaSignForMethod = (totalLongitude: number, divisionFactor: number, c
       }
     case 16: return calculateD16_Shodasamsa_Parashara(totalLongitude);
     case 20: return calculateD20_Vimsamsa_Parashara(totalLongitude);
-    case 24: return calculateD24_Chaturvimsamsa_Parashara(totalLongitude);
+    case 24: {
+      if (chartMethod === 1) return calculateD24_Chaturvimsamsa_Parashara(totalLongitude);
+      const sign = Math.floor(((totalLongitude % 360) + 360) % 360 / 30);
+      const lonInSign = (((totalLongitude % 360) + 360) % 360) % 30;
+      const l = Math.floor(lonInSign / (30.0 / 24));
+      const dLong = (lonInSign * 24) % 30;
+      const evenDirn = chartMethod === 2 ? -1 : 1;
+      const oddBase = 4;
+      const evenBase = chartMethod === 3 ? 4 : 3;
+      const isEven = EVEN_SIGNS.includes(sign);
+      const r = isEven
+        ? (((evenBase + evenDirn * l) % 12) + 12) % 12
+        : (oddBase + l) % 12;
+      return r;
+    }
     case 27: return calculateD27_Bhamsa_Parashara(totalLongitude);
     case 30: return calculateD30_Trimsamsa_Parashara(totalLongitude);
     case 40: return calculateD40_Khavedamsa_Parashara(totalLongitude);
@@ -2470,4 +2490,643 @@ export async function varnadaLagnaAsync(
       return varnadaLagnaBvRaman(dob, tob, place, houseIndex,
         divisionalChartFactor, chartMethod, baseRasi, countFromEndOfSign);
   }
+}
+
+// ============================================================================
+// NAMED DIVISIONAL CHART WRAPPERS & ASYNC CHART APIs (1:1 Python charts.py parity)
+// ============================================================================
+
+/** Load amsa rulers resource dictionary (English). Python: get_amsa_resources */
+// @parity: py=get_amsa_resources
+export function getAmsaResources(_language = 'en'): Record<string, Record<string, string[]>> {
+  return amsaRulersEn as unknown as Record<string, Record<string, string[]>>;
+}
+
+/**
+ * Compute D1 Rasi chart in Python tuple format [['L', [r, l]], [0, [r, l]], ...]
+ * using real Swiss Ephemeris WASM ascendant.
+ * Python: rasi_chart(jd_at_dob, place_as_tuple, ayanamsa_mode=...)
+ */
+// @parity: py=rasi_chart
+export async function rasiChartAsync(
+  jdAtDob: number,
+  place: Place,
+  ayanamsaMode?: string
+): Promise<PyPlanetPositionTuple[]> {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  const ascLong = await ascendantAsync(jdAtDob, place);
+  const res: PyPlanetPositionTuple[] = [
+    [ASCENDANT_SYMBOL, [Math.floor(ascLong / 30), ascLong % 30]],
+  ];
+  for (let p = 0; p <= 8; p++) {
+    const lon = drikGetPlanetLongitude(jdAtDob, place, p);
+    res.push([p, [Math.floor(lon / 30), lon % 30]]);
+  }
+  return res;
+}
+
+/**
+ * Compute any divisional chart from (jd, place) in Python tuple format.
+ * Python: divisional_chart(jd_at_dob, place_as_tuple, ayanamsa_mode=..., divisional_chart_factor=1, ...)
+ */
+// @parity: py=divisional_chart
+export async function divisionalChartAsync(
+  jdAtDob: number,
+  place: Place,
+  ayanamsaMode?: string,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  _years = 1,
+  _months = 1,
+  _sixtyHours = 1,
+  _calculationType = 'drik',
+  _praveshaType = 0,
+  baseRasi?: number | null,
+  countFromEndOfSign?: number | null
+): Promise<PyPlanetPositionTuple[]> {
+  const rasi = await rasiChartAsync(jdAtDob, place, ayanamsaMode);
+  if (divisionalChartFactor === 1) return rasi;
+  return getDivisionalChart(
+    rasi,
+    divisionalChartFactor,
+    chartMethod,
+    baseRasi ?? undefined,
+    countFromEndOfSign ?? undefined
+  );
+}
+
+/** Compute mixed varga chart from (jd, place). Python: mixed_chart */
+// @parity: py=mixed_chart
+export async function mixedChartAsync(
+  jd: number,
+  place: Place,
+  vargaFactor1 = 1,
+  chartMethod1 = 1,
+  vargaFactor2 = 1,
+  chartMethod2 = 1
+): Promise<PyPlanetPositionTuple[]> {
+  const rasi = await rasiChartAsync(jd, place);
+  if (vargaFactor1 === 1 && vargaFactor2 === 1) return rasi;
+  const pp1 = vargaFactor1 === 1 ? rasi : getDivisionalChart(rasi, vargaFactor1, chartMethod1);
+  return vargaFactor2 === 1 ? pp1 : getDivisionalChart(pp1, vargaFactor2, chartMethod2);
+}
+
+function namedVarga(
+  positions: PlanetPositionsLike,
+  factor: number,
+  chartMethod: number
+): PyPlanetPositionTuple[] {
+  const isTuple = Array.isArray(positions[0]);
+  if (isTuple) {
+    return getDivisionalChart(positions as PyPlanetPositionTuple[], factor, chartMethod);
+  }
+  const objs = getDivisionalChart(positions as PlanetPosition[], factor, chartMethod);
+  return objs.map((p) => [p.planet === -1 ? ASCENDANT_SYMBOL : p.planet, [p.rasi, p.longitude]]);
+}
+
+// @parity: py=hora_chart
+export const horaChart = (pp: PlanetPositionsLike, chartMethod = 2) => namedVarga(pp, 2, chartMethod);
+// @parity: py=drekkana_chart
+export const drekkanaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 3, chartMethod);
+// @parity: py=chaturthamsa_chart
+export const chaturthamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 4, chartMethod);
+// @parity: py=panchamsa_chart
+export const panchamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 5, chartMethod);
+// @parity: py=shashthamsa_chart
+export const shashthamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 6, chartMethod);
+// @parity: py=saptamsa_chart
+export const saptamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 7, chartMethod);
+// @parity: py=ashtamsa_chart
+export const ashtamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 8, chartMethod);
+// @parity: py=navamsa_chart
+export const navamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 9, chartMethod);
+// @parity: py=dasamsa_chart
+export const dasamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 10, chartMethod);
+// @parity: py=rudramsa_chart
+export const rudramsaChart = (pp: PlanetPositionsLike, chartMethod = 11) => namedVarga(pp, 11, chartMethod);
+// @parity: py=dwadasamsa_chart
+export const dwadasamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 12, chartMethod);
+// @parity: py=shodasamsa_chart
+export const shodasamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 16, chartMethod);
+// @parity: py=kalamsa_chart
+export const kalamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => shodasamsaChart(pp, chartMethod);
+// @parity: py=vimsamsa_chart
+export const vimsamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 20, chartMethod);
+// @parity: py=chaturvimsamsa_chart
+export const chaturvimsamsaChart = (pp: PlanetPositionsLike, chartMethod = 3) => namedVarga(pp, 24, chartMethod);
+// @parity: py=siddhamsa_chart
+export const siddhamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => chaturvimsamsaChart(pp, chartMethod);
+// @parity: py=nakshatramsa_chart
+export const nakshatramsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 27, chartMethod);
+// @parity: py=trimsamsa_chart
+export const trimsamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 30, chartMethod);
+// @parity: py=khavedamsa_chart
+export const khavedamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 40, chartMethod);
+// @parity: py=akshavedamsa_chart
+export const akshavedamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 45, chartMethod);
+// @parity: py=shashtyamsa_chart
+export const shashtyamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 60, chartMethod);
+// @parity: py=nava_navamsa_chart
+export const navaNavamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 81, chartMethod);
+// @parity: py=ashtotharamsa_chart
+export const ashtotharamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 108, chartMethod);
+// @parity: py=dwadas_dwadasamsa_chart
+export const dwadasDwadasamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 144, chartMethod);
+// @parity: py=nadiamsa_chart
+export const nadiamsaChart = (pp: PlanetPositionsLike, chartMethod = 1) => namedVarga(pp, 150, chartMethod);
+
+/** Bhava chart (cusps + planets per house). Python: bhava_chart */
+// @parity: py=bhava_chart
+export async function bhavaChartAsync(
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string,
+  bhavaMadhyaMethod = 1
+) {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return drikBhaavaMadhyaNew(jd, place, bhavaMadhyaMethod);
+}
+
+/** Bhava chart houses dict { 'L': [r, l], 0: [r, l], ... }. Python: bhava_chart_houses */
+// @parity: py=bhava_chart_houses
+export async function bhavaChartHousesAsync(
+  jdAtDob: number,
+  place: Place,
+  ayanamsaMode?: string,
+  _years = 1,
+  _months = 1,
+  _sixtyHours = 1,
+  _calculationType = 'drik',
+  bhavaStartsWithAscendant = false
+): Promise<Record<string | number, [number, number]>> {
+  const planetPositions = await rasiChartAsync(jdAtDob, place, ayanamsaMode);
+  const ascHouse = planetPositions[0]![1][0];
+  const ascLong = planetPositions[0]![1][1];
+  const ascStart = bhavaStartsWithAscendant ? ascLong : ascLong - 15.0;
+  const ascEnd = bhavaStartsWithAscendant ? ascLong + 30.0 : ascLong + 15.0;
+  const ppBhava: Record<string | number, [number, number]> = {};
+  if (ascStart < 0) {
+    ppBhava[ASCENDANT_SYMBOL] = [ascHouse - 1, ascLong];
+    for (const [p, [h, pLong]] of planetPositions.slice(1)) {
+      ppBhava[p] = pLong > ascEnd ? [(h + 1) % 12, pLong] : [h, pLong];
+    }
+  } else {
+    ppBhava[ASCENDANT_SYMBOL] = [ascHouse, ascLong];
+    for (const [p, [h, pLong]] of planetPositions.slice(1)) {
+      ppBhava[p] = pLong < ascStart ? [(h - 1 + 12) % 12, pLong] : [h, pLong];
+    }
+  }
+  return ppBhava;
+}
+
+/** Relative bhava house numbers (1..12) per planet. Python: bhava_houses */
+// @parity: py=bhava_houses
+export async function bhavaHousesAsync(
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string,
+  bhavaStartsWithAscendant = false
+): Promise<Record<string | number, number>> {
+  const bp = await bhavaChartHousesAsync(
+    jd,
+    place,
+    ayanamsaMode,
+    1,
+    1,
+    1,
+    'drik',
+    bhavaStartsWithAscendant
+  );
+  const ascRasi = bp[ASCENDANT_SYMBOL]![0];
+  const out: Record<string | number, number> = {};
+  for (const [p, [h]] of Object.entries(bp)) {
+    out[p] = getRelativeHouseOfPlanet(ascRasi, h);
+  }
+  return out;
+}
+
+// Parity-shaped Vaiseshikamsa & Vimsopaka adapters ({[planet]: [count, charts, score]})
+function toVargaTupleMap(
+  rec: Record<number, VargaBalaResult>
+): Record<number, [number, string, number]> {
+  const out: Record<number, [number, string, number]> = {};
+  for (let p = 0; p < 9; p++) {
+    const v = rec[p]!;
+    out[p] = [v.count, v.charts, v.score];
+  }
+  return out;
+}
+
+// @parity: py=vaiseshikamsa_dhasavarga_of_planets
+export const vaiseshikamsaDhasavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vaiseshikamsaDhasavargaOfPlanets(jd, place));
+};
+
+// @parity: py=vaiseshikamsa_shadvarga_of_planets
+export const vaiseshikamsaShadvargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vaiseshikamsaShadvargaOfPlanets(jd, place));
+};
+
+// @parity: py=vaiseshikamsa_sapthavarga_of_planets
+export const vaiseshikamsaSapthavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vaiseshikamsaSapthavargaOfPlanets(jd, place));
+};
+
+// @parity: py=vaiseshikamsa_shodhasavarga_of_planets
+export const vaiseshikamsaShodhasavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vaiseshikamsaShodhasavargaOfPlanets(jd, place));
+};
+
+// @parity: py=vimsopaka_dhasavarga_of_planets
+export const vimsopakaDhasavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vimsopakaDhasavargaOfPlanets(jd, place));
+};
+
+// @parity: py=vimsopaka_shadvarga_of_planets
+export const vimsopakaShadvargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vimsopakaShadvargaOfPlanets(jd, place));
+};
+
+// @parity: py=vimsopaka_sapthavarga_of_planets
+export const vimsopakaSapthavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vimsopakaSapthavargaOfPlanets(jd, place));
+};
+
+// @parity: py=vimsopaka_shodhasavarga_of_planets
+export const vimsopakaShodhasavargaOfPlanetsTuple = (
+  jd: number,
+  place: Place,
+  ayanamsaMode?: string
+): Record<number, [number, string, number]> => {
+  if (ayanamsaMode) setAyanamsaMode(ayanamsaMode);
+  return toVargaTupleMap(vimsopakaShodhasavargaOfPlanets(jd, place));
+};
+
+const MRITYU_BHAGA_TOLERANCES: Record<string | number, number> = {
+  0: 1 / 3, 1: 2 / 3, 2: 0.25, 3: 2 / 3, 4: 0.25, 5: 0.25, 6: 0.25, 7: 0.25, 8: 0.25,
+  Md: 0.25, L: 2 / 3,
+};
+
+const MRITYU_BHAGA_BASE_LONGITUDES: number[][] = [
+  [20, 26, 19, 15, 19, 28, 10, 14, 8, 23, 1],
+  [9, 12, 28, 14, 29, 15, 4, 13, 18, 24, 9],
+  [12, 13, 25, 13, 12, 11, 7, 12, 20, 11, 22],
+  [6, 25, 23, 12, 27, 17, 9, 11, 10, 12, 22],
+  [8, 24, 29, 8, 6, 10, 12, 24, 21, 13, 25],
+  [24, 11, 28, 18, 4, 13, 16, 23, 22, 14, 2],
+  [16, 26, 14, 20, 13, 4, 3, 22, 23, 8, 4],
+  [17, 14, 21, 10, 10, 6, 18, 21, 24, 18, 23],
+  [22, 13, 2, 21, 17, 27, 28, 10, 11, 20, 18],
+  [2, 25, 15, 22, 11, 12, 14, 20, 12, 10, 20],
+  [3, 5, 11, 7, 15, 29, 13, 18, 13, 21, 24],
+  [23, 12, 6, 5, 28, 19, 15, 8, 14, 22, 10],
+];
+
+/**
+ * Find planets (including Mandi and Lagna) in Mrityu Bhaga.
+ * Python: planets_in_mrityu_bhaga(dob, tob, place, planet_positions)
+ */
+// @parity: py=planets_in_mrityu_bhaga
+export async function planetsInMrityuBhagaAsync(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  planetPositions: PlanetPositionsLike
+): Promise<Array<[number | string, number, number]>> {
+  const dobObj: JhoraDate = Array.isArray(dob)
+    ? { year: dob[0], month: dob[1], day: dob[2] }
+    : dob;
+  const tobObj = asJhoraTime(tob);
+  const jdForMandi = julianDayNumber(dobObj, { hour: 0, minute: 0, second: 0 });
+  const tobHours = tobObj.hour + tobObj.minute / 60 + tobObj.second / 3600;
+  const mandi = await maandiLongitudeAsync(jdForMandi, place, tobHours);
+  const tuples: PyPlanetPositionTuple[] = Array.isArray(planetPositions[0])
+    ? (planetPositions as PyPlanetPositionTuple[]).slice(0, PP_COUNT_UPTO_KETU)
+    : (planetPositions as PlanetPosition[])
+        .slice(0, PP_COUNT_UPTO_KETU)
+        .map((p) => [p.planet === -1 ? ASCENDANT_SYMBOL : p.planet, [p.rasi, p.longitude]]);
+  const allPos: Array<[number | string, [number, number]]> = [...tuples, ['Md', mandi]];
+
+  const planetNames: Array<number | string> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 'Md', 'L'];
+  const planetIndices = new Map<number | string, number>(
+    planetNames.map((name, idx) => [name, idx])
+  );
+
+  const result: Array<[number | string, number, number]> = [];
+  for (const [planet, [rasi, longitude]] of allPos) {
+    const planetIndex = planetIndices.has(planet) ? planetIndices.get(planet)! : Number(planet);
+    const tolerance =
+      planet === 'Md' || planet === 'L'
+        ? MRITYU_BHAGA_TOLERANCES[planet]!
+        : MRITYU_BHAGA_TOLERANCES[planetIndex]!;
+    const baseLongitude = MRITYU_BHAGA_BASE_LONGITUDES[rasi]![planetIndex]!;
+    const longDiff = Math.abs(longitude - baseLongitude);
+    if (longDiff <= tolerance) {
+      result.push([planetNames[planetIndex]!, rasi, longDiff]);
+    }
+  }
+  return result;
+}
+
+/**
+ * Find next (or previous) date when a planet or ascendant enters a sign in a divisional chart.
+ * Python: next_planet_entry_date_divisional_chart
+ */
+// @parity: py=next_planet_entry_date_divisional_chart
+export async function nextPlanetEntryDateDivisionalChartAsync(
+  jd: number,
+  place: Place,
+  planet: number | string,
+  divisionalChartFactor = 1,
+  direction = 1,
+  chartMethod = 1,
+  baseRasi?: number | null,
+  countFromEndOfSign?: number | null,
+  _incrementDays = 1,
+  precision = 0.1,
+  raasi?: number | null
+): Promise<[number, number]> {
+  if (planet === 8) {
+    const rahuRaasi = raasi != null ? (((raasi - 1 + 6) % 12) + 1) : null;
+    const ret = await nextPlanetEntryDateDivisionalChartAsync(
+      jd,
+      place,
+      7,
+      divisionalChartFactor,
+      direction,
+      chartMethod,
+      baseRasi,
+      countFromEndOfSign,
+      _incrementDays,
+      precision,
+      rahuRaasi
+    );
+    return [ret[0], (ret[1] + 180) % 360];
+  }
+  const incDays =
+    planet === 'L' || planet === 1
+      ? 1.0 / 24.0 / 60.0 / divisionalChartFactor
+      : 0.1 / divisionalChartFactor;
+  const planetIndex = planet === 'L' ? 0 : Number(planet) + 1;
+  const getSl = async (t: number) => {
+    const chart = await divisionalChartAsync(
+      t,
+      place,
+      undefined,
+      divisionalChartFactor,
+      chartMethod,
+      1,
+      1,
+      1,
+      'drik',
+      0,
+      baseRasi,
+      countFromEndOfSign
+    );
+    const [r, l] = chart[planetIndex]![1];
+    return r * 30 + l;
+  };
+  let curJd = jd;
+  let sl = await getSl(curJd);
+  let multiple: number;
+  if (raasi == null) {
+    multiple = ((Math.floor(sl / 30) + 1) % 12) * 30;
+    if (direction === -1) multiple = (Math.floor(sl / 30) % 12) * 30;
+    if (planet === 7) {
+      multiple = ((Math.floor(sl / 30) % 12) * 30) % 360;
+      if (direction === -1) multiple = (((Math.floor(sl / 30) + 1) % 12) * 30) % 360;
+    }
+  } else {
+    multiple = (raasi - 1) * 30;
+  }
+  for (let iter = 0; iter < 500000; iter++) {
+    if (sl < multiple + precision && sl > multiple - precision) break;
+    curJd += incDays * direction;
+    sl = await getSl(curJd);
+  }
+  const offsets: number[] = [];
+  for (let t = -5; t < 5; t++) {
+    offsets.push(planet !== 'L' ? t * 0.25 : t * incDays);
+  }
+  const planetLongs: number[] = [];
+  for (const t of offsets) {
+    planetLongs.push(await getSl(curJd + t));
+  }
+  const planetHour = inverseLagrange(offsets, planetLongs, multiple);
+  curJd += planetHour;
+  const finalLong = await getSl(curJd);
+  return [curJd, finalLong];
+}
+
+// @parity: py=previous_planet_entry_date_divisional_chart
+export async function previousPlanetEntryDateDivisionalChartAsync(
+  jd: number,
+  place: Place,
+  planet: number | string,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  baseRasi?: number | null,
+  countFromEndOfSign?: number | null,
+  incrementDays = 1,
+  precision = 0.1,
+  raasi?: number | null
+): Promise<[number, number]> {
+  return nextPlanetEntryDateDivisionalChartAsync(
+    jd,
+    place,
+    planet,
+    divisionalChartFactor,
+    -1,
+    chartMethod,
+    baseRasi,
+    countFromEndOfSign,
+    incrementDays,
+    precision,
+    raasi
+  );
+}
+
+/**
+ * Find next (or previous) planet sign entry in a mixed divisional chart.
+ * Python: next_planet_entry_date_mixed_chart
+ */
+// @parity: py=next_planet_entry_date_mixed_chart
+export async function nextPlanetEntryDateMixedChartAsync(
+  jd: number,
+  place: Place,
+  planet: number | string,
+  vargaFactor1 = 1,
+  chartMethod1 = 1,
+  vargaFactor2 = 1,
+  chartMethod2 = 1,
+  direction = 1,
+  precision = 0.1,
+  raasi?: number | null
+): Promise<[number, number]> {
+  const incDays = planet === 'L' ? 1.0 / 24.0 / 60.0 : 0.1;
+  const planetIndex = planet === 'L' ? 0 : Number(planet) + 1;
+  const getSl = async (t: number) => {
+    const chart = await mixedChartAsync(t, place, vargaFactor1, chartMethod1, vargaFactor2, chartMethod2);
+    const [r, l] = chart[planetIndex]![1];
+    return r * 30 + l;
+  };
+  let curJd = jd;
+  let sl = await getSl(curJd);
+  let multiple: number;
+  if (raasi == null) {
+    multiple = ((Math.floor(sl / 30) + 1) % 12) * 30;
+    if (direction === -1) multiple = (Math.floor(sl / 30) % 12) * 30;
+  } else {
+    multiple = (raasi - 1) * 30;
+  }
+  for (let iter = 0; iter < 500000; iter++) {
+    if (sl < multiple + precision && sl > multiple - precision) break;
+    curJd += incDays * direction;
+    sl = await getSl(curJd);
+  }
+  const offsets: number[] = [];
+  for (let t = -5; t < 5; t++) {
+    offsets.push(planet !== 'L' ? t * 0.25 : t * incDays);
+  }
+  const planetLongs: number[] = [];
+  for (const t of offsets) {
+    planetLongs.push(await getSl(curJd + t));
+  }
+  const planetHour = inverseLagrange(offsets, planetLongs, multiple);
+  curJd += planetHour;
+  const finalLong = await getSl(curJd);
+  return [curJd, finalLong];
+}
+
+// @parity: py=previous_planet_entry_date_mixed_chart
+export async function previousPlanetEntryDateMixedChartAsync(
+  jd: number,
+  place: Place,
+  planet: number | string,
+  vargaFactor1 = 1,
+  chartMethod1 = 1,
+  vargaFactor2 = 1,
+  chartMethod2 = 1,
+  direction = -1,
+  precision = 0.1,
+  raasi?: number | null
+): Promise<[number, number]> {
+  return nextPlanetEntryDateMixedChartAsync(
+    jd,
+    place,
+    planet,
+    vargaFactor1,
+    chartMethod1,
+    vargaFactor2,
+    chartMethod2,
+    direction,
+    precision,
+    raasi
+  );
+}
+
+/**
+ * Find next conjunction of two planets in a divisional chart.
+ * Python: next_conjunction_of_planet_pair_divisional_chart
+ */
+// @parity: py=next_conjunction_of_planet_pair_divisional_chart
+export async function nextConjunctionOfPlanetPairDivisionalChartAsync(
+  jd: number,
+  place: Place,
+  p1: number | string,
+  p2: number | string,
+  divisionalChartFactor = 1,
+  chartMethod = 1,
+  baseRasi?: number | null,
+  countFromEndOfSign?: number | null,
+  direction = 1,
+  separationAngle = 0,
+  incrementSpeedFactor = 0.25
+): Promise<[number, number, number] | null> {
+  if ((p1 === 7 && p2 === 8) || (p1 === 8 && p2 === 7)) return null;
+  const speedMap = drikPlanetsSpeedInfo(jd, place);
+  const planetSpeeds = [361, ...Object.values(speedMap).map((psi) => Math.abs(psi[3]!))];
+  const p1Speed = p1 === 'L' ? planetSpeeds[0]! : planetSpeeds[Number(p1) + 1]!;
+  const p2Speed = p2 === 'L' ? planetSpeeds[0]! : planetSpeeds[Number(p2) + 1]!;
+  const incDays = incrementSpeedFactor / Math.max(p1Speed, p2Speed);
+  const pi1 = p1 === 'L' ? 0 : Number(p1) + 1;
+  const pi2 = p2 === 'L' ? 0 : Number(p2) + 1;
+  const longDiffCheck = 0.5;
+  const getPair = async (t: number): Promise<[number, number]> => {
+    const c = await divisionalChartAsync(
+      t,
+      place,
+      undefined,
+      divisionalChartFactor,
+      chartMethod,
+      1,
+      1,
+      1,
+      'drik',
+      0,
+      baseRasi,
+      countFromEndOfSign
+    );
+    const [r1, l1] = c[pi1]![1];
+    const [r2, l2] = c[pi2]![1];
+    return [r1 * 30 + l1, r2 * 30 + l2];
+  };
+  let curJd = jd;
+  for (let searchCounter = 1; searchCounter < 1000000; searchCounter++) {
+    curJd += incDays * (direction < 0 ? -1 : 1);
+    const [p1Long, p2Long] = await getPair(curJd);
+    const longDiff = ((360 + p1Long - p2Long - separationAngle) % 360 + 360) % 360;
+    if (longDiff < longDiffCheck) {
+      const jdList: number[] = [];
+      const diffList: number[] = [];
+      for (let t = -10; t < 10; t++) {
+        const jdt = curJd + t * incDays;
+        jdList.push(jdt);
+        const [a, b] = await getPair(jdt);
+        diffList.push(((360 + a - b - separationAngle) % 360 + 360) % 360);
+      }
+      const conjJd = inverseLagrange(jdList, diffList, 0.0);
+      if (Number.isFinite(conjJd)) {
+        const [fp1, fp2] = await getPair(conjJd);
+        return [conjJd, fp1, fp2];
+      }
+      return [curJd, p1Long, p2Long];
+    }
+  }
+  return null;
 }

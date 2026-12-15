@@ -16,17 +16,6 @@
  * emscripten factory.
  */
 import SwissEph from 'swisseph-wasm';
-// Relative deep imports bypass the package's restrictive `exports` map.
-// @ts-expect-error - no type declarations for the emscripten factory
-import createSwissModule from '../../../node_modules/swisseph-wasm/wsam/swisseph.js';
-import wasmUrl from '../../../node_modules/swisseph-wasm/wsam/swisseph.wasm?url';
-import dataUrl from '../../../node_modules/swisseph-wasm/wsam/swisseph.data?url';
-
-function locateFile(path: string): string {
-  if (path.endsWith('.wasm')) return wasmUrl;
-  if (path.endsWith('.data')) return dataUrl;
-  return path;
-}
 
 /**
  * Create and initialize a SwissEph instance whose WASM/data load from the
@@ -36,16 +25,36 @@ function locateFile(path: string): string {
 export async function createSwissEph(): Promise<SwissEph> {
   const swe = new SwissEph();
 
-  // In Node / Vitest there is no base path and the glue resolves the WASM/data
-  // from disk (fs) relative to the package — our browser asset URLs would break
-  // that. Only override file resolution in the browser.
+  // In Node / Vitest / tsx there is no base path and the glue resolves the
+  // WASM/data from disk (fs) relative to the package — our browser asset URLs
+  // would break that (and Node ESM rejects `.wasm?url` top-level imports).
   if (typeof window === 'undefined') {
     await swe.initSwissEph();
     return swe;
   }
 
-  // Browser: mirror what SwissEph.initSwissEph() does, but pass our locateFile
-  // to the emscripten factory so the WASM/data resolve under any base path.
+  // Browser: dynamically import Vite `?url` assets and the emscripten factory
+  // so Node/tsx never evaluates `.wasm?url`, while Vite still statically
+  // analyzes these literal specifiers and emits hashed, base-correct assets.
+  const [
+    { default: createSwissModule },
+    { default: wasmUrl },
+    { default: dataUrl },
+  ] = await Promise.all([
+    // @ts-expect-error - no type declarations for the emscripten factory
+    import('../../../node_modules/swisseph-wasm/wsam/swisseph.js'),
+    import('../../../node_modules/swisseph-wasm/wsam/swisseph.wasm?url'),
+    import('../../../node_modules/swisseph-wasm/wsam/swisseph.data?url'),
+  ]);
+
+  const locateFile = (path: string): string => {
+    if (path.endsWith('.wasm')) return wasmUrl;
+    if (path.endsWith('.data')) return dataUrl;
+    return path;
+  };
+
+  // Mirror what SwissEph.initSwissEph() does, passing our locateFile to the
+  // emscripten factory so the WASM/data resolve under any base path.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (swe as any).SweModule = await createSwissModule({ locateFile });
   swe.set_ephe_path('sweph');

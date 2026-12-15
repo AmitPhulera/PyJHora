@@ -31,8 +31,11 @@ SUN_TO_SATURN = const.SUN_TO_SATURN
 SUN_TO_KETU = const.SUN_TO_KETU
 
 division_chart_factors = const.division_chart_factors
+# @parity: ts=@/core/horoscope/yoga::quadrantsOfTheHouse
 quadrants_of_the_house = lambda raasi: house.quadrants_of_the_raasi(raasi)
+# @parity: ts=@/core/horoscope/yoga::trinesOfTheHouse
 trines_of_the_house = lambda raasi: house.trines_of_the_raasi(raasi)
+# @parity: ts=@/core/horoscope/yoga::dushthanasOfTheHouse
 dushthanas_of_the_house = lambda raasi: house.dushthana_aspects_of_the_raasi(raasi)
 def _is_mercury_benefic(chart_1d):
     """ mercury is benefic if alone or with jupiter/venus"""
@@ -41,6 +44,7 @@ def _is_mercury_benefic(chart_1d):
     imb2 = p_to_h[const.MERCURY_ID] == p_to_h[const.VENUS_ID]
     imb3 = chart_1d[p_to_h[const.MERCURY_ID]].strip()==str(const.MERCURY_ID)
     return imb1 or imb2 or imb3
+# @parity: ts=@/core/horoscope/yoga::getYogaResources
 def get_yoga_resources(language='en'):
     """
         get yoga names from yoga_msgs_<lang>.txt
@@ -51,7 +55,7 @@ def get_yoga_resources(language='en'):
     f = open(json_file,"r",encoding="utf-8")
     msgs = json.load(f)
     return msgs
-# @parity: ts=@/core/horoscope/yoga::getYogaDetailsForAllCharts
+# @parity: ts=@/core/horoscope/yoga-jd-wrappers::getYogaDetailsForAllChartsFromJdPlace
 def get_yoga_details_for_all_charts(jd,place,language='en',divisional_chart_factor=None):
     """
         Get all the yoga information that are present in the divisional charts for a given julian day and place
@@ -64,13 +68,11 @@ def get_yoga_details_for_all_charts(jd,place,language='en',divisional_chart_fact
             yoga_details: [chart_ID, yoga_name, yoga_desription, yoga_benfits] 
     """
     global p_to_h_navamsa, h_to_p_navamsa, asc_house_navamsa,planet_positions
+    from jhora.horoscope.chart import charts
     msgs = get_yoga_resources(language=language)
     yoga_results_combined = {}
-    ascendant_index = const._ascendant_symbol
-    planet_positions_navamsa = drik.dhasavarga(jd,place,divisional_chart_factor=9)
-    ascendant_longitude = drik.ascendant(jd,place)[1]
-    asc_house_navamsa,asc_long = drik.dasavarga_from_long(ascendant_longitude,divisional_chart_factor=9)
-    planet_positions_navamsa += [[ascendant_index,(asc_house_navamsa,asc_long)]]
+    planet_positions_navamsa = charts.divisional_chart(jd,place,divisional_chart_factor=9)[:const._pp_count_upto_ketu]
+    asc_house_navamsa = planet_positions_navamsa[0][1][0]
     p_to_h_navamsa = utils.get_planet_house_dictionary_from_planet_positions(planet_positions_navamsa)
     h_to_p_navamsa = utils.get_house_planet_list_from_planet_positions(planet_positions_navamsa)
     if divisional_chart_factor==None:
@@ -85,7 +87,7 @@ def get_yoga_details_for_all_charts(jd,place,language='en',divisional_chart_fact
         
     #print('Found',len(yoga_results_combined),'out of',len(msgs)*len(division_chart_factors),'yogas')
     return yoga_results_combined,len(yoga_results_combined),len(msgs)*len(division_chart_factors)
-# @parity: ts=@/core/horoscope/yoga::getYogaDetails
+# @parity: ts=@/core/horoscope/yoga-jd-wrappers::getYogaDetailsFromJdPlace
 def get_yoga_details(jd,place,divisional_chart_factor=1,language='en'):
     """
         Get all the yoga information that are present in the requested divisional charts for a given julian day and place
@@ -98,26 +100,31 @@ def get_yoga_details(jd,place,divisional_chart_factor=1,language='en'):
             yoga_details: [chart_ID, yoga_name, yoga_desription, yoga_benfits] 
     """
     global p_to_h, h_to_p, asc_house, planet_positions
+    from jhora.horoscope.chart import charts
     msgs = get_yoga_resources(language=language)
-    ascendant_index = const._ascendant_symbol
-    planet_positions = drik.dhasavarga(jd,place,divisional_chart_factor)
-    ascendant_longitude = drik.ascendant(jd,place)[1]
-    asc_house,asc_long = drik.dasavarga_from_long(ascendant_longitude,divisional_chart_factor)
-    planet_positions = [[ascendant_index,(asc_house,asc_long)]] + planet_positions
-    planet_positions = planet_positions[:const._pp_count_upto_ketu]
+    planet_positions = charts.divisional_chart(jd,place,divisional_chart_factor=divisional_chart_factor)[:const._pp_count_upto_ketu]
+    asc_house = planet_positions[0][1][0]
     p_to_h = { p:h for p,(h,_) in planet_positions}
     h_to_p = ['' for h in range(12)] 
     for sublist in planet_positions:
         p = sublist[0]
         h = sublist[1][0]
         h_to_p[h] += str(p) + '/'
+    planet_positions_navamsa = charts.divisional_chart(jd,place,divisional_chart_factor=9)[:const._pp_count_upto_ketu]
     yoga_results = {}
+    import inspect
     for yoga_function,details in msgs.items():
-        """ TODO: yoga functions have only one argument h_to_p. Here we call 3 args - need to synch"""
-        yoga_exists = eval(yoga_function+'_from_planet_positions')(planet_positions)#(h_to_p)#
+        fn = globals().get(yoga_function+'_from_planet_positions')
+        if fn is None:
+            continue
+        sig = inspect.signature(fn)
+        req_params = [p for p in sig.parameters.values() if p.default is inspect.Parameter.empty]
+        if len(req_params) == 2:
+            yoga_exists = fn(planet_positions, planet_positions_navamsa)
+        else:
+            yoga_exists = fn(planet_positions)
         if yoga_exists:
-            details.insert(0,'D'+str(divisional_chart_factor))
-            yoga_results[yoga_function] = details
+            yoga_results[yoga_function] = ['D'+str(divisional_chart_factor)] + list(details)
     #print('Found',len(yoga_results),'out of',len(msgs),'yogas in D'+str(divisional_chart_factor),'chart')
     return yoga_results,len(yoga_results),len(msgs)
 """ Sun/Ravi Yogas """
@@ -134,7 +141,7 @@ def vesi_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     yoga_house = (p_to_h[yoga_planet] + house_from_yoga_planet) % 12
     yoga_house_planets = chart_1d[yoga_house].split('/')
-    planet_ids = [int(p) for p in yoga_house_planets if p != const._ascendant_symbol]
+    planet_ids = [int(p) for p in yoga_house_planets if p and p != const._ascendant_symbol]
     return (len(planet_ids) >= 1) and (excluded_planet not in planet_ids)
 # @parity: ts=@/core/horoscope/yoga::vosiYogaFromPlanetPositions
 def vosi_yoga_from_planet_positions(planet_positions):
@@ -149,7 +156,7 @@ def vosi_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     yoga_house = (p_to_h[yoga_planet] + house_from_yoga_planet) % 12
     yoga_house_planets = chart_1d[yoga_house].split('/')
-    planet_ids = [int(p) for p in yoga_house_planets if p != const._ascendant_symbol]
+    planet_ids = [int(p) for p in yoga_house_planets if p and p != const._ascendant_symbol]
     return (len(planet_ids) >= 1) and (excluded_planet not in planet_ids)
 # @parity: ts=@/core/horoscope/yoga::ubhayacharaYogaFromPlanetPositions
 def ubhayachara_yoga_from_planet_positions(planet_positions):
@@ -170,6 +177,7 @@ def nipuna_yoga_from_planet_positions(planet_positions):
     p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     """ Budha-Aaditya Yoga (Nipuna Yoga)- If Sun and Mercury are together (in one sign), this yoga is present."""
     return p_to_h[const.SUN_ID]==p_to_h[const.MERCURY_ID]
+# @parity: ts=@/core/horoscope/yoga::budhaAadityaYogaFromPlanetPositionsAlias
 budha_aaditya_yoga_from_planet_positions = lambda planet_positions:nipuna_yoga_from_planet_positions(planet_positions)
 # @parity: ts=@/core/horoscope/yoga::nipunaYoga
 def nipuna_yoga(chart_1d):
@@ -180,6 +188,7 @@ def nipuna_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     """ Budha-Aaditya Yoga (Nipuna Yoga)- If Sun and Mercury are together (in one sign), this yoga is present."""
     return p_to_h[const.SUN_ID]==p_to_h[const.MERCURY_ID]
+# @parity: ts=@/core/horoscope/yoga::budhaAadityaYogaAlias
 budha_aaditya_yoga = lambda chart_1d:nipuna_yoga(chart_1d)
 """ Moon/Chandra yogas """
 # @parity: ts=@/core/horoscope/yoga::sunaphaaYogaFromPlanetPositions
@@ -195,7 +204,7 @@ def sunaphaa_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     yoga_house = (p_to_h[yoga_planet] + house_from_yoga_planet) % 12
     yoga_house_planets = chart_1d[yoga_house].split('/')
-    planet_ids = [int(p) for p in yoga_house_planets if p != const._ascendant_symbol]
+    planet_ids = [int(p) for p in yoga_house_planets if p and p != const._ascendant_symbol]
     return (len(planet_ids) >= 1) and (excluded_planet not in planet_ids)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::sunaphaaYogaFromJdPlace
 def sunaphaa_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
@@ -215,7 +224,7 @@ def anaphaa_yoga(chart_1d):
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
     yoga_house = (p_to_h[yoga_planet] + house_from_yoga_planet) % 12
     yoga_house_planets = chart_1d[yoga_house].split('/')
-    planet_ids = [int(p) for p in yoga_house_planets if p != const._ascendant_symbol]
+    planet_ids = [int(p) for p in yoga_house_planets if p and p != const._ascendant_symbol]
     return (len(planet_ids) >= 1) and (excluded_planet not in planet_ids)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::anaphaaYogaFromJdPlace
 def anaphaa_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
@@ -290,6 +299,7 @@ def adhi_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ Adhi Yoga - natural benefics occupy 6th, 7th and 8th from Moon, """
     from jhora.horoscope.chart import charts
     planet_positions = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     _natural_benefics = charts.benefics(jd, place,divisional_chart_factor=divisional_chart_factor)
     yoga_houses = [const.HOUSE_6,const.HOUSE_7,const.HOUSE_8]
     houses_from_moon = [(p_to_h[const.MOON_ID]+mh)%12 for mh in yoga_houses]
@@ -1240,6 +1250,7 @@ def asubha_yoga_from_planet_positions(planet_positions,use_affliction_check=Fals
 def gaja_kesari_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     planet_positions = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     _natural_benefics = charts.benefics(jd, place,divisional_chart_factor=divisional_chart_factor)
     return _gaja_kesari_yoga_calculation(planet_positions=planet_positions,natural_benefics=_natural_benefics)
 # @parity: ts=@/core/horoscope/yoga::gajaKesariYoga
@@ -1345,6 +1356,7 @@ def amala_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ Amala Yoga: If there are only natural benefics in the 10th house from lagna or Moon """
     from jhora.horoscope.chart import charts
     planet_positions = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    p_to_h = utils.get_planet_house_dictionary_from_planet_positions(planet_positions)
     _natural_benefics = charts.benefics(jd, place,divisional_chart_factor=divisional_chart_factor)
     return amala_yoga_from_planet_positions(planet_positions, natural_benefics=_natural_benefics)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::parvataYogaFromJdPlace
@@ -1396,6 +1408,12 @@ def parvata_yoga(chart_1d):
     """ Parvata Yoga: If (1) quadrants are occupied only by benefics and (2) the 7th and 8th houses 
         are either vacant or occupied only by benefics """
     return _parvata_yoga_calculation(chart_1d)
+# @parity: ts=@/core/horoscope/yoga::parvataYogaFromPlanetPositions
+def parvata_yoga_from_planet_positions(planet_positions):
+    """ Parvata Yoga: If (1) quadrants are occupied only by benefics and (2) the 7th and 8th houses 
+        are either vacant or occupied only by benefics """
+    chart_1d = utils.get_house_planet_list_from_planet_positions(planet_positions)
+    return _parvata_yoga_calculation(chart_1d)
 # @parity: ts=@/core/horoscope/yoga::kaahalaYoga
 def kaahala_yoga(chart_1d=None,planet_positions=None):
     """ Kaahala Yoga: If (1) the 4th lord and Jupiter are in mutual quadrants and (2) lagna lord is strong """
@@ -1415,6 +1433,10 @@ def kaahala_yoga(chart_1d=None,planet_positions=None):
         return False
     ky2 = utils.is_planet_strong(lagna_lord,asc_house,include_neutral_samam=True)
     return ky1 and ky2
+# @parity: ts=@/core/horoscope/yoga::kaahalaYogaFromPlanetPositions
+def kaahala_yoga_from_planet_positions(planet_positions):
+    """ Kaahala Yoga: If (1) the 4th lord and Jupiter are in mutual quadrants and (2) lagna lord is strong """
+    return kaahala_yoga(planet_positions=planet_positions)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::kaahalaYogaFromJdPlace
 def kaahala_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ Kaahala Yoga: If (1) the 4th lord and Jupiter are in mutual quadrants and (2) lagna lord is strong """
@@ -1458,6 +1480,11 @@ def chaamara_yoga(chart_1d):
     """ Chaamara Yoga: If the lagna lord is exalted in a quadrant with Jupiter’s aspect or
         two benefics join in 7th, 9th or 10th """
     return _chaamara_yoga_calculation(chart_1d)
+# @parity: ts=@/core/horoscope/yoga::chaamaraYogaFromPlanetPositions
+def chaamara_yoga_from_planet_positions(planet_positions):
+    """ Chaamara Yoga: If the lagna lord is exalted in a quadrant with Jupiter’s aspect or
+        two benefics join in 7th, 9th or 10th """
+    return _chaamara_yoga_calculation(planet_positions=planet_positions)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::chaamaraYogaFromJdPlace
 def chaamara_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ Chaamara Yoga: If the lagna lord is exalted in a quadrant with Jupiter’s aspect or
@@ -1747,6 +1774,10 @@ def matsya_yoga(chart_1d,method=1):
         (3) 4th AND 8th contain ONLY malefics (and at least one in each)
     """
     return _matsya_yoga_calculation(chart_1d=chart_1d,method=method)
+# @parity: ts=@/core/horoscope/yoga::matsyaYogaFromPlanetPositions
+def matsya_yoga_from_planet_positions(planet_positions,method=1):
+    """Matsya Yoga from planet positions."""
+    return _matsya_yoga_calculation(planet_positions=planet_positions,method=method)
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::matsyaYogaFromJdPlace
 def matsya_yoga_from_jd_place(jd,place,divisional_chart_factor=1,method=2):
     """Matsya Yoga - 2 methods
@@ -2736,6 +2767,10 @@ def _bhaarathi_yoga_calculation(chart_1d_rasi=None, chart_1d_navamsa=None,
                                 planet_positions_rasi=None,planet_positions_navamsa=None):
     """ Bhaarathi Yoga: If the lord of the sign occupied in navamsa by 2nd, 5th or 11th lord
         exalted and joins the 9th lord """
+    if planet_positions_rasi is not None:
+        chart_1d_rasi = utils.get_house_planet_list_from_planet_positions(planet_positions_rasi)
+    if planet_positions_navamsa is not None:
+        chart_1d_navamsa = utils.get_house_planet_list_from_planet_positions(planet_positions_navamsa)
     p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d_rasi)
     p_to_h_navamsa = utils.get_planet_to_house_dict_from_chart(chart_1d_navamsa)
     asc_house = p_to_h[const._ascendant_symbol]
@@ -3015,7 +3050,7 @@ def indra_yoga_from_planet_positions(planet_positions):
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::indraYogaFromJdPlace
 def indra_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _indra_yoga_calculation(planet_positions=pp)
 
 def _ravi_yoga_calculation(chart_1d=None, planet_positions=None):
@@ -3063,7 +3098,7 @@ def ravi_yoga_from_planet_positions(planet_positions):
 def ravi_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Ravi Yoga: (1) Sun in 10H (2) 10L in 3H with Saturn """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _ravi_yoga_calculation(planet_positions=pp)
 def _bhaaskara_yoga_calculation(chart_1d=None, planet_positions=None,method=1):
     """ Bhaaskara Yoga: 
@@ -3124,7 +3159,7 @@ def bhaaskara_yoga_from_jd_place(jd, place, divisional_chart_factor=1,method=1):
         Method=2 (BVR) (2) Moon 11th from Mercury (2) Mercury 2nd from Sun (3) Jupiter 5/9 from Moon
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _bhaaskara_yoga_calculation(planet_positions=pp,method=method)
 
 def _kulavardhana_yoga_calculation(chart_1d=None, planet_positions=None):
@@ -3173,7 +3208,7 @@ def kulavardhana_yoga_from_planet_positions(planet_positions):
 def kulavardhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Kulavardhana Yoga: All planets in 5th from Lagna, Moon, or Sun """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _kulavardhana_yoga_calculation(planet_positions=pp)
 
 def _vasumathi_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None):
@@ -3214,13 +3249,17 @@ def vasumathi_yoga(chart_1d):
 def vasumathi_yoga_from_planet_positions(planet_positions):
     """ Vasumathi Yoga: Benefics in Upachaya houses (3, 6, 10, 11) """
     return _vasumathi_yoga_calculation(planet_positions=planet_positions)
+# @parity: ts=@/core/horoscope/yoga::vasumathiYogaFromPlanetPositions
+def vasumati_yoga_from_planet_positions(planet_positions):
+    """ Alias matching yoga_msgs_<lang>.json key 'vasumati_yoga'. """
+    return vasumathi_yoga_from_planet_positions(planet_positions)
 
 # @parity: ts=@/core/horoscope/yoga-jd-wrappers::vasumathiYogaFromJdPlace
 def vasumathi_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Vasumathi Yoga: Benefics in Upachaya houses (3, 6, 10, 11) """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
-    _natural_benefics = charts.benefics(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    _natural_benefics = charts.benefics(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vasumathi_yoga_calculation(planet_positions=pp, natural_benefics=_natural_benefics)
 
 def _gandharva_yoga_calculation(chart_1d=None, planet_positions=None, method=1):
@@ -3316,7 +3355,7 @@ def gandharva_yoga_from_jd_place(jd, place, divisional_chart_factor=1, method=1)
         (4) Moon is in the 9th house.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _gandharva_yoga_calculation(planet_positions=pp, method=method)
 def _go_yoga_calculation(chart_1d=None, planet_positions=None, enforce_trikona_degrees=False):
     """ 
@@ -3365,9 +3404,8 @@ def go_yoga_from_planet_positions(planet_positions, enforce_trikona_degrees=Fals
 def go_yoga_from_jd_place(jd, place, divisional_chart_factor=1,enforce_trikona_degrees=False):
     """ Go Yoga: (1) Jup in Moolatrikona (2) L2 with Jup (3) L1 Exalted """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor,
-                                 enforce_trikona_degrees=enforce_trikona_degrees)
-    return _go_yoga_calculation(planet_positions=pp)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    return _go_yoga_calculation(planet_positions=pp, enforce_trikona_degrees=enforce_trikona_degrees)
 def _vidyut_yoga_calculation(chart_1d=None, planet_positions=None, enforce_deep_exaltation=True):
     """ 
     Vidyut Yoga: 
@@ -3424,7 +3462,7 @@ def vidyut_yoga_from_jd_place(jd, place, divisional_chart_factor=1, enforce_deep
     (3) Both are in a quadrant from the lagna lord.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vidyut_yoga_calculation(planet_positions=pp, enforce_deep_exaltation=enforce_deep_exaltation)
 def _chapa_yoga_calculation(chart_1d=None, planet_positions=None):
     """ 
@@ -3480,7 +3518,7 @@ def chapa_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     (2) Lagna lord is exalted (Strength >= 4).
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _chapa_yoga_calculation(planet_positions=pp)
 def _pushkala_yoga_calculation(chart_1d=None, planet_positions=None):
     if planet_positions is not None:
@@ -3550,7 +3588,7 @@ def pushkala_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     (3) Dispositor of Moon aspects Lagna (Sign/Rasi Drishti).
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _pushkala_yoga_calculation(planet_positions=pp)
 
 # @parity: ts=@/core/horoscope/yoga::makutaYoga
@@ -3567,8 +3605,8 @@ def makuta_yoga_from_planet_positions(planet_positions):
 def makuta_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Makuta Yoga: Jupiter 9th from 9th lord, benefic 9th from Jupiter, Saturn in 10th """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
-    _natural_benefics = charts.benefics(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    _natural_benefics = charts.benefics(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _makuta_yoga_calculation(planet_positions=pp, natural_benefics=_natural_benefics)
 
 def _makuta_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None):
@@ -3625,7 +3663,7 @@ def jaya_yoga_from_planet_positions(planet_positions, enforce_deep_exaltation=Tr
 def jaya_yoga_from_jd_place(jd, place, divisional_chart_factor=1, enforce_deep_exaltation=True):
     """ Jaya Yoga: 10th lord in deep exaltation and 6th lord debilitated. """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _jaya_yoga_calculation(planet_positions=pp, enforce_deep_exaltation=enforce_deep_exaltation)
 
 def _jaya_yoga_calculation(chart_1d=None, planet_positions=None, enforce_deep_exaltation=True):
@@ -3692,7 +3730,7 @@ def harsha_yoga_from_planet_positions(planet_positions):
 def harsha_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Harsha Yoga: 6th lord occupies the 6th house """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vipareeta_yoga_calculation(6, planet_positions=pp)
 
 # @parity: ts=@/core/horoscope/yoga::saralaYoga
@@ -3709,7 +3747,7 @@ def sarala_yoga_from_planet_positions(planet_positions):
 def sarala_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Sarala Yoga: 8th lord occupies the 8th house """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vipareeta_yoga_calculation(8, planet_positions=pp)
 
 # @parity: ts=@/core/horoscope/yoga::vimalaYoga
@@ -3726,7 +3764,7 @@ def vimala_yoga_from_planet_positions(planet_positions):
 def vimala_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Vimala Yoga: 12th lord occupies the 12th house """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vipareeta_yoga_calculation(12, planet_positions=pp)
 def _chatussagara_yoga_calculation(chart_1d=None, planet_positions=None):
     if planet_positions is not None:
@@ -3762,7 +3800,7 @@ def chatussagara_yoga_from_planet_positions(planet_positions):
 def chatussagara_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Chatussagara Yoga: All quadrants (1, 4, 7, 10) are occupied by planets. """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _chatussagara_yoga_calculation(planet_positions=pp)
 # @parity: ts=@/core/horoscope/yoga::rajalakshanaYoga
 def rajalakshana_yoga(chart_1d):
@@ -3778,7 +3816,7 @@ def rajalakshana_yoga_from_planet_positions(planet_positions):
 def rajalakshana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Rajalakshana Yoga: Jupiter, Venus, Mercury, and Moon are in Kendras from Lagna. """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _rajalakshana_yoga_calculation(planet_positions=pp)
 
 def _rajalakshana_yoga_calculation(chart_1d=None, planet_positions=None):
@@ -3928,7 +3966,7 @@ def kahala_yoga_from_planet_positions(planet_positions):
 def kahala_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """ Kahala Yoga: L4 and L9 in mutual Kendras, and L1 is strong. """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _kahala_yoga_calculation(planet_positions=pp)
 
 def _kahala_yoga_calculation(chart_1d=None, planet_positions=None):
@@ -3991,7 +4029,7 @@ def mahabhagya_yoga_from_jd_place(jd, place, gender=0, divisional_chart_factor=1
     # Birth is day-time if it falls between sunrise and sunset
     day_time_birth = sun_rise <= fh <= sun_set
     
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _mahabhagya_yoga_calculation(planet_positions=pp, gender=gender, day_time_birth=day_time_birth)
 
 def _mahabhagya_yoga_calculation(chart_1d=None, planet_positions=None, gender=0, day_time_birth=True):
@@ -4125,7 +4163,7 @@ def lagna_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Lagna Malika Yoga: Malika Yoga Starting from 1st House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _lagna_malika_yoga_calc(planet_positions=pp)
 
 def _lagna_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4155,7 +4193,7 @@ def dhana_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Dhana Malika Yoga: Malika Yoga Starting from 2nd House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _dhana_malika_yoga_calc(planet_positions=pp)
 
 def _dhana_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4186,7 +4224,7 @@ def vikrama_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Vikram  Malika Yoga: Malika Yoga Starting from 3rd House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vikrama_malika_yoga_calc(planet_positions=pp)
 
 def _vikrama_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4217,7 +4255,7 @@ def sukha_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Sukha Malika Yoga: Malika Yoga Starting from 4th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sukha_malika_yoga_calc(planet_positions=pp)
 
 def _sukha_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4248,7 +4286,7 @@ def putra_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Puthra Malika Yoga: Malika Yoga Starting from 5th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _putra_malika_yoga_calc(planet_positions=pp)
 
 def _putra_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4279,7 +4317,7 @@ def satru_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Sathru Malika Yoga: Malika Yoga Starting from 6th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _satru_malika_yoga_calc(planet_positions=pp)
 
 def _satru_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4310,7 +4348,7 @@ def kalatra_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Kalathra Malika Yoga: Malika Yoga Starting from 7th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _kalatra_malika_yoga_calc(planet_positions=pp)
 
 def _kalatra_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4341,7 +4379,7 @@ def randhra_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Randhra Malika Yoga: Malika Yoga Starting from 8th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _randhra_malika_yoga_calc(planet_positions=pp)
 
 def _randhra_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4372,7 +4410,7 @@ def bhagya_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Bhagya Malika Yoga: Malika Yoga Starting from 9th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _bhagya_malika_yoga_calc(planet_positions=pp)
 
 def _bhagya_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4403,7 +4441,7 @@ def karma_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Karma Malika Yoga: Malika Yoga Starting from 10th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _karma_malika_yoga_calc(planet_positions=pp)
 
 def _karma_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4434,7 +4472,7 @@ def labha_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Laabha Malika Yoga: Malika Yoga Starting from 11th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _labha_malika_yoga_calc(planet_positions=pp)
 
 def _labha_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4465,7 +4503,7 @@ def vyaya_malika_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
         Vyaya Malika Yoga: Malika Yoga Starting from 12th House
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _vyaya_malika_yoga_calc(planet_positions=pp)
 
 def _vyaya_malika_yoga_calc(chart_1d=None, planet_positions=None):
@@ -4502,8 +4540,8 @@ def parijatha_yoga__from_jd_place(jd, place, divisional_chart_factor=1):
         join a quadrant, a trine or his own or exaltation places.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
-    return _vyaya_malika_yoga_calc(planet_positions=pp)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
+    return _parijatha_yoga_calculation(planet_positions=pp)
 def _parijatha_yoga_calculation(chart_1d=None, planet_positions=None):
     """ 
         Parijatha Yoga Definition.---The lord of the sign in which the lord of the house occupied by the Ascendant
@@ -4581,7 +4619,7 @@ def gaja_yoga_from_jd_place(jd, place, method=1, divisional_chart_factor=1):
     Method 2 (Standard): 9th lord from Lagna and Moon occupy the 11th with the Moon.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _gaja_yoga_calculation(planet_positions=pp, method=method)
 
 def _gaja_yoga_calculation(chart_1d=None, planet_positions=None, method=1):
@@ -4724,7 +4762,7 @@ def kalanidhi_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     with the swakshetra (sign) of Mercury or Venus.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _kalanidhi_yoga_calculation(planet_positions=pp)
 
 def _kalanidhi_yoga_calculation(chart_1d=None, planet_positions=None):
@@ -4820,8 +4858,8 @@ def garuda_yoga_from_jd_place(jd, place):
     is_day = (sunrise_time <= fh <= sunset_time)
     
     # 3. Generate Charts
-    pp_rasi = charts.divisional_chart(jd, place, _divisional_chart_factor=1)
-    pp_navamsa = charts.divisional_chart(jd, place, _divisional_chart_factor=9)
+    pp_rasi = charts.divisional_chart(jd, place, divisional_chart_factor=1)
+    pp_navamsa = charts.divisional_chart(jd, place, divisional_chart_factor=9)
     
     chart_1d_rasi = utils.get_house_planet_list_from_planet_positions(pp_rasi)
     chart_1d_navamsa = utils.get_house_planet_list_from_planet_positions(pp_navamsa)
@@ -4871,7 +4909,7 @@ def vallaki_yoga_from_planet_positions(planet_positions):
 def vallaki_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Vallaki Yoga: 7 planets in 7 signs (B.V. Raman #82)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=7)
 # @parity: ts=@/core/horoscope/yoga::damaYoga
 def dama_yoga(chart_1d):
@@ -4887,7 +4925,7 @@ def dama_yoga_from_planet_positions(planet_positions):
 def dama_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Dama Yoga: 7 planets in 6 signs (B.V. Raman #83)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=6)
 # @parity: ts=@/core/horoscope/yoga::kedaraYoga
 def kedara_yoga(chart_1d):
@@ -4903,7 +4941,7 @@ def kedara_yoga_from_planet_positions(planet_positions):
 def kedara_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Kedara Yoga: 7 planets in 4 signs (B.V. Raman #85)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=4)
 # @parity: ts=@/core/horoscope/yoga::sulaYoga
 def sula_yoga(chart_1d):
@@ -4919,7 +4957,7 @@ def sula_yoga_from_planet_positions(planet_positions):
 def sula_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Sula Yoga: 7 planets in 3 signs (B.V. Raman #86)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=3)
 # @parity: ts=@/core/horoscope/yoga::yugaYoga
 def yuga_yoga(chart_1d):
@@ -4935,7 +4973,7 @@ def yuga_yoga_from_planet_positions(planet_positions):
 def yuga_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Yuga Yoga: 7 planets in 2 signs (B.V. Raman #87)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=2)
 # @parity: ts=@/core/horoscope/yoga::golaYoga
 def gola_yoga(chart_1d):
@@ -4951,7 +4989,7 @@ def gola_yoga_from_planet_positions(planet_positions):
 def gola_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     """Gola Yoga: 7 planets in 1 sign (B.V. Raman #88)"""
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sankhya_yoga_calculation(planet_positions=pp, required_count=1)
 def _dhur_yoga_calculation(chart_1d=None,planet_positions=None):
     """ the lord of the 10th is situated in the 6th, 8th or 12th """
@@ -4979,7 +5017,7 @@ def dhur_yoga_from_planet_positions(planet_positions):
 def dhur_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ the lord of the 10th is situated in the 6th, 8th or 12th """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _dhur_yoga_calculation(planet_positions=pp)
 def _dharidhra_yoga_bv_raman(chart_1d=None,planet_positions=None,method=1):
     d_144 = _daridra_yoga_144_calculation(chart_1d, planet_positions)
@@ -5050,7 +5088,7 @@ def dharidhra_yoga_from_jd_place(jd,place,divisional_chart_factor=1,method=1):
         Method = 3 - Ref: BV Raman Dharidhra Yoga #144 to #152
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _dharidhra_yoga_calculation(planet_positions=pp,method=method)
 # @parity: ts=@/core/horoscope/yoga::sareeraSoukhyaYoga
 def sareera_soukhya_yoga(chart_1d):
@@ -5073,7 +5111,7 @@ def sareera_soukhya_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     The Lord of Lagna, Jupiter, or Venus should occupy a quadrant.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _sareera_soukhya_calculation(planet_positions=pp)
 def _sareera_soukhya_calculation(chart_1d=None, planet_positions=None):
     # Determine the house-to-planet mapping
@@ -5112,7 +5150,7 @@ def dehapushti_yoga_from_jd_place(jd, place, divisional_chart_factor=1, natural_
     The Lagna Lord is in a movable sign and is aspected by a benefic.
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _dehapushti_calculation(planet_positions=pp, natural_benefics=natural_benefics)
 
 def _dehapushti_calculation(chart_1d=None, planet_positions=None, natural_benefics=None):
@@ -5163,7 +5201,7 @@ def rogagrastha_yoga_from_jd_place(jd, place, divisional_chart_factor=1, natural
         Condition (b): A weak Lagna Lord is situated in a Kendra (1, 4, 7, 10) or a Trikona (1, 5, 9)
     """
     from jhora.horoscope.chart import charts
-    pp = charts.divisional_chart(jd, place, _divisional_chart_factor=divisional_chart_factor)
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return _rogagrastha_calculation(planet_positions=pp, natural_benefics=natural_benefics)
 
 def _rogagrastha_calculation(chart_1d=None, planet_positions=None, natural_benefics=None):
@@ -5679,7 +5717,8 @@ def swaveeryaddhana_yoga_from_jd_place(jd, place):
     pp_rasi = charts.divisional_chart(jd, place, divisional_chart_factor=1)
     pp_nav = charts.divisional_chart(jd, place, divisional_chart_factor=9)
     # Using Shodhasavarga for the 13 vargas check
-    v_scores = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_scores_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_scores = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in v_scores_raw.items()}
     nb, nm = charts.benefics_and_malefics(jd, place, divisional_chart_factor=1)
     
     return _swaveeryaddhana_yoga_calculation(planet_positions_rasi=pp_rasi, 
@@ -5719,7 +5758,7 @@ def madhya_vayasi_dhana_yoga(chart_rasi):
     Madhya Vayasi Dhana Yoga (BV Raman 133, 134, 135)
     Covers wealth acquired or peaking in middle age.
     """
-    return _madhya_vayasi_dhana_yoga_calculation(chart_rasi=chart_rasi)
+    return _madhya_vayasi_dhana_yoga_calculation(chart_1d=chart_rasi)
 # @parity: ts=@/core/horoscope/yoga::madhyaVayasiDhanaYogaFromPlanetPositions
 def madhya_vayasi_dhana_yoga_from_planet_positions(planet_positions):
     """
@@ -5735,7 +5774,7 @@ def madhya_vayasi_dhana_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
-    nb,_ = charts.benefics(jd, place, divisional_chart_factor)
+    nb = charts.benefics(jd, place, divisional_chart_factor)
     return _madhya_vayasi_dhana_yoga_calculation(planet_positions=pp, natural_benefics=nb)
 def _anthya_vayasi_dhana_yoga_calculation(chart_1d=None, planet_positions=None):
     if planet_positions is not None:
@@ -5794,6 +5833,7 @@ def _balya_dhana_yoga_calculation(chart_1d=None, planet_positions=None, natural_
     is_with_exalted = any(const.house_strengths_of_planets[p][l2_house] == 4 for p in others)
 
     return (lord_of_2nd in _natural_benefics) and (is_exalted or is_with_exalted)
+# @parity: ts=@/core/horoscope/yoga::bhratrumooladdhanapraptiYoga
 def bhratrumooladdhanaprapti_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None, vaiseshikamsa_scores=None):
     """
     Bhratrumooladdhanaprapti Yoga (BV Raman 136, 137)
@@ -5860,9 +5900,9 @@ def bhratrumooladdhanaprapti_yoga_from_jd_place(jd, place, divisional_chart_fact
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     nb, _ = charts.benefics_and_malefics(jd, place, divisional_chart_factor=1)
     
-    # Fetch Vaiseshikamsa scores (list) and convert to dict for the calculation function
-    scores_list = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
-    scores_dict = {i: score for i, score in enumerate(scores_list)}
+    # Fetch Vaiseshikamsa scores and extract integer counts per planet
+    scores_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    scores_dict = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in scores_raw.items()}
     
     return bhratrumooladdhanaprapti_yoga_calculation(
         planet_positions=pp, 
@@ -5870,6 +5910,7 @@ def bhratrumooladdhanaprapti_yoga_from_jd_place(jd, place, divisional_chart_fact
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::matrumooladdhanaYoga
 def matrumooladdhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Matrumooladdhana Yoga (BV Raman 138)
@@ -5908,6 +5949,7 @@ def matrumooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return matrumooladdhana_yoga_calculation(planet_positions=pp)
+# @parity: ts=@/core/horoscope/yoga::putramooladdhanaYoga
 def putramooladdhana_yoga_calculation(chart_1d=None, planet_positions=None, vaiseshikamsa_scores=None):
     """
     Putramooladdhana Yoga (BV Raman 139)
@@ -5953,15 +5995,16 @@ def putramooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     
-    # Fetch Vaiseshikamsa scores (list) and convert to dict
-    scores_list = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
-    scores_dict = {i: score for i, score in enumerate(scores_list)}
+    # Fetch Vaiseshikamsa scores and extract integer counts per planet
+    scores_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    scores_dict = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in scores_raw.items()}
     
     return putramooladdhana_yoga_calculation(
         planet_positions=pp, 
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::shatrumooladdhanaYoga
 def shatrumooladdhana_yoga_calculation(chart_1d=None, planet_positions=None, vaiseshikamsa_scores=None):
     """
     Shatrumooladdhana Yoga (BV Raman 140)
@@ -6015,15 +6058,16 @@ def shatrumooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     
-    # Fetch Vaiseshikamsa scores (list) and convert to dict
-    scores_list = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
-    scores_dict = {i: score for i, score in enumerate(scores_list)}
+    # Fetch Vaiseshikamsa scores and extract integer counts per planet
+    scores_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    scores_dict = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in scores_raw.items()}
     
     return shatrumooladdhana_yoga_calculation(
         planet_positions=pp, 
         vaiseshikamsa_scores=scores_dict
     )
     
+# @parity: ts=@/core/horoscope/yoga::kalatramooladdhanaYoga
 def kalatramooladdhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Kalatramooladdhana Yoga (BV Raman 141)
@@ -6086,6 +6130,7 @@ def kalatramooladdhana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return kalatramooladdhana_yoga_calculation(planet_positions=pp)
+# @parity: ts=@/core/horoscope/yoga::amarananthaDhanaYoga
 def amaranantha_dhana_yoga_calculation(chart_1d=None, planet_positions=None):
     """
     Amaranantha Dhana Yoga (BV Raman 142)
@@ -6186,7 +6231,7 @@ def ayatnadhanalabha_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     return _ayatnadhanalabha_yoga_calculation(planet_positions=pp)
 # @parity: ts=@/core/horoscope/yoga::areLordsExchanged
 def are_lords_exchanged(p_to_h,lord1,lord1_house,lord2,lord2_house):
-    return lord1_house == p_to_h[lord2] and lord2_house==p_to_h[lord1_house]
+    return lord1_house == p_to_h[lord2] and lord2_house==p_to_h[lord1]
 def _daridra_yoga_144_calculation(chart_1d=None, planet_positions=None):
     """
     Daridra Yoga (BV Raman 144)
@@ -6561,7 +6606,7 @@ def _yukthi_samanwithavagmi_yoga_154_calculation(chart_1d=None, planet_positions
     cond_b = is_exalted and combined_with_jupiter
 
     return cond_a or cond_b
-# @parity: ts=@/core/horoscope/yoga::yukthiSamanwithavagmiYoga
+# @parity: ts=@/core/horoscope/yoga-jd-wrappers::yukthiSamanwithavagmiYogaFromJdPlace
 def yukthi_samanwithavagmi_yoga(jd,place,divisional_chart_factor=1,method=1):
     """
     Method=1 => Yukthi Samanwithavagmi Yoga (BV Raman 155)
@@ -6573,9 +6618,10 @@ def yukthi_samanwithavagmi_yoga(jd,place,divisional_chart_factor=1,method=1):
             Jupiter/Venus in Simhasanamsa.
     """
     from jhora.horoscope.chart import charts
+    pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     _natural_benefics = charts.benefics(jd, place, divisional_chart_factor)
     if method==1:
-        return _yukthi_samanwithavagmi_yoga_154_calculation(planet_positions=planet_positions,
+        return _yukthi_samanwithavagmi_yoga_154_calculation(planet_positions=pp,
                                         natural_benefics=_natural_benefics)
     else:
         return _yukthi_samanwithavagmi_yoga_155_from_jd_place(jd, place, divisional_chart_factor)
@@ -6624,8 +6670,8 @@ def parihasaka_yoga(jd, place):
     from jhora.horoscope.chart import charts
 
     # 1. Get Vaiseshikamsa scores (Shodhasavarga count)
-    # Returns list where index = planet_id, value = count of own/exalted vargas
-    v_scores = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_scores_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_scores = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in v_scores_raw.items()}
 
     # 2. Get Planet Positions for D1 and D9
     pp_d1 = charts.divisional_chart(jd, place, divisional_chart_factor=1)
@@ -6729,7 +6775,7 @@ def _jada_yoga_calculation(chart_1d=None, planet_positions=None, natural_malefic
         asc_house = p_to_h['L']
         second_house = (asc_house + 1) % 12
         tenth_house = (asc_house + 9) % 12
-        lord_of_2nd = int(house.house_owner(planet_positions, second_house))
+        lord_of_2nd = int(house.house_owner_from_planet_positions(planet_positions, second_house))
     else:
         p_to_h = utils.get_planet_to_house_dict_from_chart(chart_1d)
         asc_house = p_to_h['L']
@@ -6781,8 +6827,8 @@ def jada_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     
     # Calculate Mandi per specific user instruction
     y, m, d, fh = utils.jd_to_local(jd, place)
-    dob = (y, m, d)
-    tob = (fh, 0, 0)
+    dob = drik.Date(y, m, d)
+    tob = utils.to_dms(fh, as_string=False)
     mandi_h = drik.maandi_longitude(dob, tob, place)[0]
     
     return _jada_yoga_calculation(planet_positions=pp, natural_malefics=nm, mandi_house=mandi_h)
@@ -6913,7 +6959,7 @@ def _mooka_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefi
 
     # Get the 2nd Lord without int() casting
     if planet_positions is not None:
-        lord_of_2nd = house.house_owner(planet_positions, house_2)
+        lord_of_2nd = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_2nd = house.house_owner(chart_1d, house_2)
 
@@ -6966,9 +7012,9 @@ def _netranasa_yoga_calculation(chart_1d=None, planet_positions=None, natural_be
 
     # Get the House Lords
     if planet_positions is not None:
-        lord_of_2 = house.house_owner(planet_positions, house_2)
-        lord_of_6 = house.house_owner(planet_positions, house_6)
-        lord_of_10 = house.house_owner(planet_positions, house_10)
+        lord_of_2 = house.house_owner_from_planet_positions(planet_positions, house_2)
+        lord_of_6 = house.house_owner_from_planet_positions(planet_positions, house_6)
+        lord_of_10 = house.house_owner_from_planet_positions(planet_positions, house_10)
     else:
         lord_of_2 = house.house_owner(chart_1d, house_2)
         lord_of_6 = house.house_owner(chart_1d, house_6)
@@ -7030,8 +7076,8 @@ def _andha_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefi
 
     # Condition 2: Lords of Lagna and 2nd in the 2nd house with the Sun (0)
     if planet_positions is not None:
-        lord_of_lagna = house.house_owner(planet_positions, lagna_house)
-        lord_of_2 = house.house_owner(planet_positions, house_2)
+        lord_of_lagna = house.house_owner_from_planet_positions(planet_positions, lagna_house)
+        lord_of_2 = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_lagna = house.house_owner(chart_1d, lagna_house)
         lord_of_2 = house.house_owner(chart_1d, house_2)
@@ -7093,7 +7139,7 @@ def _sumukha_yoga_calculation(chart_1d=None, planet_positions=None, natural_bene
     kendras = quadrants_of_the_house(lagna_house)
 
     if planet_positions is not None:
-        lord_of_2nd = house.house_owner(planet_positions, house_2)
+        lord_of_2nd = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_2nd = house.house_owner(chart_1d, house_2)
 
@@ -7120,7 +7166,7 @@ def _sumukha_yoga_calculation(chart_1d=None, planet_positions=None, natural_bene
         is_strong = utils.is_planet_strong(lord_of_2nd, lord_2_house)
         # 167: Lord of that kendra attains Gopuramsa (v_score >= 4)
         if planet_positions is not None:
-            kendra_lord = house.house_owner(planet_positions, lord_2_house)
+            kendra_lord = house.house_owner_from_planet_positions(planet_positions, lord_2_house)
         else:
             kendra_lord = house.house_owner(chart_1d, lord_2_house)
             
@@ -7142,7 +7188,8 @@ def sumukha_yoga_from_jd_place(jd, place, divisional_chart_factor=1, method=1):
     nb, nm = charts.benefics_and_malefics(jd, place, divisional_chart_factor=1)
     
     # Calculate Vaiseshikamsa scores
-    v_score = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place) # Assuming this function exists in library
+    v_score_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_score = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in v_score_raw.items()}
     
     return _sumukha_yoga_calculation(planet_positions=pp, natural_benefics=nb, method=method, v_score=v_score)
 def _durmukha_yoga_calculation(chart_1d=None, planet_positions=None, natural_malefics=None, method=1, navamsa_chart=None, gulika_house=None):
@@ -7166,7 +7213,7 @@ def _durmukha_yoga_calculation(chart_1d=None, planet_positions=None, natural_mal
     house_2 = (lagna_house + 1) % 12
 
     if planet_positions is not None:
-        lord_of_2nd = house.house_owner(planet_positions, house_2)
+        lord_of_2nd = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_2nd = house.house_owner(chart_1d, house_2)
 
@@ -7215,7 +7262,8 @@ def durmukha_yoga_from_jd_place(jd, place, divisional_chart_factor=1, method=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     # Navamsa for method 2
-    nav = charts.divisional_chart(jd, place, divisional_chart_factor=9)
+    nav_pp = charts.divisional_chart(jd, place, divisional_chart_factor=9)
+    nav = utils.get_house_planet_list_from_planet_positions(nav_pp)
     nb, nm = charts.benefics_and_malefics(jd, place, divisional_chart_factor=1)
     
     # Check if you have a function for Gulika position
@@ -7238,7 +7286,7 @@ def _bhojana_soukhya_yoga_calculation(chart_1d=None, planet_positions=None, natu
     house_2 = (lagna_house + 1) % 12
     
     if planet_positions is not None:
-        lord_of_2nd = house.house_owner(planet_positions, house_2)
+        lord_of_2nd = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_2nd = house.house_owner(chart_1d, house_2)
 
@@ -7258,7 +7306,8 @@ def bhojana_soukhya_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     nb, _ = charts.benefics_and_malefics(jd, place, divisional_chart_factor=1)
     # Get Vaiseshikamsa scores for the planets
-    v_score = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_score_raw = charts.vaiseshikamsa_shodhasavarga_of_planets(jd, place)
+    v_score = {p: (v[0] if isinstance(v, (list, tuple)) else v) for p, v in v_score_raw.items()}
     return _bhojana_soukhya_yoga_calculation(planet_positions=pp, natural_benefics=nb, v_score=v_score)
 def _annadana_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None, v_score=None):
     """
@@ -7324,7 +7373,7 @@ def _parannabhojana_yoga_calculation(chart_1d=None, planet_positions=None, navam
     house_2 = (lagna_house + 1) % 12
     
     if planet_positions is not None:
-        lord_of_2nd = house.house_owner(planet_positions, house_2)
+        lord_of_2nd = house.house_owner_from_planet_positions(planet_positions, house_2)
     else:
         lord_of_2nd = house.house_owner(chart_1d, house_2)
 
@@ -7365,7 +7414,8 @@ def parannabhojana_yoga_from_planet_positions(planet_positions,navamsa_chart=Non
 def parannabhojana_yoga_from_jd_place(jd, place, divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
-    nav = charts.divisional_chart(jd, place, divisional_chart_factor=9)
+    nav_pp = charts.divisional_chart(jd, place, divisional_chart_factor=9)
+    nav = utils.get_house_planet_list_from_planet_positions(nav_pp)
     return _parannabhojana_yoga_calculation(planet_positions=pp, navamsa_chart=nav)
 def _sraddhannabhuktha_yoga_calculation(chart_1d=None, planet_positions=None):
     """
@@ -7431,8 +7481,11 @@ def sarpaganda_yoga_from_jd_place(jd,place,divisional_chart_factor=1):
     """ Rahu should join the 2nd house with Mandi. """
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
-    maandi_house = drik.maandi_longitude(jd,place)[0]
-    return _sarpaganda_yoga_calculation(planet_positions=planet_positions, maandi_house=maandi_house)
+    y, m, d, fh = utils.jd_to_local(jd, place)
+    dob = drik.Date(y, m, d)
+    tob = utils.to_dms(fh, as_string=False)
+    maandi_house = drik.maandi_longitude(dob, tob, place)[0]
+    return _sarpaganda_yoga_calculation(planet_positions=pp, maandi_house=maandi_house)
 def _vakchalana_yoga_calculation(chart_1d=None, planet_positions=None, natural_benefics=None, 
                                  natural_malefics=None,navamsa_chart=None):
     """

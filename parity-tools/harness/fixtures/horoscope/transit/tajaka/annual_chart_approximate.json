@@ -1,0 +1,39 @@
+{
+  "python_target": "jhora.horoscope.transit.tajaka.annual_chart_approximate",
+  "typescript_target": "@/core/horoscope/tajaka::annualChartApproximateAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "tolerance": {
+    "float_abs": 0.05
+  },
+  "tolerance_rationale": "JPL vs Moshier ephemeris arcsec drift on corrected solar return.",
+  "cases": [
+    {
+      "id": "pvr_ex47_27y",
+      "inputs": {
+        "dob": [
+          1967,
+          3,
+          8
+        ],
+        "tob": [
+          17,
+          40,
+          0
+        ],
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Jodhpur",
+            "latitude": 26.3,
+            "longitude": 73.06666666666666,
+            "timezone": 5.5
+          }
+        },
+        "divisional_chart_factor": 1,
+        "years": 27
+      }
+    }
+  ]
+}

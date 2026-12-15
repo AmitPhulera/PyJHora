@@ -1,0 +1,30 @@
+{
+  "python_target": "jhora.horoscope.chart.charts.bhava_chart",
+  "typescript_target": "@/core/horoscope/charts::bhavaChartAsync",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "tolerance": {
+    "float_abs": 0.02
+  },
+  "tolerance_rationale": "JPL (FLG_SWIEPH) vs Moshier (FLG_MOSEPH) ephemeris differs by arcseconds on planetary longitudes.",
+  "cases": [
+    {
+      "id": "ref_chart_1996_chennai",
+      "inputs": {
+        "jd": 2450424.9402777776,
+        "place": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        },
+        "ayanamsa_mode": "LAHIRI",
+        "bhava_madhya_method": 1
+      }
+    }
+  ]
+}

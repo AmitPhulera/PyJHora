@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.horoscope.chart.strength.panapharas",
+  "typescript_target": "@/core/horoscope/strength::panapharas",
+  "cases": [
+    {
+      "id": "aries",
+      "inputs": {
+        "asc_house": 0
+      }
+    },
+    {
+      "id": "capricorn",
+      "inputs": {
+        "asc_house": 9
+      }
+    }
+  ]
+}

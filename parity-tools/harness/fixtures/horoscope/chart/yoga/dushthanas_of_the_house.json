@@ -1,0 +1,18 @@
+{
+  "python_target": "jhora.horoscope.chart.yoga.dushthanas_of_the_house",
+  "typescript_target": "@/core/horoscope/yoga::dushthanasOfTheHouse",
+  "cases": [
+    {
+      "id": "aries",
+      "inputs": {
+        "raasi": 0
+      }
+    },
+    {
+      "id": "capricorn",
+      "inputs": {
+        "raasi": 9
+      }
+    }
+  ]
+}

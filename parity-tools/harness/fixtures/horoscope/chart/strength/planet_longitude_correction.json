@@ -1,0 +1,27 @@
+{
+  "python_target": "jhora.horoscope.chart.strength.planet_longitude_correction",
+  "typescript_target": "@/core/horoscope/strength::planetLongitudeCorrection",
+  "cases": [
+    {
+      "id": "mercury_96y",
+      "inputs": {
+        "planet_index": 3,
+        "years_since_epoch": 96.5
+      }
+    },
+    {
+      "id": "jupiter_96y",
+      "inputs": {
+        "planet_index": 4,
+        "years_since_epoch": 96.5
+      }
+    },
+    {
+      "id": "saturn_96y",
+      "inputs": {
+        "planet_index": 6,
+        "years_since_epoch": 96.5
+      }
+    }
+  ]
+}

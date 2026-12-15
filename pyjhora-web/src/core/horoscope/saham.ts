@@ -23,17 +23,26 @@ export type SahamPlanetPositions = Array<[string | number, [number, number]]>;
 // ============================================================================
 
 /** Python: saham_longitude = lambda pp,p: pp[p][1][0]*30+pp[p][1][1] */
-const sahamLongitude = (pp: SahamPlanetPositions, i: number): number =>
+// @parity: py=saham_longitude
+export const sahamLongitude = (pp: SahamPlanetPositions, i: number): number =>
     pp[i][1][0] * 30 + pp[i][1][1];
 
-const lagnaLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 0);
-const sunLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 1);
-const moonLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 2);
-const marsLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 3);
-const mercuryLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 4);
-const jupiterLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 5);
-const venusLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 6);
-const saturnLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 7);
+// @parity: py=lagna_longitude
+export const lagnaLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 0);
+// @parity: py=sun_longitude
+export const sunLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 1);
+// @parity: py=moon_longitude
+export const moonLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 2);
+// @parity: py=mars_longitude
+export const marsLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 3);
+// @parity: py=mercury_longitude
+export const mercuryLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 4);
+// @parity: py=jupiter_longitude
+export const jupiterLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 5);
+// @parity: py=venus_longitude
+export const venusLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 6);
+// @parity: py=saturn_longitude
+export const saturnLongitude = (pp: SahamPlanetPositions): number => sahamLongitude(pp, 7);
 
 /** Convert Python-style positions to object-style for house owner helpers */
 const toObjectPositions = (

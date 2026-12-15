@@ -24,19 +24,30 @@ chara_karaka_names = const.chara_karaka_names
 planet_list = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu']
 rasi_names_en = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces']
 
+# @parity: ts=@/core/horoscope/house::getRelativeHouseOfPlanet
 get_relative_house_of_planet = lambda from_house, planet_house: (planet_house + 12 -from_house) % 12 + 1
+# @parity: ts=@/core/horoscope/house::getStrongSignsOfPlanet
 strong_signs_of_planet = lambda planet,strength=const._FRIEND: [h for h in range(12) if const.house_strengths_of_planets[planet][h]==strength]
 """ Get All trikona aspects of the given raasi"""
+# @parity: ts=@/core/horoscope/house::trikonaAspectsOfTheRaasi
 trikona_aspects_of_the_raasi = lambda raasi: [(raasi)%12, (raasi+4)%12, (raasi+8)%12]
+# @parity: ts=@/core/horoscope/house::getTrinesOfRaasi
 trines_of_the_raasi = lambda raasi: trikona_aspects_of_the_raasi(raasi)
 
+# @parity: ts=@/core/horoscope/house::getFunctionalBeneficLordHouses
 functional_benefic_lord_houses = lambda asc_house: trines_of_the_raasi(asc_house)
+# @parity: ts=@/core/horoscope/house::getFunctionalMaleficLordHouses
 functional_malefic_lord_houses = lambda asc_house: [(asc_house+2)%12,(asc_house+5)%12,(asc_house+10)%12]
+# @parity: ts=@/core/horoscope/house::getFunctionalNeutralLordHouses
 functional_neutral_lord_houses = lambda asc_house: [(asc_house+1)%12,(asc_house+7)%12,(asc_house+11)%12]
 
+# @parity: ts=@/core/horoscope/house::lordsOfQuadrantsFromChart
 lords_of_quadrants = lambda h_to_p,raasi:[house_owner(h_to_p,h) for h in quadrants_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::lordsOfTrinesFromChart
 lords_of_trines = lambda h_to_p, raasi:[house_owner(h_to_p,h) for h in trines_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::getLordsOfQuadrants
 lords_of_quadrants_from_planet_positions = lambda planet_positions,raasi:[house_owner_from_planet_positions(planet_positions,int(h)) for h in quadrants_of_the_raasi(raasi)] #V2.3.1
+# @parity: ts=@/core/horoscope/house::getLordsOfTrines
 lords_of_trines_from_planet_positions = lambda planet_positions, raasi:[house_owner_from_planet_positions(planet_positions,int(h)) for h in trines_of_the_raasi(raasi)] #V2.3.1
 
 # @parity: ts=@/core/horoscope/house::isYogaKaaraka
@@ -61,7 +72,9 @@ def trikonas():
         trikonas.append(trik)
     return trikonas
 """ Get All dushthana aspects of the given raasi"""
+# @parity: ts=@/core/horoscope/house::dushthanaAspectsOfTheRaasi
 dushthana_aspects_of_the_raasi = lambda raasi:[int(raasi+const.HOUSE_6)%12, int(raasi+const.HOUSE_8)%12, int(raasi+const.HOUSE_12)%12]
+# @parity: ts=@/core/horoscope/house::getDushthanasOfRaasi
 dushthanas_of_the_raasi = lambda raasi: dushthana_aspects_of_the_raasi(raasi)
 # @parity: ts=@/core/horoscope/house::dushthanas
 def dushthanas():
@@ -73,7 +86,9 @@ def dushthanas():
         dushthanas.append(dust)
     return dushthanas
 """ Get All chathusra aspects of the given raasi"""
+# @parity: ts=@/core/horoscope/house::chathusraAspectsOfTheRaasi
 chathusra_aspects_of_the_raasi = lambda raasi:[(raasi+2)%12, (raasi+4)%12]    
+# @parity: ts=@/core/horoscope/house::getChathusrasOfRaasi
 chathusras_of_the_raasi = lambda raasi: chathusra_aspects_of_the_raasi(raasi)
 # @parity: ts=@/core/horoscope/house::chathusras
 def chathusras():
@@ -85,9 +100,13 @@ def chathusras():
         chathusras.append(chat)
     return chathusras
 """ Get All kendra aspects of the given raasi"""
+# @parity: ts=@/core/horoscope/house::kendraAspectsOfTheRaasi
 kendra_aspects_of_the_raasi = lambda raasi:[(raasi)%12, (raasi+3)%12, (raasi+6)%12,(raasi+9)%12]
+# @parity: ts=@/core/horoscope/house::getQuadrantsOfRaasi
 quadrants_of_the_raasi = lambda raasi:kendra_aspects_of_the_raasi(raasi)
+# @parity: ts=@/core/horoscope/house::getPanaphrasOfRaasi
 panaphras_of_the_raasi = lambda raasi:kendra_aspects_of_the_raasi((raasi+1)%12)
+# @parity: ts=@/core/horoscope/house::getApoklimasOfRaasi
 apoklimas_of_the_raasi = lambda raasi:kendra_aspects_of_the_raasi((raasi+2)%12)
 
 # @parity: ts=@/core/horoscope/house::quadrants
@@ -120,7 +139,9 @@ def aspected_kendras_of_raasi(raasi,reverse_direction=False):
         rdr = [r for r in rdr if r<raasi]+[r for r in rdr if r>raasi]
     return rdr
 """ Get All kendra aspects of the given raasi"""
+# @parity: ts=@/core/horoscope/house::upachayaAspectsOfTheRaasi
 upachaya_aspects_of_the_raasi = lambda raasi:[(raasi+const.HOUSE_3)%12, (raasi+const.HOUSE_6)%12, (raasi+const.HOUSE_10)%12,(raasi+const.HOUSE_11)%12]    
+# @parity: ts=@/core/horoscope/house::getUpachayasOfRaasi
 upachayas_of_the_raasi = lambda raasi: upachaya_aspects_of_the_raasi(raasi)
 # @parity: ts=@/core/horoscope/house::upachayas
 def upachayas():
@@ -150,6 +171,7 @@ def chara_karakas(planet_positions):
     #print('sorted by long',pp1)
     pp2 = [pi[0] for _,pi in enumerate(pp1)]
     return pp2
+# @parity: ts=@/core/horoscope/house::grahaDrishtiFromChartTuple
 def graha_drishti_from_chart(house_to_planet_dict,separator='/'):
     """
         get graha drishti from the chart positions of the planet
@@ -175,6 +197,7 @@ def graha_drishti_from_chart(house_to_planet_dict,separator='/'):
         app[p] = sum([h_to_p[ar].replace(const._ascendant_symbol,'').split(separator) for ar in arp[p] if h_to_p[ar] !=''],[])
         app[p] = [int(pp) for pp in app[p] if pp != '' ]
     return arp,ahp,app
+# @parity: ts=@/core/horoscope/house::grahaDrishtiOfThePlanet
 def graha_drishti_of_the_planet(house_to_planet_dict,planet,separator='/'):
     """
         Get graha drishti of a planet on other planets. 
@@ -244,6 +267,7 @@ def _get_raasi_drishti():
     return _raasi_drishti
 #raasi_drishti = _get_raasi_drishti()    
 #print('raasi_drishti_map',raasi_drishti)
+# @parity: ts=@/core/horoscope/house::raasiDrishtiFromChartTuple
 def raasi_drishti_from_chart(house_to_planet_dict,separator='/'):
     """
         get raasi drishti from the chart positions of the planet
@@ -332,6 +356,7 @@ def aspected_raasis_of_the_raasi(house_to_planet_dict,raasi,separator='/'):
     arr,_,_ = raasi_drishti_from_chart(house_to_planet_dict,separator=separator)
     aspected_raasis = [key for key,value in arr.items() if str(raasi) in value]
     return aspected_raasis
+# @parity: ts=@/core/horoscope/house::getArgalaPython
 def get_argala(house_to_planet_dict,separator='\n'):
     """
         Get argala and Virodhargala from the chart
@@ -522,6 +547,7 @@ def _stronger_planet_new(house_to_planet_dict,planet1=const._SATURN,planet2=7):
             return planet2
     if _debug_print: print('stronger_planet_new - Upto Rule-4 not satisfied - returning None')
     return None
+# @parity: ts=@/core/horoscope/house::strongerPlanetFromChart
 def stronger_planet(house_to_planet_dict,planet1=const._SATURN,planet2=7,check_during_dhasa=False,planet1_longitude=None,planet2_longitude=None):
     """
         To find stronger planet between Rahu/Saturn/Aquarius or Ketu/Mars/Scorpio 
@@ -683,6 +709,7 @@ def stronger_rasi_from_planet_positions(planet_positions,rasi1,rasi2):
         #print("Rule-6:",rasi2,'is stronger by higher advancement of longitude',planet_positions[lord_of_rasi2+1][1][1],'>',planet_positions[lord_of_rasi1+1][1][1])
         return rasi2
      
+# @parity: ts=@/core/horoscope/house::strongerRasiFromChart
 def stronger_rasi(house_to_planet_dict,rasi1,rasi2):
     """
         To find stronger rasi between rasi1 and rasi2 
@@ -942,6 +969,7 @@ def marakas(h_to_p):
         maraka_planets += mpls
     maraka_planets = list(set(maraka_planets))
     return maraka_planets
+# @parity: ts=@/core/horoscope/house::rudraBasedOnPlanetPositionsAsync
 def rudra_based_on_planet_positions(dob,tob,place,divisional_chart_factor=1):
     jd = utils.julian_day_number(dob, tob)
     planet_positions = drik.dhasavarga(jd, place, divisional_chart_factor=divisional_chart_factor)
@@ -1041,6 +1069,7 @@ def maheshwara_from_planet_positions(planet_positions):
     elif _maheshwara == 8:
         _maheshwara = 4
     return _maheshwara
+# @parity: ts=@/core/horoscope/house::maheshwaraAsync
 def maheshwara(dob,tob,place,divisional_chart_factor=1):
     """
         Get Maheshwara Planet
@@ -1049,7 +1078,9 @@ def maheshwara(dob,tob,place,divisional_chart_factor=1):
     from jhora.horoscope.chart import charts
     pp = charts.divisional_chart(jd, place, divisional_chart_factor=divisional_chart_factor)
     return maheshwara_from_planet_positions(pp)
+# @parity: ts=@/core/horoscope/house::getLongevityOfPair
 longevity_of_pair = lambda rasi1,rasi2: [key for key,value in const.longevity.items() if (rasi1,rasi2) in value][0]
+# @parity: ts=@/core/horoscope/house::longevityAsync
 def longevity(dob,tob,place,divisional_chart_factor=1):
     jd = utils.julian_day_number(dob, tob)
     planet_positions = drik.dhasavarga(jd, place, divisional_chart_factor=divisional_chart_factor)

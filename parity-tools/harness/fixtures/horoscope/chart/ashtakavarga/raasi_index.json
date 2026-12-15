@@ -1,0 +1,46 @@
+{
+  "python_target": "jhora.horoscope.chart.ashtakavarga.raasi_index",
+  "typescript_target": "@/core/horoscope/ashtakavarga::raasiIndex",
+  "cases": [
+    {
+      "id": "sun",
+      "inputs": {
+        "planet": "0",
+        "planet_positions_in_chart": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ]
+      }
+    },
+    {
+      "id": "saturn",
+      "inputs": {
+        "planet": "6",
+        "planet_positions_in_chart": [
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "7",
+          "1/5",
+          "0",
+          "3/4",
+          "L",
+          "",
+          "6/8"
+        ]
+      }
+    }
+  ]
+}

@@ -23,7 +23,9 @@ from jhora import const, utils
 
 planet_list = ['sun','moon','mars','mercury','jupiter','venus','saturn','lagnam']
 raasi_list=['Mesham','Rishabam','Mithunam','Katakam','Simmam','Kanni','Thulaam','Vrichigam','Dhanusu','Makaram','Kumbam','Meenam']
+# @parity: ts=@/core/horoscope/ashtakavarga::raasiIndex
 raasi_index = lambda planet,planet_positions_in_chart: [i for i,raasi in enumerate(planet_positions_in_chart) if planet !=const._ascendant_symbol and planet.lower() in raasi.lower() ][0]
+# @parity: ts=@/core/horoscope/ashtakavarga::getAshtakaVargaTuple
 def get_ashtaka_varga(house_to_planet_list):
     """
         get binna, samudhaya and prastara varga from the given horoscope chart
@@ -139,7 +141,7 @@ def _sodhya_pindas(binna_ashtaka_varga_after_ekadhipatya,chart_1d):
         graha_pindas[p] = sum([ grahamana_multipliers[i]*bav[p][pr] for i,pr in enumerate(planet_houses)])
         sodhya_pindas[p] = raasi_pindas[p]+graha_pindas[p]
     return raasi_pindas,graha_pindas,sodhya_pindas
-# @parity: ts=@/core/horoscope/ashtakavarga::sodhayaPindas
+# @parity: ts=@/core/horoscope/ashtakavarga::sodhayaPindasTuple
 def sodhaya_pindas(binna_ashtaka_varga,house_to_planet_chart):
     """
         Get sodhaya pindas from binna ashtaka varga

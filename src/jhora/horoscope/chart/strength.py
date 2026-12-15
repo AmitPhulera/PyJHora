@@ -30,16 +30,20 @@ _DOB_EPOCH = (1900,1,1); _TOB_EPOCH = (0,0,0); _PLACE_EPOCH = drik.Place('Ujjain
 _EPOCH_YEAR = 1900
 _JD_EPOCH = utils.julian_day_number(_DOB_EPOCH, _TOB_EPOCH)
 _DAYS_FROM_EPOCH = lambda jd,place: jd - _JD_EPOCH + (_PLACE_EPOCH.longitude-place.longitude)/15/24
+# @parity: ts=@/core/horoscope/strength::isLeapYear
 is_leap_year = lambda year: (((year % 4 == 0) and (year % 100 != 0)) or (year % 400 == 0))
+# @parity: ts=@/core/horoscope/strength::leapCountBetweenYears
 leap_count_between_years = lambda start,end,include_both=False: \
     [is_leap_year(year) for year in range(start,end+1)].count(True) if include_both else \
     [is_leap_year(year) for year in range(start+1,end)].count(True)
+# @parity: ts=@/core/horoscope/strength::listOfLeapYearsBetweenYears
 list_of_leap_years_between_years = lambda start,end,include_both=False: \
     [year for year in range(start,end+1) if is_leap_year(year)] if include_both else \
     [year for year in range(start+1,end) if is_leap_year(year)]
 planet_mean_positions_at_epoch_ujjain_1900 = [257.4568,-1,270.22,164,220.04,328.51,236.74]
 planet_speed_at_epoch_ujjain_1900 = [0.9856,-1,0.524,4.0923,0.0831,1.60215,0.033439]
 planet_correction_factors_per_year_since_epoch = [(1,0,0),(1,0,0),(1,0,0),(1,6.67,-0.00133),(-1,3.3,0.0067),(-1,5,0.0001),(1,5,0.001)]
+# @parity: ts=@/core/horoscope/strength::planetLongitudeCorrection
 planet_longitude_correction = lambda planet_index,years_since_epoch: \
     planet_correction_factors_per_year_since_epoch[planet_index][0]* \
     (planet_correction_factors_per_year_since_epoch[planet_index][1]+ \
@@ -125,8 +129,11 @@ ujjain_epoch_table_for_planets = [
         },
     ]
 ######################### Chesta bala constants end here #############################
+# @parity: ts=@/core/horoscope/strength::kendras
 kendras = lambda asc_house:[(asc_house+h-1)%12 for h in [1,4,7,10] ]
+# @parity: ts=@/core/horoscope/strength::panapharas
 panapharas = lambda asc_house:[(asc_house+h-1)%12 for h in [2,5,8,11] ]
+# @parity: ts=@/core/horoscope/strength::apoklimas
 apoklimas = lambda asc_house:[(asc_house+h-1)%12 for h in [3,6,9,12] ]
 
 # @parity: ts=@/core/horoscope/strength::harshaBalaFromDob

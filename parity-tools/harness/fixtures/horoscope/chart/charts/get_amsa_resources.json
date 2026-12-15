@@ -1,0 +1,12 @@
+{
+  "python_target": "jhora.horoscope.chart.charts.get_amsa_resources",
+  "typescript_target": "@/core/horoscope/charts::getAmsaResources",
+  "cases": [
+    {
+      "id": "en",
+      "inputs": {
+        "language": "en"
+      }
+    }
+  ]
+}

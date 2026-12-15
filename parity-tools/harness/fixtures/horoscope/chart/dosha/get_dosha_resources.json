@@ -1,0 +1,12 @@
+{
+  "python_target": "jhora.horoscope.chart.dosha.get_dosha_resources",
+  "typescript_target": "@/core/horoscope/dosha::getDoshaResources",
+  "cases": [
+    {
+      "id": "en",
+      "inputs": {
+        "language": "en"
+      }
+    }
+  ]
+}

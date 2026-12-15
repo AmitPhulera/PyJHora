@@ -2460,3 +2460,213 @@ export const getAssociatedPlanetPairs = (
 
 // getRaasiDrishtiMovable, getRaasiDrishtiFixed, getRaasiDrishtiDual are already
 // available internally and combined via getRaasiDrishtiMap (exported above).
+
+// ============================================================================
+// PYTHON PARITY ADAPTERS & MISSING HOUSE HELPERS (1:1 house.py parity)
+// ============================================================================
+
+import type { Place, JhoraDate } from '../types';
+import { julianDayNumber, type DateLike, type TimeLike } from '../utils/julian';
+import { ascendantAsync } from '../ephemeris/swe-adapter';
+import { getPlanetLongitude, horaLagnaAsync } from '../panchanga/drik';
+import { getDivisionalChart } from './charts';
+
+// @parity: py=kendra_aspects_of_the_raasi
+export const kendraAspectsOfTheRaasi = (raasi: number): number[] => getKendrasOfRaasi(raasi);
+
+// @parity: py=trikona_aspects_of_the_raasi
+export const trikonaAspectsOfTheRaasi = (raasi: number): number[] => getTrinesOfRaasi(raasi);
+
+// @parity: py=chathusra_aspects_of_the_raasi
+export const chathusraAspectsOfTheRaasi = (raasi: number): number[] => getChathusrasOfRaasi(raasi);
+
+// @parity: py=dushthana_aspects_of_the_raasi
+export const dushthanaAspectsOfTheRaasi = (raasi: number): number[] => getDushthanasOfRaasi(raasi);
+
+// @parity: py=upachaya_aspects_of_the_raasi
+export const upachayaAspectsOfTheRaasi = (raasi: number): number[] => getUpachayasOfRaasi(raasi);
+
+// @parity: py=lords_of_quadrants
+export const lordsOfQuadrantsFromChart = (hToP: string[], raasi: number): number[] =>
+  getKendrasOfRaasi(raasi).map((h) => getHouseOwnerFromChart(hToP, h));
+
+// @parity: py=lords_of_trines
+export const lordsOfTrinesFromChart = (hToP: string[], raasi: number): number[] =>
+  getTrinesOfRaasi(raasi).map((h) => getHouseOwnerFromChart(hToP, h));
+
+function parseChartToP2H(
+  chart: string[],
+  separator = '/'
+): { pToH: Record<number, number>; ascHouse: number } {
+  const pToH: Record<number, number> = {};
+  let ascHouse = 0;
+  for (let h = 0; h < 12; h++) {
+    const cell = chart[h];
+    if (!cell) continue;
+    for (const part of cell.split(separator)) {
+      const trimmed = part.trim();
+      if (trimmed === 'L') {
+        ascHouse = h;
+      } else if (trimmed !== '') {
+        const p = parseInt(trimmed, 10);
+        if (!Number.isNaN(p)) {
+          pToH[p] = h;
+        }
+      }
+    }
+  }
+  return { pToH, ascHouse };
+}
+
+// @parity: py=get_argala
+export const getArgalaPython = (
+  houseToPlanetDict: string[],
+  separator = '\n'
+): [string[][], string[][]] => {
+  const { ascHouse } = parseChartToP2H(houseToPlanetDict, '/');
+  const formatCell = (cell: string | undefined): string => {
+    let s = (cell ?? '').replace(/L/g, '');
+    if (separator) {
+      s = s.split(separator).join('/');
+    }
+    return s.replace(/\/\//g, '/');
+  };
+  const argala: string[][] = [];
+  const virodhargala: string[][] = [];
+  for (let r = 0; r < 12; r++) {
+    argala.push(ARGALA_HOUSES.map((a) => formatCell(houseToPlanetDict[(r + ascHouse + a - 1) % 12])));
+    virodhargala.push(
+      VIRODHARGALA_HOUSES.map((a) => formatCell(houseToPlanetDict[(r + ascHouse + a - 1) % 12]))
+    );
+  }
+  return [argala, virodhargala];
+};
+
+// @parity: py=graha_drishti_from_chart
+export const grahaDrishtiFromChartTuple = (
+  chart: string[],
+  _separator = '/'
+): [Record<number, number[]>, Record<number, number[]>, Record<number, number[]>] => {
+  const { arp, ahp, app } = getGrahaDrishtiFromChart(chart);
+  return [arp, ahp, app];
+};
+
+// @parity: py=graha_drishti_of_the_planet
+export const grahaDrishtiOfThePlanet = (
+  chart: string[],
+  planet: number,
+  separator = '/'
+): number[] => {
+  const { pToH } = parseChartToP2H(chart, separator);
+  const [, , app] = grahaDrishtiFromChartTuple(chart, separator);
+  const [arp, , app1] = raasiDrishtiFromChartTuple(chart, '/');
+  const combined = [...(app[planet] ?? []), ...(app1[planet] ?? [])];
+  const hl = arp[planet] ?? [];
+  const hp = pToH[planet] ?? 0;
+  const pp: number[] = [];
+  for (const h of hl) {
+    const cell = chart[(h + hp - 1) % 12] ?? '';
+    for (const p1 of cell.split('/')) {
+      if (p1 !== '' && p1 !== 'L') {
+        const parsed = parseInt(p1, 10);
+        if (!Number.isNaN(parsed)) pp.push(parsed);
+      }
+    }
+  }
+  return Array.from(new Set([...pp, ...combined])).sort((a, b) => a - b);
+};
+
+// @parity: py=raasi_drishti_from_chart
+export const raasiDrishtiFromChartTuple = (
+  chart: string[],
+  separator = '/'
+): [Record<number, number[]>, Record<number, number[]>, Record<number, number[]>] => {
+  const { pToH, ascHouse } = parseChartToP2H(chart, separator);
+  const { arp, ahp, app } = getRaasiDrishtiFromChart(pToH, ascHouse);
+  return [arp, ahp, app];
+};
+
+// @parity: py=stronger_planet
+export const strongerPlanetFromChart = (
+  chart: string[],
+  planet1 = 6,
+  planet2 = 7,
+  _checkDuringDhasa = false
+): number => {
+  const stronger = pyStrongerPlanetChart(chart, planet1, planet2, true);
+  return stronger ?? planet1;
+};
+
+// @parity: py=stronger_rasi
+export const strongerRasiFromChart = (
+  chart: string[],
+  rasi1: number,
+  rasi2: number
+): number => {
+  return getStrongerRasiFromChart(chart, rasi1, rasi2) ?? rasi1;
+};
+
+async function computeDivisionalPositionsForHouse(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1
+): Promise<Array<{ planet: number; rasi: number; longitude: number }>> {
+  const jd = julianDayNumber(dob, tob);
+  const ascLong = await ascendantAsync(jd, place);
+  const d1: Array<{ planet: number; rasi: number; longitude: number }> = [
+    { planet: -1, rasi: Math.floor(ascLong / 30), longitude: ascLong % 30 },
+  ];
+  for (let p = 0; p <= 8; p++) {
+    const lon = getPlanetLongitude(jd, place, p);
+    d1.push({ planet: p, rasi: Math.floor(lon / 30), longitude: lon % 30 });
+  }
+  return divisionalChartFactor > 1 ? getDivisionalChart(d1, divisionalChartFactor) : d1;
+}
+
+// @parity: py=longevity
+export async function longevityAsync(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1
+): Promise<number> {
+  const jd = julianDayNumber(dob, tob);
+  const pp = await computeDivisionalPositionsForHouse(dob, tob, place, divisionalChartFactor);
+  const [hlRasi] = await horaLagnaAsync(jd, place, divisionalChartFactor);
+  return getLongevity(pp, hlRasi);
+}
+
+// @parity: py=maheshwara
+export async function maheshwaraAsync(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1
+): Promise<number> {
+  const pp = await computeDivisionalPositionsForHouse(dob, tob, place, divisionalChartFactor);
+  return getMaheshwara(pp);
+}
+
+// @parity: py=rudra_based_on_planet_positions
+export async function rudraBasedOnPlanetPositionsAsync(
+  dob: DateLike,
+  tob: TimeLike,
+  place: Place,
+  divisionalChartFactor = 1
+): Promise<[number, number, number[]]> {
+  const pp = await computeDivisionalPositionsForHouse(dob, tob, place, divisionalChartFactor);
+  const chart = buildHouseChart(pp);
+  const pToH: Record<number | string, number> = {};
+  for (const p of pp) {
+    if (p.planet === -1) pToH['L'] = p.rasi;
+    else pToH[p.planet] = p.rasi;
+  }
+  const lagnaHouse = pToH['L'] ?? 0;
+  const eighthHouseLord = getHouseOwnerFromChart(chart, RUDRA_EIGHTH_HOUSE[(lagnaHouse + 7) % 12]);
+  const seventhHouseLord = getHouseOwnerFromChart(chart, (lagnaHouse + 6) % 12);
+  const rudra = getStrongerPlanetFromPositions(pp, eighthHouseLord, seventhHouseLord, false);
+  const rudraSign = pToH[rudra] ?? 0;
+  const trishoolaRasis = getTrinesOfRaasi(rudraSign);
+  return [rudra, rudraSign, trishoolaRasis];
+}

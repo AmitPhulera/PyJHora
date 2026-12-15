@@ -1,0 +1,27 @@
+{
+  "python_target": "jhora.horoscope.chart.house.longevity_of_pair",
+  "typescript_target": "@/core/horoscope/house::getLongevityOfPair",
+  "cases": [
+    {
+      "id": "0_0",
+      "inputs": {
+        "rasi1": 0,
+        "rasi2": 0
+      }
+    },
+    {
+      "id": "0_1",
+      "inputs": {
+        "rasi1": 0,
+        "rasi2": 1
+      }
+    },
+    {
+      "id": "1_2",
+      "inputs": {
+        "rasi1": 1,
+        "rasi2": 2
+      }
+    }
+  ]
+}

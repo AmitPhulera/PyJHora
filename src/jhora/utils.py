@@ -1292,7 +1292,7 @@ def is_planet_in_moolatrikona(planet_id, p_pos_tuple=None, chart_1d_house=None, 
     # Priority 3: Zodiac check from 1D house index
     return chart_1d_house == m_sign
 def is_planet_in_exalation(planet,planet_house,planet_positions=None,enforce_deep_exaltation=True):
-    if planet_positions is not None and enforce_deep_exaltation:
+    if planet_positions is not None and enforce_deep_exaltation and 0 <= planet < len(const.planet_deep_exaltation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]
         abs_longitude = (sign_idx * 30) + lon_in_sign
         deep_ex_lon = const.planet_deep_exaltation_longitudes[planet]
@@ -1312,7 +1312,7 @@ def is_planet_strong(planet,planet_house,include_neutral_samam=False):
     else:
         return const.house_strengths_of_planets[planet][planet_house] >= const._FRIEND
 def is_planet_in_debilitation(planet,planet_house,planet_positions=None,enforce_deep_debilitation=True):
-    if planet_positions is not None and enforce_deep_debilitation:
+    if planet_positions is not None and enforce_deep_debilitation and 0 <= planet < len(const.planet_deep_debilitation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]
         abs_longitude = (sign_idx * 30) + lon_in_sign
         deep_ex_lon = const.planet_deep_debilitation_longitudes[planet]
@@ -1323,7 +1323,7 @@ def is_planet_in_debilitation(planet,planet_house,planet_positions=None,enforce_
             return True
     return False
 def is_planet_weak(planet,planet_house,planet_positions=None,enforce_deep_debilitation=False):
-    if planet_positions is not None and enforce_deep_debilitation:
+    if planet_positions is not None and enforce_deep_debilitation and 0 <= planet < len(const.planet_deep_debilitation_longitudes):
         sign_idx, lon_in_sign = planet_positions[planet + 1][1]
         abs_longitude = (sign_idx * 30) + lon_in_sign
         deep_ex_lon = const.planet_deep_debilitation_longitudes[planet]

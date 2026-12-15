@@ -288,7 +288,8 @@ const daysFromEpoch = (jd: number, placeLongitude: number): number => {
 /**
  * Calculate planet longitude correction
  */
-const planetLongitudeCorrection = (planetIndex: number, yearsSinceEpoch: number): number => {
+// @parity: py=planet_longitude_correction
+export const planetLongitudeCorrection = (planetIndex: number, yearsSinceEpoch: number): number => {
   const [sign, factor1, factor2] = PLANET_CORRECTION_FACTORS[planetIndex];
   return sign * (factor1 + factor2 * yearsSinceEpoch);
 };
@@ -2082,3 +2083,53 @@ export async function harshaBalaFromDob(
   const pp = await divisionalPositionsAsync(jd, place, 1);
   return calculateHarshaBala(jd, place, pp, divisionalFactor);
 }
+
+// ============================================================================
+// UTILITY HELPERS (Python strength.py module-level lambdas)
+// ============================================================================
+
+// @parity: py=kendras
+export const kendras = (ascHouse: number): number[] =>
+  [1, 4, 7, 10].map((h) => (ascHouse + h - 1) % 12);
+
+// @parity: py=panapharas
+export const panapharas = (ascHouse: number): number[] =>
+  [2, 5, 8, 11].map((h) => (ascHouse + h - 1) % 12);
+
+// @parity: py=apoklimas
+export const apoklimas = (ascHouse: number): number[] =>
+  [3, 6, 9, 12].map((h) => (ascHouse + h - 1) % 12);
+
+// @parity: py=is_leap_year
+export const isLeapYear = (year: number): boolean =>
+  (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+// @parity: py=leap_count_between_years
+export const leapCountBetweenYears = (
+  start: number,
+  end: number,
+  includeBoth = false
+): number => {
+  const lo = includeBoth ? start : start + 1;
+  const hi = includeBoth ? end + 1 : end;
+  let count = 0;
+  for (let y = lo; y < hi; y++) {
+    if (isLeapYear(y)) count++;
+  }
+  return count;
+};
+
+// @parity: py=list_of_leap_years_between_years
+export const listOfLeapYearsBetweenYears = (
+  start: number,
+  end: number,
+  includeBoth = false
+): number[] => {
+  const lo = includeBoth ? start : start + 1;
+  const hi = includeBoth ? end + 1 : end;
+  const years: number[] = [];
+  for (let y = lo; y < hi; y++) {
+    if (isLeapYear(y)) years.push(y);
+  }
+  return years;
+};

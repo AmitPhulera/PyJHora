@@ -71,3 +71,11 @@ def test_string_exact_match():
     assert compare_values("abc", "abc", DEFAULT_TOLERANCE) is None
     assert compare_values("abc ", "abc", DEFAULT_TOLERANCE) is None  # strip behaviour
     assert compare_values("abc", "abd", DEFAULT_TOLERANCE) is not None
+
+
+def test_time_tolerance_seconds():
+    assert compare_values("04:41:13", "04:41:12", DEFAULT_TOLERANCE) is not None
+    tol = {**DEFAULT_TOLERANCE, "time_tolerance_seconds": 5}
+    assert compare_values("04:41:13", "04:41:12", tol) is None
+    assert compare_values("04:41:13", "04:41:25", tol) is not None
+    assert compare_values("abc", "abd", tol) is not None

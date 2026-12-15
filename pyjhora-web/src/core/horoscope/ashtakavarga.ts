@@ -449,3 +449,48 @@ export const getKaksha = (
     kakshaLord: kakshaLords[kakshaIndex]
   };
 };
+
+/**
+ * Find the rasi index of a planet string in a 12-house chart.
+ * Python: raasi_index = lambda planet, chart: [i for i, r in enumerate(chart) if planet != 'L' and planet.lower() in r.lower()][0]
+ */
+// @parity: py=raasi_index
+export const raasiIndex = (planet: string, planetPositionsInChart: HouseChart): number => {
+  const lower = planet.toLowerCase();
+  for (let i = 0; i < planetPositionsInChart.length; i++) {
+    if (planet !== ASCENDANT_SYMBOL && planetPositionsInChart[i].toLowerCase().includes(lower)) {
+      return i;
+    }
+  }
+  return -1;
+};
+
+/**
+ * Tuple-shaped wrapper around getAshtakavarga matching Python's
+ * `get_ashtaka_varga(house_to_planet_list)` -> `[bav, sav, pav]`.
+ */
+// @parity: py=get_ashtaka_varga
+export const getAshtakaVargaTuple = (
+  houseChart: HouseChart
+): [number[][], number[], number[][][]] => {
+  const res = getAshtakavarga(houseChart);
+  // Python prastara_ashtaka_varga appends the BAV total row at index 9 of each planet's table
+  const pavWithTotals = res.prastaraAshtakavarga.map((table, i) => [
+    ...table,
+    [...res.binnaAshtakavarga[i]!],
+  ]);
+  return [res.binnaAshtakavarga, res.sarvaAshtakavarga, pavWithTotals];
+};
+
+/**
+ * Tuple-shaped wrapper around sodhayaPindas matching Python's
+ * `sodhaya_pindas(binna_ashtaka_varga, house_to_planet_chart)` -> `[rasiPinda, grahaPinda, sodhyaPinda]`.
+ */
+// @parity: py=sodhaya_pindas
+export const sodhayaPindasTuple = (
+  binnaAshtakavarga: number[][],
+  houseChart: HouseChart
+): [number[], number[], number[]] => {
+  const res = sodhayaPindas(binnaAshtakavarga, houseChart);
+  return [res.raasiPindas, res.grahaPindas, res.sodhyaPindas];
+};

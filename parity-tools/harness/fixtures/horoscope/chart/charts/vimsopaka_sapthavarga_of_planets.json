@@ -1,0 +1,24 @@
+{
+  "python_target": "jhora.horoscope.chart.charts.vimsopaka_sapthavarga_of_planets",
+  "typescript_target": "@/core/horoscope/charts::vimsopakaSapthavargaOfPlanetsTuple",
+  "setup": {
+    "ayanamsa": "LAHIRI"
+  },
+  "cases": [
+    {
+      "id": "ref_chart_1996_chennai",
+      "inputs": {
+        "jd_at_dob": 2450424.9402777776,
+        "place_as_tuple": {
+          "__type": "Place",
+          "value": {
+            "name": "Chennai",
+            "latitude": 13.0878,
+            "longitude": 80.2785,
+            "timezone": 5.5
+          }
+        }
+      }
+    }
+  ]
+}

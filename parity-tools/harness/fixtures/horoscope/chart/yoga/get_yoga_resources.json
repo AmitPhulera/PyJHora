@@ -1,0 +1,12 @@
+{
+  "python_target": "jhora.horoscope.chart.yoga.get_yoga_resources",
+  "typescript_target": "@/core/horoscope/yoga::getYogaResources",
+  "cases": [
+    {
+      "id": "en",
+      "inputs": {
+        "language": "en"
+      }
+    }
+  ]
+}
