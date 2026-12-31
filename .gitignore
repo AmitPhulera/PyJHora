@@ -18,3 +18,6 @@ parity-tools/harness/results/diff/*
 parity-tools/harness/results/discovery.json
 parity-tools/harness/report.md
 !parity-tools/harness/results/.gitkeep
+
+# Local Python environment for the parity harness
+/.venv/
